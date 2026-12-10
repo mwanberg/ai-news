@@ -1,0 +1,282 @@
+{
+  "version": "2026-12-08k",
+  "note": "Every entry carries the evidence that earned its place. status 'proven': a run kept dated, in-range items from it. 'trial': a test showed it current and useful, but no run has kept anything from it yet. 'untested': never run. Nothing is added from memory. mode is the search tool's mode: standard or extended. Listing flags: open_all means open every in-range entry before sorting; role 'leads' means go to the original; role 'pointer' means never a source. A hint is advice to the scout for reading that one source. The three runs named in the evidence (first run, scout run 1, scout run 2) all covered 30 November to 8 December 2026, so they compare versions of the skill, not weeks.",
+  "blocks": [
+    {
+      "id": "drupal",
+      "name": "Drupal and AI",
+      "cadence": "weekly",
+      "listings": [
+        {
+          "id": "drupal-ai-blog",
+          "name": "Drupal AI Initiative blog",
+          "url": "https://www.drupal.org/about/ai/initiatives",
+          "status": "proven",
+          "evidence": "items kept: 3 (first run), 4 (scout run 1), 4 (scout run 2)"
+        },
+        {
+          "id": "planet-drupal",
+          "name": "Planet Drupal",
+          "url": "https://www.drupal.org/planet",
+          "status": "proven",
+          "evidence": "items kept: 5 (first run), 4 (scout run 1), 6 (scout run 2)",
+          "hint": "An entry's link sometimes points to a site's home page; search that site for the article's title."
+        },
+        {
+          "id": "ddev-blog",
+          "name": "DDEV blog",
+          "url": "https://ddev.com/blog/",
+          "status": "proven",
+          "evidence": "items kept: 0 (first run), 1 (scout run 1), 0 (scout run 2)"
+        }
+      ],
+      "queries": [],
+      "scopes": []
+    },
+    {
+      "id": "security",
+      "name": "New attacks, new defences and privacy",
+      "cadence": "weekly",
+      "listings": [
+        {
+          "id": "schneier",
+          "name": "Schneier on Security",
+          "url": "https://www.schneier.com/",
+          "status": "proven",
+          "evidence": "items kept: 1 (first run), 0 (scout run 1), 0 (scout run 2); its picks restated research dated before the range"
+        },
+        {
+          "id": "portswigger",
+          "name": "PortSwigger Research",
+          "url": "https://portswigger.net/research",
+          "open_all": true,
+          "status": "proven",
+          "evidence": "items kept: 1 (scout run 1), 1 (scout run 2)"
+        },
+        {
+          "id": "thn-ai",
+          "name": "The Hacker News, AI page",
+          "url": "https://thehackernews.com/search/label/artificial%20intelligence",
+          "role": "leads",
+          "status": "proven",
+          "evidence": "items kept: 4 (scout run 1), 5 (scout run 2, three of them digest leads); mixes in attack reports and promotional pieces",
+          "hint": "One page covers only about a week, so read on to the second page. About two thirds of its entries are attack reports or promotional pieces that the interests exclude."
+        }
+      ],
+      "queries": [
+        {
+          "id": "q-prompt-injection",
+          "q": "new prompt injection technique research {month} {year}",
+          "mode": "extended",
+          "status": "proven",
+          "evidence": "items kept: 1 (scout run 1), 1 (scout run 2); standard mode found nothing in range (first run)"
+        },
+        {
+          "id": "q-sandbox",
+          "q": "AI agent sandbox security new tool {month} {year}",
+          "mode": "extended",
+          "status": "proven",
+          "evidence": "items kept: 0 (scout run 1), 1 register-only (scout run 2); weak so far"
+        },
+        {
+          "id": "q-privacy",
+          "q": "AI privacy protection feature setting {month} {year}",
+          "mode": "standard",
+          "status": "proven",
+          "evidence": "items kept: 1 (first run), 1 (scout run 1), 1 (scout run 2)"
+        }
+      ],
+      "scopes": []
+    },
+    {
+      "id": "tools",
+      "name": "Developer tools",
+      "cadence": "weekly",
+      "listings": [
+        {
+          "id": "willison",
+          "name": "Simon Willison's Weblog",
+          "url": "https://simonwillison.net/",
+          "status": "proven",
+          "evidence": "items kept: 1 (first run), 4 (scout run 1), 2 (scout run 2)"
+        }
+      ],
+      "queries": [
+        {
+          "id": "q-editor",
+          "q": "AI code editor new feature {month} {year}",
+          "mode": "standard",
+          "status": "proven",
+          "evidence": "items kept: 1 (first run), 1 (scout run 1, a weekly release the owner has since ruled out), 0 (scout run 2); weak so far"
+        },
+        {
+          "id": "q-coding-agent",
+          "q": "AI coding agent new tool technique {month} {year}",
+          "mode": "extended",
+          "status": "proven",
+          "evidence": "items kept: 0 (scout run 1), 1 register-only (scout run 2); returns roundups whose tools rarely have a dated page of the maker's; weak so far"
+        },
+        {
+          "id": "q-php",
+          "q": "PHP AI new package library {month} {year}",
+          "mode": "extended",
+          "status": "proven",
+          "evidence": "items kept: 1 (scout run 1), 1 (scout run 2); standard mode found nothing in range (first run)"
+        }
+      ],
+      "scopes": []
+    },
+    {
+      "id": "models",
+      "name": "Models and general AI news",
+      "cadence": "weekly",
+      "listings": [
+        {
+          "id": "tracker",
+          "name": "No Code MBA AI release tracker",
+          "url": "https://www.nocode.mba/ai-release-tracker",
+          "role": "pointer",
+          "status": "proven",
+          "evidence": "items kept: 5 (scout run 1), 8 (scout run 2); models only; publisher sells courses",
+          "hint": "The front page lags by a few days. Also open its link to the current month's page."
+        }
+      ],
+      "queries": [
+        {
+          "id": "q-ai-news",
+          "q": "AI news this week {month} {year}",
+          "mode": "standard",
+          "status": "proven",
+          "evidence": "items kept: 1 through a lead (first run), 0 (scout run 1), 0 (scout run 2); weak so far"
+        }
+      ],
+      "scopes": [
+        {
+          "id": "s-vendor",
+          "query": "announcement {month} {year}",
+          "sites": [
+            "blog.google",
+            "anthropic.com"
+          ],
+          "mode": "standard",
+          "status": "proven",
+          "evidence": "items kept: 2 (first run), 2 (scout run 1), 1 (scout run 2); what it returns varies between runs"
+        },
+        {
+          "id": "s-register",
+          "query": "AI {month} {year}",
+          "sites": [
+            "theregister.com"
+          ],
+          "mode": "standard",
+          "status": "proven",
+          "evidence": "items kept: 3 (first run), 1 (scout run 1), 1 (scout run 2)"
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "name": "Design, UX and accessibility",
+      "cadence": "monthly",
+      "listings": [],
+      "queries": [
+        {
+          "id": "q-accessibility",
+          "q": "AI web accessibility {month} {year}",
+          "mode": "extended",
+          "status": "untested",
+          "evidence": "never run"
+        }
+      ],
+      "scopes": []
+    },
+    {
+      "id": "work",
+      "name": "Work, money and policy",
+      "cadence": "monthly",
+      "listings": [],
+      "queries": [
+        {
+          "id": "q-jobs",
+          "q": "developer jobs AI report {month} {year}",
+          "mode": "extended",
+          "status": "untested",
+          "evidence": "never run"
+        },
+        {
+          "id": "q-regulation",
+          "q": "AI regulation takes effect {month} {year}",
+          "mode": "extended",
+          "status": "untested",
+          "evidence": "never run"
+        },
+        {
+          "id": "q-productivity",
+          "q": "AI coding productivity study {month} {year}",
+          "mode": "extended",
+          "status": "untested",
+          "evidence": "never run"
+        }
+      ],
+      "scopes": []
+    },
+    {
+      "id": "neighbours",
+      "name": "Neighbouring platforms",
+      "cadence": "monthly",
+      "listings": [],
+      "queries": [
+        {
+          "id": "q-wordpress",
+          "q": "WordPress AI core {month} {year}",
+          "mode": "extended",
+          "status": "untested",
+          "evidence": "never run"
+        },
+        {
+          "id": "q-crawlers",
+          "q": "AI crawler robots.txt policy change {month} {year}",
+          "mode": "extended",
+          "status": "untested",
+          "evidence": "never run"
+        }
+      ],
+      "scopes": []
+    }
+  ],
+  "secondary": [
+    "thedroptimes.com"
+  ],
+  "known_sites_note": "Sites a run has kept items from. Items from these, and from the listing and scope sites above, need no source note.",
+  "known_sites": [
+    "code.visualstudio.com",
+    "docker.com",
+    "symfony.com",
+    "laravel.com",
+    "zed.dev",
+    "thehackernews.com",
+    "freelock.com",
+    "lucius.digital"
+  ],
+  "pointer_only": [
+    "mindandmachineweekly.substack.com",
+    "badgoodbetter.substack.com",
+    "howmachinesthink.substack.com",
+    "distillintelligence.com",
+    "havoptic.com",
+    "aiagentsdirectory.com",
+    "lmmarketcap.com",
+    "emerjable.com",
+    "ainews.q-sci.org",
+    "techjacksolutions.com",
+    "adversa.ai",
+    "ucstrategies.com",
+    "aiagentstore.ai",
+    "changelog.com",
+    "console.dev",
+    "hackernewsletter.com",
+    "news.ycombinator.com",
+    "nocode.mba",
+    "aitoolsrecap.com"
+  ]
+}

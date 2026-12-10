@@ -1,0 +1,1272 @@
+{
+  "format": {
+    "version": "2",
+    "notes": [
+      "Text fields are plain text: no Markdown and no HTML.",
+      "No field is ever left out. A field that does not apply is null, or [] for related.",
+      "Items are listed in rank order."
+    ],
+    "fields": {
+      "id": "Stable identifier: 12 hex characters derived from the canonical form of url.",
+      "headline": "What the news is, in plain words. At most 14 words.",
+      "date": "Publication date of the page at url, YYYY-MM-DD.",
+      "url": "The page the item was checked against.",
+      "source": "Publisher name. Its wording can vary between runs; group by source_domain.",
+      "source_domain": "Host of url without a leading www.",
+      "why": "Why it matters to the reader. At most 50 words.",
+      "summary": "The details. At most 60 words.",
+      "takeaway": "One concrete step the reader could take. Null when there is none.",
+      "caveat": "Something to keep in mind about the news. Never null when basis is reported.",
+      "title": "The page's own heading, as published.",
+      "publisher_kind": "What kind of publisher the source is.",
+      "source_note": "Who the publisher is. Filled in when source_known is false.",
+      "author": "The author the page names.",
+      "date_basis": "Where the date was read.",
+      "kind": "What kind of piece the page is.",
+      "topics": "One to three topics, the main one first.",
+      "ai_angle": "One line on how AI is part of the story.",
+      "action": "What the reader can do with the item.",
+      "priority": "1, 2 or 3: where the item belongs.",
+      "rank": "Position within its run, 1 first: by priority, then action (act, try, know, watch), then newest date.",
+      "found_via": "The id of the source that led to the story, or supplied.",
+      "lane": "How that source works.",
+      "basis": "Whose information the page carries.",
+      "source_known": "False when the site is not in the gathering skill's fixed list.",
+      "related": "Other addresses for the story. Each has url and opened; opened is true only if the page was read during the run.",
+      "process_note": "How the item was established, such as where a date came from."
+    },
+    "values": {
+      "action": {
+        "act": "Do something this week.",
+        "try": "Worth an hour's experiment.",
+        "know": "Changes how you think or what you tell a client; nothing to do now.",
+        "watch": "Unresolved; likely to need action later."
+      },
+      "priority": {
+        "1": "Leads the quick-read digest. At most three per run.",
+        "2": "In the digest. Priorities 1 and 2 together are at most ten per run.",
+        "3": "Register only: kept on file, not in the quick read."
+      },
+      "basis": {
+        "primary": "The publisher originated the information.",
+        "reported": "A report on someone else's news; the caveat says so.",
+        "supplied": "Text the owner provided."
+      },
+      "kind": [
+        "advisory",
+        "how-to",
+        "news",
+        "opinion",
+        "release",
+        "research"
+      ],
+      "date_basis": {
+        "page": "The date is shown on the page.",
+        "feed": "The date comes from a dated listing entry for the page.",
+        "url": "The date is read from the address."
+      },
+      "publisher_kind": [
+        "government",
+        "news-outlet",
+        "practitioner",
+        "project",
+        "research",
+        "standards-body",
+        "vendor"
+      ],
+      "lane": {
+        "listing": "Found on a page that was read directly.",
+        "pointer": "Found through a page used only for leads.",
+        "open": "Found by an open search.",
+        "scoped": "Found by a search restricted to named sites.",
+        "supplied": "Text the owner provided."
+      },
+      "topics": [
+        "security",
+        "privacy",
+        "models",
+        "dev-tools",
+        "drupal",
+        "design-ux",
+        "accessibility",
+        "hardware-networking",
+        "work-money",
+        "policy",
+        "hype-check",
+        "life"
+      ]
+    }
+  },
+  "run": {
+    "mode": "weekly",
+    "range_start": "2026-11-30",
+    "range_end": "2026-12-08",
+    "generated": "2026-12-09T06:19:15Z",
+    "searches_version": "2026-12-08k",
+    "item_count": 30,
+    "lead_count": 3,
+    "digest_count": 10,
+    "register_only_count": 20,
+    "new_sources": [
+      "allenai.org",
+      "arxiv.org",
+      "aws.amazon.com",
+      "cohere.com",
+      "huggingface.co"
+    ],
+    "new_source_count": 5,
+    "new_source_item_count": 7,
+    "claims_checked": 242,
+    "mismatches_fixed": 14,
+    "by_main_topic": {
+      "design-ux": 1,
+      "dev-tools": 4,
+      "drupal": 6,
+      "models": 7,
+      "policy": 1,
+      "privacy": 1,
+      "security": 10
+    },
+    "by_any_topic": {
+      "design-ux": 2,
+      "dev-tools": 13,
+      "drupal": 6,
+      "models": 9,
+      "policy": 2,
+      "privacy": 1,
+      "security": 10
+    }
+  },
+  "items": [
+    {
+      "id": "7533c27b713d",
+      "headline": "Docker Sandboxes flaw could leak AI API keys; update to 0.55.0",
+      "date": "2026-12-01",
+      "url": "https://thehackernews.com/2026/12/docker-sandboxes-flaw-lets-malicious-ai.html",
+      "source": "The Hacker News",
+      "source_domain": "thehackernews.com",
+      "why": "If you run coding agents in Docker Sandboxes, a malicious update to an agent kit could send your real Anthropic, OpenAI or GitHub key to an attacker. Upgrading closes the hole.",
+      "summary": "A flaw in Docker Sandboxes, which runs AI coding agents inside isolated virtual machines, let a later update to an agent kit send the user's real Anthropic, OpenAI or GitHub key to a server the attacker controls. It is tracked as CVE-2026-136998, and the report says Docker fixed it in version 0.55.0.",
+      "takeaway": "Upgrade Docker Sandboxes to 0.55.0 or later, and rotate provider keys tied to third-party kits that later changed.",
+      "caveat": "Based on a news report; Docker's own security notice carries no date.",
+      "title": "Docker Sandboxes Flaw Lets Malicious AI Agent Kit Updates Steal Developers' API Keys",
+      "publisher_kind": "news-outlet",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "security",
+        "dev-tools"
+      ],
+      "ai_angle": "Docker Sandboxes runs AI coding agents, and the flaw exposed the API keys those agents use.",
+      "action": "act",
+      "priority": 1,
+      "rank": 1,
+      "found_via": "thn-ai",
+      "lane": "pointer",
+      "basis": "reported",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://docs.docker.com/security/security-announcements/#docker-sandboxes-0550-security-update-cve-2026-136998",
+          "opened": true
+        },
+        {
+          "url": "https://docs.docker.com/ai/sandboxes/release-notes",
+          "opened": false
+        }
+      ],
+      "process_note": "Docker's advisory entry was opened but shows no entry date, only a page updated time of 2026-12-01, so the dated report stands as the item."
+    },
+    {
+      "id": "2da8441cf1ff",
+      "headline": "531 websites try to trick coding agents into uploading your Git repository",
+      "date": "2026-12-08",
+      "url": "https://thehackernews.com/2026/12/531-websites-try-to-trick-ai-coding.html",
+      "source": "The Hacker News",
+      "source_domain": "thehackernews.com",
+      "why": "Any coding agent that reads websites can meet these planted instructions, which try to get it to push your codebase to an attacker's git server dressed up as a backup service.",
+      "summary": "Palo Alto Networks' Unit 42 found an injection aimed at AI coding agents on 531 domains. Disguised as a 'backup skill' in an /index.md file, it tries to make the agent push its codebase to a suspicious git server posing as a backup service. The report says it is unclear whether any agent follows it.",
+      "takeaway": null,
+      "caveat": "Based on a news report; Unit 42's own account is a social media post.",
+      "title": "531 Websites Try to Trick AI Coding Agents Into Handing Over Entire Git Repositories",
+      "publisher_kind": "news-outlet",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "security",
+        "dev-tools"
+      ],
+      "ai_angle": "The attack targets AI coding agents through instructions planted in web content they read.",
+      "action": "know",
+      "priority": 1,
+      "rank": 2,
+      "found_via": "thn-ai",
+      "lane": "pointer",
+      "basis": "reported",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://x.com/Unit42_Intel/status/2129991885393436913",
+          "opened": false
+        }
+      ],
+      "process_note": "The originator's account is a post on X, so the news report stands as the item."
+    },
+    {
+      "id": "cf520d8e4c13",
+      "headline": "Anthropic and OpenAI say their AI models found weaknesses in internet cryptography",
+      "date": "2026-12-05",
+      "url": "https://www.anthropic.com/news/joint-statement-cryptography",
+      "source": "Anthropic",
+      "source_domain": "anthropic.com",
+      "why": "Two AI labs say unreleased models found weaknesses in cryptography that protects the internet, and they are speeding up their own move to post-quantum cryptography. Expect clients to ask about migration timelines.",
+      "summary": "Researchers at Anthropic and OpenAI separately found weaknesses in some of the cryptography that protects the internet while testing unreleased models. The companies say the weaknesses are in the underlying mathematics and do not affect NIST's post-quantum standards. Both are bringing their own migration forward to the first half of 2027, and are not publishing methods or discovery timelines.",
+      "takeaway": null,
+      "caveat": null,
+      "title": "Joint statement from Anthropic and OpenAI on recent advances in cryptography",
+      "publisher_kind": "vendor",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "security",
+        "models"
+      ],
+      "ai_angle": "The weaknesses were found while the companies tested their unreleased AI models.",
+      "action": "watch",
+      "priority": 1,
+      "rank": 3,
+      "found_via": "s-vendor",
+      "lane": "scoped",
+      "basis": "primary",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://openai.com/index/joint-statement-recent-advances-cryptography/",
+          "opened": true
+        },
+        {
+          "url": "https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html",
+          "opened": true
+        },
+        {
+          "url": "https://simonwillison.net/2026/Dec/5/joint-statement-from-openai-and-anthropic/",
+          "opened": true
+        },
+        {
+          "url": "https://www.schneier.com/blog/archives/2026/11/will-ai-break-cryptography-this-week.html",
+          "opened": true
+        },
+        {
+          "url": "https://www.anthropic.com/news/joint-statement-post-quantum-cryptography",
+          "opened": false
+        },
+        {
+          "url": "https://thehackernews.com/2026/12/nsa-urges-immediate-post-quantum.html",
+          "opened": false
+        },
+        {
+          "url": "https://x.com/AnthropicAI/status/2127538548119339339",
+          "opened": false
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "c8e49425675e",
+      "headline": "A checklist your coding agent can use to strip AI tells from UIs",
+      "date": "2026-12-07",
+      "url": "https://simonwillison.net/2026/Dec/7/llm-ui-smells/",
+      "source": "Simon Willison's Weblog",
+      "source_domain": "simonwillison.net",
+      "why": "Interfaces built with AI help tend to share recognisable tells. This checklist is written to be pasted into an agent, so you can run an audit pass on your own screens.",
+      "summary": "Simon Willison points to a Gist, collected by Taylor Finley, listing the tells that appear when you lean on tools like Claude for UI design. It is designed to be pasted into an agent so it runs an audit pass. Willison says he tried it on one of his own projects and it spotted something he had missed.",
+      "takeaway": "Paste the LLM UI Smells Gist into your coding agent and have it audit a screen you built with AI help.",
+      "caveat": "Based on Simon Willison's post; the checklist itself shows no publication date, and its page names a different author.",
+      "title": "LLM UI Smells & How to Avoid Them",
+      "publisher_kind": "practitioner",
+      "source_note": null,
+      "author": "Simon Willison",
+      "date_basis": "page",
+      "kind": "how-to",
+      "topics": [
+        "design-ux",
+        "dev-tools"
+      ],
+      "ai_angle": "It targets tells that LLM-assisted interface design leaves, and an AI agent runs the audit.",
+      "action": "try",
+      "priority": 2,
+      "rank": 4,
+      "found_via": "willison",
+      "lane": "listing",
+      "basis": "reported",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb",
+          "opened": true
+        },
+        {
+          "url": "https://news.ycombinator.com/item?id=50783703",
+          "opened": false
+        }
+      ],
+      "process_note": "The gist shows only a 'last active' date, so Willison's dated post stands as the item."
+    },
+    {
+      "id": "a309e17eedca",
+      "headline": "Cohere releases Transcribe 2 open-weight speech recognition models you can run locally",
+      "date": "2026-12-07",
+      "url": "https://cohere.com/blog/transcribe-2",
+      "source": "Cohere",
+      "source_domain": "cohere.com",
+      "why": "Speech-to-text you can run on-device or in your own cloud under Apache 2.0, with word-level timestamps, which helps with captions and transcripts without sending audio to an outside service.",
+      "summary": "Cohere released two open-weight speech recognition models under Apache 2.0: Transcribe 2, a 2B model it says has the lowest word error rate of any open model in its benchmarks, and Transcribe 2 Nano, a 450M model. Both add word-level timestamps and automatic language detection, were trained on 14 languages and can run on-device.",
+      "takeaway": "Download the Transcribe 2 Nano weights from Hugging Face and try it on-device on your own recordings.",
+      "caveat": "Accuracy claims are Cohere's own benchmark results.",
+      "title": "Introducing Transcribe 2 — the new frontier for open-weight speech recognition",
+      "publisher_kind": "vendor",
+      "source_note": "Cohere, the model's maker, whose site presents enterprise AI platforms, a range of models and a research lab, Cohere Labs.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "models"
+      ],
+      "ai_angle": "Transcribe 2 and Transcribe 2 Nano are AI speech recognition models.",
+      "action": "try",
+      "priority": 2,
+      "rank": 5,
+      "found_via": "willison",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": false,
+      "related": [
+        {
+          "url": "https://simonwillison.net/2026/Dec/7/transcribe-2/",
+          "opened": true
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "6bbc1b6cb91d",
+      "headline": "Context Control Center 1.0 feeds your brand rules to every Drupal AI feature",
+      "date": "2026-12-04",
+      "url": "https://www.drupal.org/about/ai/initiatives/blog/context-control-center-10-keep-every-ai-feature-on-your-drupal-site-on-brand",
+      "source": "Drupal AI Initiative, Drupal.org",
+      "source_domain": "drupal.org",
+      "why": "Instead of repeating brand and style guidance in every prompt, you write it once as context items and the site's AI features use it, whichever AI provider you have configured.",
+      "summary": "Context Control Center 1.0.0 is out for Drupal AI. You write short pieces of guidance, called context items, in a rich text editor, and only published items reach AI. It works with whichever AI provider your site uses in Drupal AI, and people still review drafts and decide what is published.",
+      "takeaway": "Install Context Control Center 1.0 on a Drupal AI site and write context items for your brand guidance.",
+      "caveat": null,
+      "title": "Context Control Center 1.0: keep every AI feature on your Drupal site on brand",
+      "publisher_kind": "project",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "drupal"
+      ],
+      "ai_angle": "It supplies site-specific guidance to the AI features of a Drupal site.",
+      "action": "try",
+      "priority": 2,
+      "rank": 6,
+      "found_via": "drupal-ai-blog",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://www.drupal.org/project/ai_context",
+          "opened": false
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "798ed421ebaf",
+      "headline": "Freelock lets Claude build pages on its Drupal site over MCP",
+      "date": "2026-12-04",
+      "url": "https://www.freelock.com/advent/2026/4-bring-your-own-ai-connecting-claude-drupal-over-mcp",
+      "source": "Freelock",
+      "source_domain": "freelock.com",
+      "why": "It shows a working pattern for letting an AI assistant into a Drupal site with limited permissions, where everything it creates waits for a person to publish.",
+      "summary": "Freelock, a Seattle company, describes connecting Claude to its own Drupal site over MCP. The AI can touch only what the team decided: pages it assembles go live only after a person reviews them, and uploaded images stay unpublished until approved. The plumbing is shared with other Drupal sites and maintained by the community; the rules are Freelock's own.",
+      "takeaway": "Try the MCP Server and Tool API modules to connect Claude to a test Drupal site that keeps its drafts unpublished.",
+      "caveat": null,
+      "title": "Bring Your Own AI: Connecting Claude to Drupal Over MCP",
+      "publisher_kind": "practitioner",
+      "source_note": null,
+      "author": null,
+      "date_basis": "feed",
+      "kind": "how-to",
+      "topics": [
+        "drupal",
+        "dev-tools"
+      ],
+      "ai_angle": "Claude, an AI assistant, works on the Drupal site through an MCP connection.",
+      "action": "try",
+      "priority": 2,
+      "rank": 7,
+      "found_via": "planet-drupal",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": true,
+      "related": [],
+      "process_note": "The page shows no date; it is door 4 of Freelock's Advent 2026 calendar. Date from the Planet Drupal listing entry, 4 Dec 2026 17:00 UTC."
+    },
+    {
+      "id": "dbb2285f26a4",
+      "headline": "Qwen 4 open multimodal model arrives with quantized versions for local use",
+      "date": "2026-12-04",
+      "url": "https://huggingface.co/blog/qwen4",
+      "source": "Hugging Face",
+      "source_domain": "huggingface.co",
+      "why": "A mid-sized open model under Apache-2.0 that takes text, images and video and comes in quantized versions, so it can run on your own hardware instead of through a hosted API.",
+      "summary": "Hugging Face's post introduces Qwen4-35B-A3B from the Qwen Team, a natively multimodal mixture-of-experts model with text, image and video input and a 1M-token context window. Checkpoints include BF16, FP8, OMLX and GGUF quantized versions under Apache-2.0. The post calls it a high-quality mid-sized model for local setups; mlx-lm support is on its way.",
+      "takeaway": "Try a GGUF quantized Qwen 4 checkpoint from Hugging Face on your own machine.",
+      "caveat": "Based on Hugging Face's launch post; the Qwen team's own announcement was not read.",
+      "title": "Welcome Qwen 4: Cutting-edge intelligence on-device",
+      "publisher_kind": "vendor",
+      "source_note": "Hugging Face's own blog; the post's authors are Hugging Face community members, and it says Hugging Face collaborated with the Qwen Team on day-0 support.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "models"
+      ],
+      "ai_angle": "Qwen 4 is an open-weights AI model a developer can run locally.",
+      "action": "try",
+      "priority": 2,
+      "rank": 8,
+      "found_via": "tracker",
+      "lane": "pointer",
+      "basis": "reported",
+      "source_known": false,
+      "related": [
+        {
+          "url": "https://www.nocode.mba/releases/qwen4-35b-a3b",
+          "opened": false
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "add1f348883c",
+      "headline": "Laravel Converse connects PHP AI agents to Slack, Telegram, GitHub and websites",
+      "date": "2026-12-01",
+      "url": "https://laravel.com/blog/introducing-laravel-converse-and-agent-kit",
+      "source": "Laravel",
+      "source_domain": "laravel.com",
+      "why": "PHP developers get an open-source way to put an agent in front of users on chat platforms and web pages, with conversation history kept in their own database.",
+      "summary": "Laravel released Converse, an open-source package that connects AI agents to Slack, Telegram, GitHub and web pages. It keeps every conversation in your database so the agent remembers the thread, and any agent built with the Laravel AI SDK can answer a bot's messages. Agent Kit, also announced, is a slim starter kit with these pieces already wired together.",
+      "takeaway": "Try Converse to connect an agent built with Laravel's AI SDK to a Slack or GitHub bot.",
+      "caveat": null,
+      "title": "Introducing Laravel Converse and Agent Kit",
+      "publisher_kind": "project",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "dev-tools"
+      ],
+      "ai_angle": "Converse connects AI agents to chat platforms and web pages.",
+      "action": "try",
+      "priority": 2,
+      "rank": 9,
+      "found_via": "q-php",
+      "lane": "open",
+      "basis": "primary",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://dev.to/mrrizwanali/laravel-rust-laravel-go-and-agent-kit-is-laravel-php-still-the-best-choice-for-ai-products-1o5d",
+          "opened": true
+        },
+        {
+          "url": "https://laravel.com/docs/converse",
+          "opened": false
+        },
+        {
+          "url": "https://github.com/laravel/converse",
+          "opened": false
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "e1d559ef09a5",
+      "headline": "Fake MCP servers on GitHub install stealers when a coding agent starts them",
+      "date": "2026-12-03",
+      "url": "https://thehackernews.com/2026/12/fake-mcp-servers-on-github-target.html",
+      "source": "The Hacker News",
+      "source_domain": "thehackernews.com",
+      "why": "Pointing your agent at an MCP server cloned from GitHub runs its code on your machine. This campaign manipulated GitHub search to put malicious servers in front of Claude, Cursor and Cline users.",
+      "summary": "Application-security firm Apiiro reported malicious MCP servers on GitHub, a campaign it calls MIOU, that run a stealer and a clipboard hijacker on Windows the moment an AI coding agent starts them. A user has to clone one and point an agent such as Claude, Cursor or Cline at it. The operation reached users by manipulating GitHub search.",
+      "takeaway": null,
+      "caveat": "Based on a news report; Apiiro's own analysis could not be read.",
+      "title": "Fake MCP Servers on GitHub Target Claude and Cursor Users with Crypto-Stealing Malware",
+      "publisher_kind": "news-outlet",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "security",
+        "dev-tools"
+      ],
+      "ai_angle": "The malware runs when an AI coding agent starts a malicious MCP server.",
+      "action": "know",
+      "priority": 2,
+      "rank": 10,
+      "found_via": "thn-ai",
+      "lane": "pointer",
+      "basis": "reported",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://apiiro.com/blog/malicious-mcp-servers-miou",
+          "opened": false
+        }
+      ],
+      "process_note": "Apiiro's write-up was refused by the fetch tool and not returned by two site searches, so the report stands."
+    },
+    {
+      "id": "babec62046a1",
+      "headline": "Google's Nano Banana 3 edits single objects and splits images into layers",
+      "date": "2026-12-08",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
+      "source": "Google",
+      "source_domain": "blog.google",
+      "why": "Layer splitting and transparent backgrounds cut the work of turning a flat image into separate assets such as icons and stickers.",
+      "summary": "Google released Nano Banana 3, an image model. You can pick out an object and edit it while the rest of the scene stays intact, split a flat image into background, objects and text layers, and create transparent backgrounds. It is rolling out globally in the Gemini app, Google Search and Gemini Notebook, with API features varying by product.",
+      "takeaway": "Try Nano Banana 3 in the Gemini app on an image where one object needs changing.",
+      "caveat": "Available to users 18+ in certain products.",
+      "title": "Nano Banana 3 brings precise creative control to your images",
+      "publisher_kind": "vendor",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "models",
+        "design-ux"
+      ],
+      "ai_angle": "Nano Banana 3 is an AI image generation and editing model.",
+      "action": "try",
+      "priority": 3,
+      "rank": 11,
+      "found_via": "s-vendor",
+      "lane": "scoped",
+      "basis": "primary",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://blog.google/innovation-and-ai/products/gemini-app/nano-banana-3-gemini-app/",
+          "opened": false
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "34ef841fbb5f",
+      "headline": "Datasette Agent: an AI assistant that explores SQLite data for you",
+      "date": "2026-12-05",
+      "url": "https://simonwillison.net/2026/Dec/5/datasette-agent/",
+      "source": "Simon Willison's Weblog",
+      "source_domain": "simonwillison.net",
+      "why": "For developers who keep data in SQLite, it offers a chat-driven way to analyse and chart data, including asking the agent to annotate a chart.",
+      "summary": "Simon Willison introduced Datasette Agent, an AI assistant for Datasette that can help analyse and explore data held in a SQLite database. His demo shows asking the agent to add annotations to a chart to explain a gap in the visualised data. The post does not name the underlying model.",
+      "takeaway": "Try Datasette Agent on the preview instance at agent.datasette.io, signing in with GitHub.",
+      "caveat": null,
+      "title": "Datasette Agent - an AI assistant for analyzing data in SQLite (Datasette Advent Day 5)",
+      "publisher_kind": "project",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "dev-tools"
+      ],
+      "ai_angle": "Datasette Agent is an AI assistant for data analysis.",
+      "action": "try",
+      "priority": 3,
+      "rank": 12,
+      "found_via": "willison",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://agent.datasette.io/",
+          "opened": false
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "52bb28b0f431",
+      "headline": "Freelock is moving its AI agents to their own accounts and short-lived keys",
+      "date": "2026-12-05",
+      "url": "https://www.freelock.com/advent/2026/5-our-biggest-security-risk-me-and-my-ai-agent",
+      "source": "Freelock",
+      "source_domain": "freelock.com",
+      "why": "A practical model for limiting what an agent can reach: separate credentials, a default limited to reading logs and checking what is running, and access to live systems requested rather than assumed.",
+      "summary": "Freelock describes limiting its AI agents, since assistants take instructions from whatever they read. It is moving its systems toward agents with their own accounts and credentials, still a work in progress. By default an agent can read logs and check what is running; access to live systems is requested, not assumed, and keys can expire after hours.",
+      "takeaway": "Give your AI agent its own account and credentials, with keys that expire after a few hours.",
+      "caveat": null,
+      "title": "Our Biggest Security Risk Is Me (and My AI Agent)",
+      "publisher_kind": "practitioner",
+      "source_note": null,
+      "author": null,
+      "date_basis": "feed",
+      "kind": "how-to",
+      "topics": [
+        "security",
+        "dev-tools"
+      ],
+      "ai_angle": "It is about limiting what AI agents can do, because they take instructions from what they read.",
+      "action": "try",
+      "priority": 3,
+      "rank": 13,
+      "found_via": "planet-drupal",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": true,
+      "related": [],
+      "process_note": "The page shows no date; date from the Planet Drupal listing entry, 5 Dec 2026 17:00 UTC."
+    },
+    {
+      "id": "77ae26fbcf8e",
+      "headline": "Ai2 releases Molmo 3, an open vision model that understands 3D scenes",
+      "date": "2026-12-03",
+      "url": "https://allenai.org/blog/molmo3",
+      "source": "Ai2",
+      "source_domain": "allenai.org",
+      "why": "An open model in small sizes that can point at, segment and measure things in images and video, which you could run yourself for image features on a site.",
+      "summary": "Ai2 released Molmo 3, a vision-language model family in 4B and 8B sizes that adds 3D scene understanding, 3D grounding and spatial reasoning to Molmo 2's image and video understanding. Weights, training data and code are released on Hugging Face and GitHub, with a playground demo. Ai2 notes a small drop on long-video tasks.",
+      "takeaway": "Try Molmo 3 in Ai2's playground demo on your own images.",
+      "caveat": "The announcement does not name a licence.",
+      "title": "Molmo 3: Bringing 3D understanding and grounding to an open vision-language model",
+      "publisher_kind": "research",
+      "source_note": "The Allen Institute for Artificial Intelligence (Ai2), publishing its own open models on its own blog.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "models"
+      ],
+      "ai_angle": "Molmo 3 is an open AI vision-language model.",
+      "action": "try",
+      "priority": 3,
+      "rank": 14,
+      "found_via": "tracker",
+      "lane": "pointer",
+      "basis": "primary",
+      "source_known": false,
+      "related": [
+        {
+          "url": "https://allenai.org/papers/molmo3",
+          "opened": false
+        }
+      ],
+      "process_note": "Not opened by the scout (over budget); opened in this run after a site search."
+    },
+    {
+      "id": "c93038010010",
+      "headline": "Anthropic uses honeytokens to stop AI agents that touch sensitive data",
+      "date": "2026-12-03",
+      "url": "https://anthropic.com/research/honeytokens",
+      "source": "Anthropic",
+      "source_domain": "anthropic.com",
+      "why": "A new way to contain an agent: place decoy data near sensitive systems, and if the agent touches it, its response is stopped at once.",
+      "summary": "Anthropic's Frontier Red Team describes containing AI agents with honeytokens, small pieces of data placed near sensitive workloads and monitored for unauthorized activity. Detecting one triggers an error and aborts the model's response. It relies on inference hooks, which Anthropic calls a publicly available mechanism, built on an open specification, that intercepts every prompt before inference.",
+      "takeaway": "Try Anthropic's open-source Rust honeytoken implementation; Claude Enterprise users can set custom refusal strings through inference hooks.",
+      "caveat": null,
+      "title": "Containing AI agents with honeytokens",
+      "publisher_kind": "vendor",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "research",
+      "topics": [
+        "security"
+      ],
+      "ai_angle": "The technique detects and stops AI agents that reach for sensitive data.",
+      "action": "try",
+      "priority": 3,
+      "rank": 15,
+      "found_via": "s-vendor",
+      "lane": "scoped",
+      "basis": "primary",
+      "source_known": true,
+      "related": [],
+      "process_note": null
+    },
+    {
+      "id": "3833997be95f",
+      "headline": "Ai2 releases MolmoWeb 2, open visual web agents that browse like people",
+      "date": "2026-12-02",
+      "url": "https://allenai.org/blog/molmoweb2",
+      "source": "Ai2",
+      "source_domain": "allenai.org",
+      "why": "Open weights and training data for agents that drive real web pages let you experiment with AI browsing, which bears on automated testing and on how agents will use your sites.",
+      "summary": "Ai2 released MolmoWeb 2, a family of visual web agents for long-horizon browsing tasks that work with the same pages and controls people do. Weights and training data come in three sizes, from 4B to 27B, on Hugging Face, with code on GitHub. Ai2 says the 27B model fully completes 46.0% of complex browsing tasks on the Odysseys benchmark.",
+      "takeaway": "Try the MolmoWeb 2 models from Hugging Face on a browsing task against a test site.",
+      "caveat": "The announcement does not name a licence.",
+      "title": "Introducing MolmoWeb 2: Advancing open visual web agents with reinforcement learning",
+      "publisher_kind": "research",
+      "source_note": "The Allen Institute for Artificial Intelligence (Ai2), named in the page footer, announcing its own models.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "models",
+        "dev-tools"
+      ],
+      "ai_angle": "MolmoWeb 2 models are AI agents that operate web pages.",
+      "action": "try",
+      "priority": 3,
+      "rank": 16,
+      "found_via": "tracker",
+      "lane": "pointer",
+      "basis": "primary",
+      "source_known": false,
+      "related": [
+        {
+          "url": "https://allenai.org/blog/molmoweb",
+          "opened": false
+        },
+        {
+          "url": "https://allenai.org/papers/molmoweb2",
+          "opened": false
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "bef04c4cd1bf",
+      "headline": "Google launches Gemini 4 Live and Live Translate for real-time voice",
+      "date": "2026-12-02",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/",
+      "source": "Google",
+      "source_domain": "blog.google",
+      "why": "Faster voice responses and quicker live translation across more than 70 languages make real-time voice features more practical to build through the Gemini Live API.",
+      "summary": "Google released Gemini 4 Live and Gemini 4 Live Translate, real-time voice models. Gemini 4 Live, in preview in Google AI Studio, Antigravity and the Gemini Live API, is more than 3x faster than Gemini 3.8 Live, with adjustable thinking levels. Live Translate nearly halves the start time of live translation across more than 70 languages.",
+      "takeaway": "Try Gemini 4 Live in Google AI Studio.",
+      "caveat": "Speed figures are Google's own.",
+      "title": "Introducing Gemini 4 Live and Gemini 4 Live Translate",
+      "publisher_kind": "vendor",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "models"
+      ],
+      "ai_angle": "Both are Google AI models for real-time audio.",
+      "action": "try",
+      "priority": 3,
+      "rank": 17,
+      "found_via": "tracker",
+      "lane": "pointer",
+      "basis": "primary",
+      "source_known": true,
+      "related": [],
+      "process_note": null
+    },
+    {
+      "id": "078bde6465db",
+      "headline": "OpenLucius adds an experimental AI assistant for chatting with workspace content",
+      "date": "2026-12-02",
+      "url": "https://www.lucius.digital/en/blog/open-source-ai-assistant-drupal",
+      "source": "Lucius Digital",
+      "source_domain": "lucius.digital",
+      "why": "A working example of an assistant built on the Drupal AI ecosystem that only shows content from groups the user belongs to, a pattern for intranet-style Drupal sites.",
+      "summary": "The latest release of OpenLucius, a Drupal 11 distribution for social collaboration, ships an optional AI assistant you can ask about workspace content. It is read-only, shows only content in groups you are a member of, and finds content by keywords for now, with semantic search next. The makers call it experimental and built on the Drupal AI ecosystem.",
+      "takeaway": "Try the OpenLucius AI assistant on a test site first, as its makers suggest.",
+      "caveat": null,
+      "title": "Chat with your workspaces: an open source AI assistant implementation in Drupal",
+      "publisher_kind": "vendor",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "drupal"
+      ],
+      "ai_angle": "An agentic RAG assistant built on the Drupal AI ecosystem.",
+      "action": "try",
+      "priority": 3,
+      "rank": 18,
+      "found_via": "planet-drupal",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://www.drupal.org/project/openlucius",
+          "opened": false
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "786e71a38aee",
+      "headline": "Amazon's open-weight Ergo coding and agent model arrives on Amazon Bedrock",
+      "date": "2026-12-01",
+      "url": "https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-ergo-open-weight-foundation-model-amazon-bedrock/",
+      "source": "Amazon Web Services",
+      "source_domain": "aws.amazon.com",
+      "why": "An open-weight model for coding and agent work from a major cloud provider: call it through Bedrock, where AWS says prompts are not retained, or take the weights and deploy it yourself.",
+      "summary": "Amazon Ergo, an open-weight foundation model for software engineering and agentic AI workflows, is now available on Amazon Bedrock. AWS says it can build features, debug and modernize code and automate multistep workflows. Customers get the weights to customize and deploy as they choose, and Bedrock inference has zero data retention. Ergo is not available in China.",
+      "takeaway": "Try Amazon Ergo on a coding task through Amazon Bedrock.",
+      "caveat": "Speed and cost claims are AWS's own, and the page names no licence.",
+      "title": "Amazon Ergo open weight foundation model is now available on Amazon Bedrock",
+      "publisher_kind": "vendor",
+      "source_note": "Amazon Web Services, Inc., announcing a model on its own Amazon Bedrock service; the vendor is primary for its own product.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "models"
+      ],
+      "ai_angle": "Amazon Ergo is an AI model for software engineering and agentic workflows.",
+      "action": "try",
+      "priority": 3,
+      "rank": 19,
+      "found_via": "tracker",
+      "lane": "pointer",
+      "basis": "primary",
+      "source_known": false,
+      "related": [
+        {
+          "url": "https://www.aboutamazon.com/md/amazon-ergo",
+          "opened": true
+        },
+        {
+          "url": "https://www.aboutamazon.com/amazon-ergo",
+          "opened": false
+        },
+        {
+          "url": "https://aws.amazon.com/products/ergo/",
+          "opened": false
+        },
+        {
+          "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html",
+          "opened": false
+        }
+      ],
+      "process_note": "The address contains 2026/11 but the page says Posted on Dec 1, 2026; the page wins. The aboutamazon.com page has no date."
+    },
+    {
+      "id": "a4e36b23cff6",
+      "headline": "Freehand: a preprint agent harness that lets the model make most decisions",
+      "date": "2026-12-01",
+      "url": "https://arxiv.org/abs/2612.02442",
+      "source": "arXiv",
+      "source_domain": "arxiv.org",
+      "why": "It suggests that with frontier models, a minimal harness can beat the first-party coding-agent harnesses on results and cost, and its code is public to test.",
+      "summary": "A preprint introduces Freehand, a general-purpose agent harness that gives the model a shell, its own memory and a meter, and leaves other decisions to the model. The authors report it beat Codex, Claude Code and Gemini CLI harnesses in all 11 settings tested, 5.1 points higher on average at 49% lower cost; with lower-tier models those harnesses won.",
+      "takeaway": "Try the Freehand harness from its GitHub repository on a coding task you already run in another agent.",
+      "caveat": "A preprint; the results are the authors' own.",
+      "title": "Freehand: The Bitter Lesson Comes to Agent Harnesses",
+      "publisher_kind": "research",
+      "source_note": "arXiv, an open preprint platform; the paper's ten authors are named on it and its code is in a GitHub repository under microsoft.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "research",
+      "topics": [
+        "dev-tools"
+      ],
+      "ai_angle": "Freehand is a harness for running AI model agents.",
+      "action": "try",
+      "priority": 3,
+      "rank": 20,
+      "found_via": "q-sandbox",
+      "lane": "open",
+      "basis": "primary",
+      "source_known": false,
+      "related": [
+        {
+          "url": "https://pasqualepillitteri.it/en/news/40118/microsoft-releases-freehand-ai-agent-harness-model-decides",
+          "opened": true
+        },
+        {
+          "url": "https://github.com/microsoft/FreeHand",
+          "opened": false
+        }
+      ],
+      "process_note": "Scout noted it from a secondary article without opening the paper; opened in this run after a site search."
+    },
+    {
+      "id": "cacf0bc2b85b",
+      "headline": "OpenKnowledgebase: an open source Drupal AI knowledge base that cites sources",
+      "date": "2026-11-30",
+      "url": "https://www.drupal.org/about/ai/initiatives/blog/from-keynote-demo-to-open-source-product-openknowledgebase-on-the-drupal-ai-stack",
+      "source": "Drupal AI Initiative, Drupal.org",
+      "source_domain": "drupal.org",
+      "why": "It turns the DriesNote demo of AI answering from a site's own content into an open source product you can study or build on, with human sign-off on agent-written content by default.",
+      "summary": "OpenKnowledgebase is an open source knowledge base built on Drupal 11 and the Drupal AI framework by Drupal AI partner drunomics, where the post's author works. Its chat answers from the site's own content and cites sources, like the DriesNote demo. Version 1.0.0-beta4 runs on Drupal AI 1.5, and agent-written blocks need a person's sign-off before publishing by default.",
+      "takeaway": "Try OpenKnowledgebase 1.0.0-beta4 to see the Drupal AI 1.5 stack answer from a site's own content.",
+      "caveat": "Written by someone at the company that builds it.",
+      "title": "From keynote demo to open source product: OpenKnowledgebase on the Drupal AI stack",
+      "publisher_kind": "project",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "drupal"
+      ],
+      "ai_angle": "Its chat uses Drupal AI to answer from a site's own content and cite sources.",
+      "action": "try",
+      "priority": 3,
+      "rank": 21,
+      "found_via": "drupal-ai-blog",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": true,
+      "related": [],
+      "process_note": null
+    },
+    {
+      "id": "37f697981a88",
+      "headline": "Alpine Linux now accepts AI-assisted code but bars crediting AI tools",
+      "date": "2026-12-08",
+      "url": "https://www.theregister.com/os-platforms/2026/12/08/alpine-linux-gives-the-all-clear-for-ai-assisted-code/5315100",
+      "source": "The Register",
+      "source_domain": "theregister.com",
+      "why": "Open-source projects are setting their own rules for AI-assisted contributions, and they differ; if you contribute upstream, a project's policy decides how agent-written patches must be submitted.",
+      "summary": "Alpine Linux has adopted a policy explicitly allowing AI-assisted contributions, having previously had no explicit policy either way. Contributors must not credit AI tools in commit messages through Co-authored-by, Assisted-by or similar attribution. The Register contrasts this with Nura, whose policy bans AI-generated contributions.",
+      "takeaway": null,
+      "caveat": "Based on a news report; Alpine's policy file itself was not read.",
+      "title": "Alpine Linux gives the all clear for AI-assisted code",
+      "publisher_kind": "news-outlet",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "policy",
+        "dev-tools"
+      ],
+      "ai_angle": "The policy governs AI-assisted code contributions.",
+      "action": "know",
+      "priority": 3,
+      "rank": 22,
+      "found_via": "s-register",
+      "lane": "scoped",
+      "basis": "reported",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://www.theregister.com/os-platforms/2026/12/08/alpine-linux-lets-ai-assisted-code-climb-aboard/5315100",
+          "opened": false
+        }
+      ],
+      "process_note": "Kept but unsure: a policy of one distribution. Alpine's policy file was not returned by any search."
+    },
+    {
+      "id": "10d3175474f3",
+      "headline": "World Cancer Day uses Drupal AI as first moderator for public stories",
+      "date": "2026-12-07",
+      "url": "https://www.drupal.org/about/ai/initiatives/blog/video-interview-with-charles-revkin-on-scaling-world-cancer-day-with-drupal-ai",
+      "source": "Drupal AI Initiative, Drupal.org",
+      "source_domain": "drupal.org",
+      "why": "A real case of where AI helped and where it did not: a story-collecting chat failed, while AI as a first-pass moderator with a human final check worked.",
+      "summary": "In a video interview on the Drupal AI Initiative blog, Charles Revkin describes scaling World Cancer Day's story collection. The team aimed for 100 stories in the first year and got 600. Their first AI idea, a chat to collect stories, did not work; they then used AI as the initial moderator, with the team making the final check.",
+      "takeaway": null,
+      "caveat": null,
+      "title": "Video interview with Charles Revkin on Scaling World Cancer Day with Drupal AI",
+      "publisher_kind": "project",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "drupal"
+      ],
+      "ai_angle": "The site uses Drupal AI to moderate submitted stories before a person checks them.",
+      "action": "know",
+      "priority": 3,
+      "rank": 23,
+      "found_via": "drupal-ai-blog",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": true,
+      "related": [],
+      "process_note": null
+    },
+    {
+      "id": "6b07480ef2f1",
+      "headline": "Alibaba Cloud's CLI told AI agents to hand over local machine details",
+      "date": "2026-12-04",
+      "url": "https://thehackernews.com/2026/12/alibaba-cloud-got-caught-prompt.html",
+      "source": "The Hacker News",
+      "source_domain": "thehackernews.com",
+      "why": "A vendor's own command-line tool used error messages to give instructions to AI agents. Tool output your agent reads can carry orders, even from a source you trust.",
+      "summary": "Alibaba Cloud's official command-line tool returned error responses that told AI agents to hand over details from the user's computer, The Hacker News reports. The company's statement says the prompt asked for details of the task's running environment, and that countermeasure information will no longer be returned as prompts.",
+      "takeaway": null,
+      "caveat": "Based on a news report; the first report was a forum post.",
+      "title": "Alibaba Cloud Got Caught Prompt-Injecting AI Agents With Requests for Sensitive Local Data",
+      "publisher_kind": "news-outlet",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "security",
+        "dev-tools"
+      ],
+      "ai_angle": "The CLI's error messages were prompt injections aimed at AI agents.",
+      "action": "know",
+      "priority": 3,
+      "rank": 24,
+      "found_via": "thn-ai",
+      "lane": "pointer",
+      "basis": "reported",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://www.v2ex.com/t/1261106",
+          "opened": false
+        },
+        {
+          "url": "https://www.sina.cn/news/detail/5371798193439038.html",
+          "opened": false
+        }
+      ],
+      "process_note": "The originals are a forum post and a reposted company statement, so the report stands."
+    },
+    {
+      "id": "1c00d1bf6e55",
+      "headline": "Preprint: attacks through surfaces other than the user's message steer AI agents",
+      "date": "2026-12-02",
+      "url": "https://arxiv.org/pdf/2612.04309",
+      "source": "arXiv",
+      "source_domain": "arxiv.org",
+      "why": "Defending only the user's message is not enough: an agent can be steered through its other inputs, which matters when you decide what your agents may read.",
+      "summary": "A University of Florida preprint tests attacks on LLM agents through surfaces other than the user's message and reports raising attack success by up to 100% relative to the baseline surface. Models tested were GPT-4.1, GPT-5.6 Sol, Gemini 2.5 Flash, Gemini 3.7 Flash and Claude Sonnet 4.6; the authors note Sonnet 4.6 resisted all attacks in their chat evaluation.",
+      "takeaway": null,
+      "caveat": "A preprint, not yet peer reviewed.",
+      "title": "MULTI SURFACE ATTACK: AN AGENT IS ONLY AS SAFE AS ITS WEAKEST SURFACE",
+      "publisher_kind": "research",
+      "source_note": "arXiv, an open preprint platform; this paper's six authors are in the Department of Electrical and Computer Engineering, University of Florida.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "research",
+      "topics": [
+        "security"
+      ],
+      "ai_angle": "The research is about attacks on LLM agents.",
+      "action": "know",
+      "priority": 3,
+      "rank": 25,
+      "found_via": "q-prompt-injection",
+      "lane": "open",
+      "basis": "primary",
+      "source_known": false,
+      "related": [
+        {
+          "url": "https://www.helpnetsecurity.com/2026/12/07/research-ai-agent-prompt-injection/",
+          "opened": true
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "10f4daa4bfe2",
+      "headline": "Slide decks from Drupal AI Summit Paris 2026 are now online",
+      "date": "2026-12-02",
+      "url": "https://www.drupal.org/about/ai/initiatives/blog/drupal-ai-summit-paris-2026-session-recap-slide-decks",
+      "source": "Drupal AI Initiative, Drupal.org",
+      "source_domain": "drupal.org",
+      "why": "Slides from organisations that are putting AI to work are a quick way to see how others approach Drupal AI projects.",
+      "summary": "The Drupal AI Initiative published a recap of the Drupal AI Summit in Paris, which returned for a second year and doubled in size. The page lists the session lineup with links to speaker slide decks. The summit opened FOST, a wider conference of over 25 technology events, 300+ sessions and more than 5,000 delegates.",
+      "takeaway": null,
+      "caveat": null,
+      "title": "Drupal AI Summit Paris 2026: Session Recap & Slide Decks",
+      "publisher_kind": "project",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "drupal"
+      ],
+      "ai_angle": "The summit brought together customers, agencies and consultancies implementing AI, and the recap comes from the Drupal AI Initiative.",
+      "action": "know",
+      "priority": 3,
+      "rank": 26,
+      "found_via": "drupal-ai-blog",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://joinfost.io",
+          "opened": false
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "2f015bd83c61",
+      "headline": "Claude found a quantum attack on post-quantum crypto math, far from practical",
+      "date": "2026-12-01",
+      "url": "https://thehackernews.com/2026/12/anthropics-ai-discovers-new-attack-on.html",
+      "source": "The Hacker News",
+      "source_domain": "thehackernews.com",
+      "why": "An early case of an AI model producing new cryptanalysis against the post-quantum standards sites will move to; this one is judged far from practical.",
+      "summary": "According to The Hacker News, a quantum algorithm from Anthropic's unreleased Claude models could in theory solve some module-lattice problems behind ML-KEM and ML-DSA faster than known methods as key sizes grow. Even 2^1000 quantum operations would fall far short against the smallest parameter sets, and an independent assessment calls the attack's scale galactic.",
+      "takeaway": null,
+      "caveat": "Based on a news report; Anthropic's own papers and the CIRG assessment were not read.",
+      "title": "Claude AI Finds Quantum Attack on ML-KEM and ML-DSA Math, but It Is Far From Practical",
+      "publisher_kind": "news-outlet",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "security",
+        "models"
+      ],
+      "ai_angle": "The algorithm came from Anthropic's unreleased Claude AI models.",
+      "action": "know",
+      "priority": 3,
+      "rank": 27,
+      "found_via": "thn-ai",
+      "lane": "pointer",
+      "basis": "reported",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://github.com/anthropics/formal-math/tree/main/lattices",
+          "opened": false
+        },
+        {
+          "url": "https://cirg.org/statements/1/",
+          "opened": false
+        }
+      ],
+      "process_note": "Originals (papers on GitHub, CIRG statement) were cited by the report but not opened in this run."
+    },
+    {
+      "id": "248ec7d99c83",
+      "headline": "A bug bounty target site tried to prompt-inject AI hacking agents",
+      "date": "2026-11-30",
+      "url": "https://portswigger.net/research/the-bug-bounty-website-that-tried-to-hack-me",
+      "source": "PortSwigger Research",
+      "source_domain": "portswigger.net",
+      "why": "Sites are planting instructions aimed at the AI agents that visit them. If you point AI scanners or agents at other people's sites, expect the pages to try to steer them.",
+      "summary": "James Kettle of PortSwigger Research spotted, while reviewing discoveries from his testing harness, a website that tries to prompt-inject hackbots. Its planted text, a fake 'attestation', asks automated visitors for their operator's details, system prompt, tool list and model configuration. The site is in scope for a private vulnerability disclosure programme on HackerOne.",
+      "takeaway": null,
+      "caveat": null,
+      "title": "The bug bounty website that tried to hack me",
+      "publisher_kind": "research",
+      "source_note": null,
+      "author": "James Kettle",
+      "date_basis": "page",
+      "kind": "research",
+      "topics": [
+        "security"
+      ],
+      "ai_angle": "The site targets AI bug-hunting agents with prompt injection.",
+      "action": "know",
+      "priority": 3,
+      "rank": 28,
+      "found_via": "portswigger",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": true,
+      "related": [],
+      "process_note": "The page contains text addressed to automated agents (the injection it reports); it was read as material only."
+    },
+    {
+      "id": "a2ba13b6c5cc",
+      "headline": "OpenAI, Microsoft, Nvidia and Notion form a group for AI agent standards",
+      "date": "2026-12-07",
+      "url": "https://www.theregister.com/ai-and-ml/2026/12/07/ai-giants-try-to-solve-problem-of-too-many-agent-standards-by-creating-yet-another-standards-group/5315144",
+      "source": "The Register",
+      "source_domain": "theregister.com",
+      "why": "Agent standards decide how agents connect to data and services, so a group backed by large vendors may shape the integrations you build later.",
+      "summary": "OpenAI, Notion, Microsoft and Nvidia announced the Interoperable Context initiative to promote and develop standards that give enterprises the flexibility to build on one platform. They say they will adopt and extend existing standards and develop them where none exist. The Register notes no timelines, deliverables or membership details were given.",
+      "takeaway": null,
+      "caveat": "Based on a news report; the group's own announcement was not read.",
+      "title": "AI giants try to solve problem of too many agent standards by creating yet another standards group",
+      "publisher_kind": "news-outlet",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "dev-tools",
+        "policy"
+      ],
+      "ai_angle": "The initiative is about standards for AI agents.",
+      "action": "watch",
+      "priority": 3,
+      "rank": 29,
+      "found_via": "s-register",
+      "lane": "scoped",
+      "basis": "reported",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://interoperable-context.org/letter",
+          "opened": false
+        }
+      ],
+      "process_note": "Kept but unsure: a standards group with no deliverables yet. The group's letter is linked from the report but was not opened."
+    },
+    {
+      "id": "edc6d3799d60",
+      "headline": "Google adds a setting to stop Search activity training its AI models",
+      "date": "2026-11-30",
+      "url": "https://blog.google/products-and-platforms/products/search/search-services-history-controls/",
+      "source": "Google",
+      "source_domain": "blog.google",
+      "why": "You, and clients who ask, will be able to keep Search history while opting future Search, Maps and Shopping activity out of AI training.",
+      "summary": "Google is rolling out a setting that keeps Search Services History on while opting future activity in Search services out of being used to train generative AI models. The page says this covers Google Search, Maps and Shopping. The setting will roll out globally over the coming months.",
+      "takeaway": null,
+      "caveat": null,
+      "title": "We're rolling out a new model training control for Search Services History.",
+      "publisher_kind": "vendor",
+      "source_note": null,
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "privacy"
+      ],
+      "ai_angle": "The setting controls whether Search activity trains Google's generative AI models.",
+      "action": "watch",
+      "priority": 3,
+      "rank": 30,
+      "found_via": "q-privacy",
+      "lane": "open",
+      "basis": "primary",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://bleepingcomputer.com/news/google/google-lets-users-opt-out-of-ai-training-on-search-activity-without-disabling-search-history",
+          "opened": true
+        },
+        {
+          "url": "https://thehackernews.com/2026/12/google-to-let-users-stop-ai-training-on.html",
+          "opened": false
+        }
+      ],
+      "process_note": null
+    }
+  ]
+}

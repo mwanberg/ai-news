@@ -1,0 +1,60 @@
+# Publishes the site to GitHub Pages every time something is pushed to main,
+# for example when a new digest file is uploaded to digests/.
+#
+# One-time setup: in the repository, go to Settings, then Pages, and under
+# "Build and deployment" set Source to "GitHub Actions".
+#
+# If a digest file is broken or uses an unknown format, the build step fails
+# and nothing is published, so the live site keeps showing the last good version.
+
+name: Publish site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a running publish finish before the next one starts.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Collect the site files
+        run: |
+          mkdir _site
+          cp -r index.html styleguide.html css js digests _site/
+
+      - name: Build the edition list, register and feed
+        run: python3 tools/build_site_data.py --out _site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

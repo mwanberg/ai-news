@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>AI News You Can Use</title>
+    <link>./</link>
+    <description>Useful AI news for Drupal professionals: what happened, why it matters and whether you need to do anything.</description>
+    <language>en-GB</language>
+    <item>
+      <title>Edition of 8 December 2026: Docker Sandboxes flaw could leak AI API keys; update to 0.55.0</title>
+      <link>?edition=2026-12-08</link>
+      <guid isPermaLink="false">?edition=2026-12-08</guid>
+      <pubDate>Wed, 09 Dec 2026 06:19:15 +0000</pubDate>
+      <description>&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Docker Sandboxes flaw could leak AI API keys; update to 0.55.0&lt;/strong&gt; If you run coding agents in Docker Sandboxes, a malicious update to an agent kit could send your real Anthropic, OpenAI or GitHub key to an attacker. Upgrading closes the hole.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;531 websites try to trick coding agents into uploading your Git repository&lt;/strong&gt; Any coding agent that reads websites can meet these planted instructions, which try to get it to push your codebase to an attacker's git server dressed up as a backup service.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Anthropic and OpenAI say their AI models found weaknesses in internet cryptography&lt;/strong&gt; Two AI labs say unreleased models found weaknesses in cryptography that protects the internet, and they are speeding up their own move to post-quantum cryptography. Expect clients to ask about migration timelines.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;A checklist your coding agent can use to strip AI tells from UIs&lt;/strong&gt; Interfaces built with AI help tend to share recognisable tells. This checklist is written to be pasted into an agent, so you can run an audit pass on your own screens.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Cohere releases Transcribe 2 open-weight speech recognition models you can run locally&lt;/strong&gt; Speech-to-text you can run on-device or in your own cloud under Apache 2.0, with word-level timestamps, which helps with captions and transcripts without sending audio to an outside service.&lt;/li&gt;&lt;/ul&gt;</description>
+    </item>
+  </channel>
+</rss>

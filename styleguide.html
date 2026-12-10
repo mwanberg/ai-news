@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Style guide | AI News You Can Use</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  /* Layout for this reference page only. It uses the same tokens. */
+  .sg-block { margin-top: var(--gap-section); }
+  .sg-block > h2 {
+    margin-bottom: var(--space-4);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--line-thin) solid var(--color-border);
+    font: var(--weight-bold) var(--text-base) / var(--leading-snug) var(--font-sans);
+  }
+  .sg-list { display: grid; gap: var(--space-3); }
+  .sg-item { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--space-4); align-items: center; }
+  .sg-name { font: var(--weight-regular) var(--text-2xs) / var(--leading-snug) var(--font-sans); color: var(--color-muted); overflow-wrap: anywhere; }
+  .sg-swatch { height: var(--control-height); border: var(--line-thin) solid var(--color-border); border-radius: var(--radius-md); }
+  .sg-bar { height: var(--space-3); background: var(--color-heading); border-radius: var(--radius-sm); }
+  .sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <h1>Style guide</h1>
+    <p class="dek">Every token and component the site uses, drawn with the site's own styles and code. If something looks wrong here, fix it in css/tokens.css or css/site.css and both pages follow.</p>
+  </header>
+  <main id="guide"></main>
+</div>
+<script type="module" src="js/styleguide.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "editions": [
+    {
+      "id": "2026-12-08",
+      "file": "digests/2026-12-08.json",
+      "range_start": "2026-11-30",
+      "range_end": "2026-12-08",
+      "generated": "2026-12-09T06:19:15Z",
+      "item_count": 30,
+      "lead_headlines": [
+        "Docker Sandboxes flaw could leak AI API keys; update to 0.55.0",
+        "531 websites try to trick coding agents into uploading your Git repository",
+        "Anthropic and OpenAI say their AI models found weaknesses in internet cryptography"
+      ]
+    }
+  ]
+}
