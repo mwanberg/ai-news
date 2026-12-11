@@ -3,19 +3,22 @@
 
 Usage:
   python3 tools/publish_run.py add RUN_FILE [--report FILE] [--details FILE]
-  python3 tools/publish_run.py priority STORY_ID N [--edition YYYY-MM-DD]
-  python3 tools/publish_run.py move STORY_ID --above OTHER_ID [--edition YYYY-MM-DD]
+  python3 tools/publish_run.py priority STORY N [--edition YYYY-MM-DD]
+  python3 tools/publish_run.py move STORY --above OTHER [--edition YYYY-MM-DD]
   python3 tools/publish_run.py package
 
 add       validates the run file, writes it as digests/<year>/<end date>.json
           (replacing an edition with the same end date), files the report and
           details under runs/<year>/<end date>/, updates the source list in the
-          gather skill's searches.json, builds the site, and prints a summary.
+          gather skill's searches.json, builds the site, and prints a summary
+          ending with the files it changed.
 priority  sets one story's priority (1, 2 or 3) in an edition, the latest by
           default, re-sorts that edition by the format's rank rule, and builds.
 move      places one story directly above another in an edition, keeping its
           priority, and builds. That edition then keeps this order.
 package   writes ai-news-gather.skill, the gather skill as a zip for claude.ai.
+
+STORY and OTHER are a story's id or words from its headline that match only that story.
 
 Exit status: 0 done, 1 an input or an edition has problems.
 """
@@ -132,25 +135,33 @@ def add(args):
     target = edition_path(end)
     replaced = target.exists()
     rf.write_json(str(target), run_file)
+    changed = [target]
     runs = ROOT / "runs" / end[:4] / end
     report = None
     for given, name in ((args.report, "report.md"), (args.details, "details.md")):
         if given:
             runs.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(given, runs / name)
+            changed.append(runs / name)
     if args.report:
         report = Path(args.report).read_text(encoding="utf-8")
 
     editions, problems = build_site.load_editions()
     if problems:
         stop("Saved the edition, but other editions have problems:\n  " + "\n  ".join(problems))
+    sources_before = SEARCHES.read_text(encoding="utf-8")
     notes = update_sources(editions)
+    if SEARCHES.read_text(encoding="utf-8") != sources_before:
+        changed.append(SEARCHES)
     links = links_for(editions, end)
     built = build_or_stop()
 
     run = run_file["run"]
     print(f"{'Replaced' if replaced else 'Added'} the edition of {end}: {run['item_count']} stories, "
           f"{run['digest_count']} in the digest. {len(built)} edition(s) built into _site/.")
+    if replaced:
+        print("This replaced an existing edition with the same end date. "
+              "Any priority changes or moves made to that edition are gone.")
     print("\nRepeats of earlier stories:" if links else "\nRepeats of earlier stories: none")
     for line in links:
         print("  " + line)
@@ -162,14 +173,19 @@ def add(args):
         print(f"\nThe gather skill's source list is now version {current}; this run used "
               f"{run.get('searches_version')}. If you gather on claude.ai, package the skill and upload the new copy.")
     if report is None:
-        print("\nNo run report given.")
+        print("\nNo run report given, so there are no run conditions or stories to check to show.")
     else:
         for heading in REPORT_SECTIONS:
             print(f"\nFrom the run report, {heading}:\n" + (section(report, heading) or "(section missing)"))
+    print_changed(changed)
 
 
-def find_story(args, story_id):
-    """The edition named by --edition (the latest by default) and one of its stories."""
+def print_changed(paths):
+    print("\nChanged files, for git:\n  " + " ".join(str(p.relative_to(ROOT)) for p in paths))
+
+
+def load_edition(args):
+    """The edition named by --edition, the latest by default."""
     editions, problems = build_site.load_editions()
     if problems:
         stop("Fix these editions first:\n  " + "\n  ".join(problems))
@@ -177,10 +193,18 @@ def find_story(args, story_id):
     edition = next((e for e in editions if e["id"] == end), None)
     if edition is None:
         stop(f"No edition ends {end}.")
-    item = next((i for i in edition["data"]["items"] if i["id"] == story_id), None)
-    if item is None:
-        stop(f"No story {story_id} in the edition of {end}.")
-    return edition["data"], item, end
+    return edition["data"], end
+
+
+def find_story(items, wanted, end):
+    """The one story whose id is `wanted`, or whose headline contains it."""
+    matches = [i for i in items if i["id"] == wanted] or \
+              [i for i in items if wanted.lower() in i["headline"].lower()]
+    if len(matches) != 1:
+        found = "".join(f"\n  {i['id']}  {i['headline']}" for i in matches)
+        stop(f"{len(matches)} stories in the edition of {end} match {wanted!r}." +
+             (f" Use one of these ids:{found}" if found else ""))
+    return matches[0]
 
 
 def save_order(data, end):
@@ -192,7 +216,8 @@ def save_order(data, end):
 
 
 def priority(args):
-    data, item, end = find_story(args, args.story_id)
+    data, end = load_edition(args)
+    item = find_story(data["items"], args.story, end)
     before = item["rank"]
     item["priority"] = args.n
     data["items"].sort(key=rf.rank_key)
@@ -200,19 +225,22 @@ def priority(args):
     data["run"].update(lead_count=counts[0], digest_count=counts[0] + counts[1], register_only_count=counts[2])
     save_order(data, end)
     print(f"\"{item['headline']}\" is now priority {args.n}, rank {item['rank']} (was {before}) in the edition of {end}.")
+    print_changed([edition_path(end)])
 
 
 def move(args):
-    data, item, end = find_story(args, args.story_id)
-    other = next((i for i in data["items"] if i["id"] == args.above), None)
-    if other is None or other is item:
-        stop(f"No other story {args.above} in the edition of {end}.")
+    data, end = load_edition(args)
+    item = find_story(data["items"], args.story, end)
+    other = find_story(data["items"], args.above, end)
+    if other is item:
+        stop("A story cannot be placed above itself.")
     before = item["rank"]
     data["items"].remove(item)
     data["items"].insert(data["items"].index(other), item)
     save_order(data, end)
     print(f"\"{item['headline']}\" is now rank {item['rank']} (was {before}), above \"{other['headline']}\", "
           f"in the edition of {end}.")
+    print_changed([edition_path(end)])
 
 
 def package(_args):
@@ -233,13 +261,13 @@ def main():
     adding.add_argument("--details", help="the run details (Markdown)")
     adding.set_defaults(handler=add)
     ranking = commands.add_parser("priority", help="change a story's priority")
-    ranking.add_argument("story_id")
+    ranking.add_argument("story", help="the story's id, or words from its headline")
     ranking.add_argument("n", type=int, choices=[1, 2, 3])
     ranking.add_argument("--edition", help="end date of the edition (default: the latest)")
     ranking.set_defaults(handler=priority)
     moving = commands.add_parser("move", help="place a story above another, keeping its priority")
-    moving.add_argument("story_id")
-    moving.add_argument("--above", required=True, help="id of the story to place it above")
+    moving.add_argument("story", help="the story's id, or words from its headline")
+    moving.add_argument("--above", required=True, help="the other story's id, or words from its headline")
     moving.add_argument("--edition", help="end date of the edition (default: the latest)")
     moving.set_defaults(handler=move)
     packing = commands.add_parser("package", help="zip the gather skill for claude.ai")
