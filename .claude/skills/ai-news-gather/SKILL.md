@@ -66,7 +66,7 @@ Re-read a file only when you cannot see what you need. Do not re-read "to be saf
 
 ### 1. Start the scouts
 
-Start one scout per block for your mode, all in a single step, each in its own context. Use the smallest, cheapest model your helper tool offers (for Claude, Haiku). If you cannot choose the model, start them anyway and say so in the report.
+Start one scout per block for your mode, all in a single step, each in its own context. If your helper tool offers an `ai-news-scout` agent type, as Claude Code does in the digest's repository, start each scout as that type: it can use only the four tools a scout needs, and it runs on Haiku. Otherwise use the smallest, cheapest model your helper tool offers (for Claude, Haiku). If you cannot choose the model, start them anyway and say so in the report.
 
 Give each scout exactly this, filled in:
 

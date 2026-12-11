@@ -26,6 +26,7 @@ On one agent with web access, the gather hands over to the publish skill in the 
 | `tools/publish_run.py` | Publishing, story order, packaging. `--help` lists the commands |
 | `tools/build_site.py` | Validates every edition, works out new stories, repeats, follow-ups and top picks, and writes `_site/`. The top picks settings are at its top |
 | `tools/test_tools.py` | Tests for the build |
+| `.claude/agents/ai-news-scout.md` | The gather's scout, limited to the four tools a scout needs and run on Haiku |
 | `js/config.js` | Page settings and all wording |
 | `css/tokens.css` | Every design value. `css/site.css` uses tokens only |
 | `styleguide.html` | Every token and component, drawn by the page's own code. Check it after a styling change |
