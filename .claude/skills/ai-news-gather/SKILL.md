@@ -12,14 +12,14 @@ The work has two levels:
 - **Scouts** are helper agents on a small, cheap model. Each takes one block of sources, finds candidates, reads them and writes notes.
 - **You** decide what becomes an item, write it, and check it against its page.
 
-This split comes from testing. A small model sorted dates, applied the owner's interests and took notes accurately, at a fraction of the cost. But notes and drafting each introduced small wording errors: in one test, six of seven items carried one until each item was checked against its page. So scouts prepare, and your check is what verifies.
+A small model sorts dates, applies the owner's interests and takes notes well, at a fraction of the cost. Notes and drafting can each introduce small wording errors, though. So scouts prepare, and you verify by checking each item against its page.
 
 Each run starts with no memory of earlier runs. Everything you need is in this folder:
 
 - `interests.md`: what the owner wants and does not want. Read it now.
 - `searches.json`: the blocks of sources, each entry with the evidence that earned its place.
 - `references/scout.md`: the scouts' instructions. Read it only if you have to scout yourself.
-- `scripts/finalize.py`: checks the draft and writes the register. The other files in `scripts/` are its format definition, the merge tool for the repository, and tests; you do not run them.
+- `scripts/finalize.py`: checks the draft and writes the register. The other files in `scripts/` are its format definition and tests; you do not run them.
 
 ## The rules, and why they exist
 
@@ -53,14 +53,14 @@ Create a folder `run/` and keep these in it:
 
 ## Procedure
 
-**Keep to few steps and a small context.** Every step re-reads your whole context, and the chat's own standing instructions are already most of it. So the number of steps is most of what a run costs, and whatever you read stays with you to the end. Runs of this skill have taken 20 to 24 steps where about 12 would do. Work in these stages, issuing each stage's tool calls together and writing no commentary between them. The numbered sections below give the detail.
+**Keep to few steps and a small context.** Every step re-reads your whole context, and the chat's own standing instructions are already most of it. So the number of steps is most of what a run costs, and whatever you read stays with you to the end. Work in these stages, issuing each stage's tool calls together and writing no commentary between them. The numbered sections below give the detail.
 
 - **Stage A.** Read `interests.md` and `searches.json` together; you do not need `references/scout.md`. Then, in one step, create `run/`, set up the task list and start all the scouts (section 1).
 - **Stage B.** Wait for all the scouts in one step: run a shell loop that checks for the notes files every 20 seconds or so until all are there, or for as long as one command may run. Do not reply to each scout as it finishes; each reply is a full step. Then read all the notes files in one step.
 - **Stage C.** Decide, then write `decisions.md` and the whole of `draft.json` in one step (sections 2 and 3). Aim for 50 words in a summary and 40 in `why`: the limits are 60 and 50, and a failed script run costs a whole step. Where the notes lack something a field needs, such as who publishes a new site, leave that field null now and fill it in stage E from what stage D shows.
 - **Stage D.** Open every item's page in one step, together with any story the scouts could not open or did not get to that you still want (sections 2 and 4). Refused pages take at most two more steps: one for all the searches that unlock them, one to open what the searches returned.
 - **Stage E.** In one step, correct `draft.json` with targeted edits, add items for stories you opened yourself, and run the script (sections 4 and 5). Run it again only if it reports errors.
-- **Stage F.** Write the report, then deliver (sections 6 and 7).
+- **Stage F.** Write the report, then deliver (sections 6 and 7). Mark your remaining tasks done in the same step as the delivery.
 
 Re-read a file only when you cannot see what you need. Do not re-read "to be safe".
 
@@ -77,7 +77,7 @@ Block id: <id>
 Date range: <start> to <end>, both days included. Today is <today>.
 Month to use in searches: <Month YYYY, the month in which most of the range falls>
 Notes file: <full path>/run/notes-<block id>.md
-Use only the WebFetch, WebSearch, Read and Write tools.
+Use only the WebFetch, WebSearch, Read and Write tools, even if others are available. If a page fails, record it and move on.
 ```
 
 A scout returns a short summary, including the model it ran on; its notes are in its file. If a scout fails or its notes file is missing or does not follow the format, start it once more. If it fails again, scout that block yourself.
@@ -147,7 +147,7 @@ Run the script. It checks every rule that can be checked mechanically, adds the 
 python3 <skill folder>/scripts/finalize.py run/draft.json --start YYYY-MM-DD --end YYYY-MM-DD --mode weekly --notes run/notes-*.md --out register-run-YYYY-MM-DD.json
 ```
 
-Use the range's end date in the file name. Fix any errors it reports and run it again; the run is not done until it passes. Never invent content to get past it. The script prints a table of what each source produced; use it in the report.
+Run it from the folder that contains `run/`, not from inside `run/`. Use the range's end date in the file name. Fix any errors it reports and run it again; the run is not done until it passes. Never invent content to get past it. The script prints a table of what each source produced; use it in the report.
 
 ### 6. Run report
 
@@ -229,7 +229,7 @@ These are what the digest shows. Write them for a busy Drupal developer who has 
 
 ### Fields for the record
 
-These are for the owner, the merge and later runs. Readers do not see them.
+These are for the owner, publishing and later runs. Readers do not see them.
 
 | Field | Required | Content |
 |---|---|---|

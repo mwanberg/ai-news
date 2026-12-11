@@ -357,8 +357,12 @@ def read_notes(paths):
                     codes["not-ai"] = codes.get("not-ai", 0) + int(m.group(1))
                 elif text.startswith("-"):
                     parts = [p.strip() for p in text.lstrip("- ").split("|")]
-                    if len(parts) >= 2 and parts[1]:
-                        codes[parts[1]] = codes.get(parts[1], 0) + 1
+                    code = parts[1] if len(parts) >= 2 else ""
+                    if re.fullmatch(r"[a-z][a-z-]*", code):
+                        codes[code] = codes.get(code, 0) + 1
+                    else:  # a title or address in the code's place means the fields are out of order
+                        warnings.append(f"{os.path.basename(path)}: skipped line not counted, second field is not a "
+                                        f"skip code: {text[:80]}")
                     entries.append(text)
         if not saw_sources:
             warnings.append(f"{path} has no 'sources' lines; the source table will be incomplete")

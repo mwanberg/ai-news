@@ -141,6 +141,16 @@ class Finalize(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(len(warnings), 1)
 
+    def test_skipped_lines_out_of_order_are_reported_not_counted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            notes = os.path.join(tmp, "notes-models.md")
+            with open(notes, "w", encoding="utf-8") as fh:
+                fh.write("## skipped\n- 2026-12-04 | minor-model | A small model | https://a.example/x\n"
+                         "- not seen | Some Model 2 launch | https://b.example/y | minor-model\n")
+            _, _, codes, warnings = finalize.read_notes([notes])
+        self.assertEqual(codes, {"minor-model": 1})
+        self.assertEqual(sum("not a skip code" in w for w in warnings), 1)
+
     def test_command_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             searches = os.path.join(tmp, "searches.json")
