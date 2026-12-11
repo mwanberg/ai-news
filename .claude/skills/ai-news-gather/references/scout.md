@@ -76,7 +76,7 @@ d. **Quote; do not paraphrase.** Give at most four facts per page: the ones an i
 
 e. **Say how the page ties to AI in the page's words.** If the page does not say, write "not stated on this page".
 
-f. **For a model release, note what a reader needs to judge it**, as far as the page says: what it can do that its predecessor could not, how to get it (app, API, open weights and licence), what it works with, and its limits.
+f. **For a model release, note what a reader needs to judge it**, as far as the page says: what it can do that its predecessor could not, how to get it (app, API, open weights and license), what it works with, and its limits.
 
 g. **A product's home page is not an announcement.** When a new tool's own page shows no publication date, look once, with WebSearch or WebFetch, for the maker's dated web page about it: a launch post or a dated entry on the tool's public releases page. Note that page too. A date that appears only on a roundup or tracker does not date the story.
 

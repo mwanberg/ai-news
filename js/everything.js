@@ -5,25 +5,27 @@
 //   On wide screens the filters sit in a side column that stays in view while
 //   the list scrolls; on smaller screens they open in a sheet.
 // - Filter choices are a plain list of checkboxes, so ticking one or a count
-//   changing never moves its neighbours.
+//   changing never moves its neighbors.
 // - Controls that come and go (the "Clear filters" link) keep their space.
 
 import { SETTINGS, ACTION_ORDER, SORTS, TOPICS, actionLabel, topicLabel } from './config.js';
 import { el, icon, uid, debounce, smoothly, plural } from './util.js';
-import { filterItems, sortItems, newIn } from './data.js';
+import { filterItems, sortItems } from './data.js';
 import { row, choice, sheet } from './components.js';
 
 const SIDE_BY_SIDE = '(min-width: 60rem)'; // matches the breakpoint in site.css
 
-// model: { edition, register, editions }   state: the shared page state
-// ctx: see components.js   onChange: called after every change, to update the address
+// model: { edition, editions, search, canSearchAll, loadSearch }
+//   search is every story in every edition, or null until loadSearch() has run.
+// state: the shared page state   ctx: see components.js
+// onChange: called after every change, to update the address
 export function renderEverything(container, model, state, ctx, onChange) {
   const lifetime = new AbortController();
-  const canSearchAll = Boolean(model.register) && model.editions.length > 1;
-  if (!canSearchAll) state.scope = 'edition';
+  const { canSearchAll } = model;
+  if (!canSearchAll || (state.scope === 'all' && !model.search)) state.scope = 'edition';
 
   const isAll = () => state.scope === 'all';
-  const items = () => (isAll() ? model.register : model.edition.items);
+  const items = () => (isAll() ? model.search : model.edition.items);
   const rows = new Map();
   let choices = [];
   let shown = SETTINGS.pageSize;
@@ -55,8 +57,20 @@ export function renderEverything(container, model, state, ctx, onChange) {
   };
   const groups = { topic: group('Topic'), action: group('Action'), show: group('Show') };
 
-  function setScope(scope) {
+  // Searching all editions loads their index the first time; until it arrives
+  // the radio stays on this edition, and on failure it stays there.
+  async function setScope(scope) {
     if (state.scope === scope) return;
+    if (scope === 'all' && !model.search) {
+      count.textContent = 'Loading every edition';
+      try {
+        model.search = await model.loadSearch();
+      } catch {
+        count.textContent = 'Every edition could not be loaded. Check your connection and try again.';
+        for (const option of scopeOptions) option.input.checked = option.input.value === state.scope;
+        return;
+      }
+    }
     state.scope = scope;
     buildChoices();
     changed();
@@ -87,7 +101,7 @@ export function renderEverything(container, model, state, ctx, onChange) {
     state.topics = state.topics.filter((topic) => present.has(topic));
     const past = !isAll() && ctx.past(model.edition.items[0]);
     // "New" only means something inside one edition that overlaps an earlier one.
-    const hasNew = !isAll() && newIn(model.edition.id) !== null;
+    const hasNew = !isAll() && model.edition.newCount !== null;
     if (!hasNew) state.newOnly = false;
 
     choices = [
@@ -182,9 +196,9 @@ export function renderEverything(container, model, state, ctx, onChange) {
   emptyClear.addEventListener('click', clearAll);
   const empty = el('div', { class: 'empty' }, el('p', null, 'No stories match.'), emptyClear);
 
-  // A nudge towards the wider search, shown under a single edition's list.
+  // A nudge toward the wider search, shown under a single edition's list.
   const widen = el('button', { class: 'link-button', type: 'button' }, `Search all ${model.editions.length} editions`);
-  widen.addEventListener('click', () => { setScope('all'); search.focus({ preventScroll: true }); });
+  widen.addEventListener('click', async () => { await setScope('all'); search.focus({ preventScroll: true }); });
   const hint = el('p', { class: 'list-hint' }, 'Looking for something older? ', widen);
 
   function getRow(item, showEdition) {

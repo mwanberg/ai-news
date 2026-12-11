@@ -1,12 +1,12 @@
 /*
   Design tokens. This is the only file to edit when changing the look.
-  site.css never uses a raw colour, font size or spacing value; it only
+  site.css never uses a raw color, font size, or spacing value; it only
   refers to the names below. See styleguide.html for every token in use.
 */
 :root {
   color-scheme: light dark;
 
-  /* Colour roles */
+  /* Color roles */
   --color-bg: #F5F7FA;        /* page background */
   --color-surface: #E9EEF4;   /* panels, chips, filter area */
   --color-heading: #14223A;   /* headlines, buttons, strongest text */
@@ -18,7 +18,7 @@
   --color-backdrop: rgb(20 34 58 / 0.45);            /* behind dialogs */
   --shadow-overlay: 0 1rem 3rem rgb(20 34 58 / 0.25); /* under dialogs */
 
-  /* Action colours: one per action level */
+  /* Action colors: one per action level */
   --color-act: #B93A0C;
   --color-try: #0A6B5D;
   --color-know: #1D4E9E;

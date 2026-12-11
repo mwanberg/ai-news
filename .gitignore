@@ -1,0 +1,12 @@
+_site/
+_site.new/
+__pycache__/
+.ai-news.local.json
+ai-news-gather.skill
+
+# A gather run's working folder and output, before publish_run.py files them
+run/
+register-run-*.json
+run-report-*.md
+run-details-*.md
+.DS_Store

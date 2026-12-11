@@ -5,7 +5,7 @@ import { ACTION_ORDER } from './config.js';
 import { el, icon } from './util.js';
 import { tag, story, row, choice, disclosure, sheet, point } from './components.js';
 
-const COLOURS = ['bg', 'surface', 'heading', 'text', 'muted', 'border', 'control', 'focus', 'act', 'try', 'know', 'watch'];
+const COLORS = ['bg', 'surface', 'heading', 'text', 'muted', 'border', 'control', 'focus', 'act', 'try', 'know', 'watch'];
 const TEXT_SIZES = ['display', 'xl', 'md', 'base', 'sm', 'xs', '2xs'];
 const SERIF_SIZES = ['display', 'xl', 'md', 'base'];
 const SPACES = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -14,7 +14,7 @@ const SAMPLE = {
   id: 'sample', edition: 'sample', key: 'sample', slim: false, pick: true, action: 'try',
   headline: 'A sample headline shows how a story title sits on the page',
   date: '2026-12-01', url: 'https://example.com/', source: 'Example Source', topics: ['drupal'],
-  why: 'This paragraph shows body text at its normal size, colour and line length.',
+  why: 'This paragraph shows body text at its normal size, color, and line length.',
   summary: 'This is where the longer summary of a story appears once it is opened.',
   takeaway: 'This line shows a real action in full-strength text.', caveat: 'This line shows a caveat.',
   priority: 2, rank: 1, followUps: [], alsoIn: [],
@@ -24,7 +24,7 @@ const SAMPLE = {
 const ctx = {
   past: () => false,
   storyHref: () => '#',
-  editionLabel: () => '1 December 2026',
+  editionLabel: () => 'December 1, 2026',
   full: async (item) => item,
 };
 
@@ -52,7 +52,7 @@ const openDialog = el('button', { class: 'button button--quiet', type: 'button' 
 openDialog.addEventListener('click', () => dialog.showModal());
 
 document.getElementById('guide').append(
-  block('Colour', el('div', { class: 'sg-list' }, COLOURS.map((name) => {
+  block('Color', el('div', { class: 'sg-list' }, COLORS.map((name) => {
     const swatch = el('div', { class: 'sg-swatch' });
     swatch.style.background = `var(--color-${name})`;
     return item(`--color-${name} ${value(`--color-${name}`)}`, swatch);

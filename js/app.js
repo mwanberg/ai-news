@@ -3,7 +3,7 @@
 
 import { SETTINGS, ACTIONS, SORTS } from './config.js';
 import { el, smoothly, formatDate, formatRange, daysSince } from './util.js';
-import { loadIndex, loadEdition, isPreview } from './data.js';
+import { loadIndex, loadEdition, loadSearch } from './data.js';
 import { renderPicks } from './picks.js';
 import { renderEverything } from './everything.js';
 import { renderEditionBar } from './editions.js';
@@ -16,8 +16,9 @@ const page = {
   colophon: document.getElementById('colophon'),
 };
 
-let index = null;      // { editions, register }
+let index = null;      // { editions, searchYears }
 let edition = null;    // the loaded edition on show
+let search = null;     // every story in every edition, once a reader has searched them all
 let missing = null;    // an edition id from the address that does not exist
 let everything = null; // the Everything tab's controls, while it is on show
 let state = readState();
@@ -137,8 +138,14 @@ function render() {
   if (everything) everything.cleanup();
   everything = null;
   if (all) {
-    everything = renderEverything(page.view, { edition, register: index.register, editions: index.editions },
-      state, ctx, () => setAddress('replaceState'));
+    const model = {
+      edition,
+      editions: index.editions,
+      search,
+      canSearchAll: index.editions.length > 1 && index.searchYears.length > 0,
+      loadSearch: async () => { search = await loadSearch(index.searchYears); return search; },
+    };
+    everything = renderEverything(page.view, model, state, ctx, () => setAddress('replaceState'));
   } else {
     renderPicks(page.view, edition, ctx);
   }
@@ -148,16 +155,14 @@ function render() {
   page.colophon.replaceChildren(
     el('span', null, (covering ? `Edition covering ${covering}. ` : '') +
       (prepared ? `Prepared ${prepared} from ` : 'Prepared from ') + `${run.item_count || total} stories checked.`),
-    isPreview() ? null : el('a', { href: 'feed.xml' }, 'RSS feed'));
+    el('a', { href: 'feed.xml' }, 'RSS feed'));
   page.colophon.hidden = false;
 }
 
 function fail(error) {
   console.error(error);
-  const message = error && error.code === 'format'
-    ? `This edition uses digest format ${error.version}, which this page does not understand yet. The page needs updating before it can show it.`
-    : 'The edition could not be loaded. Check that editions.json and the digests folder are published next to this page.';
-  page.view.replaceChildren(el('p', { class: 'notice' }, message));
+  page.view.replaceChildren(el('p', { class: 'notice' },
+    'The edition could not be loaded. Check your connection and reload the page.'));
 }
 
 // Load whatever the state asks for, draw it, and optionally open one story.
@@ -167,13 +172,15 @@ async function show(storyId = null) {
   const entry = wanted || index.editions[0];
   if (missing) state.edition = null;
 
-  if (!edition || edition.id !== entry.id) {
-    try {
-      edition = await loadEdition(entry);
-    } catch (error) {
-      fail(error);
-      return;
+  try {
+    if (!edition || edition.id !== entry.id) edition = await loadEdition(entry);
+    // A link straight to an all-editions search needs the search index before drawing.
+    if (state.view === 'all' && state.scope === 'all' && !search && index.searchYears.length) {
+      search = await loadSearch(index.searchYears);
     }
+  } catch (error) {
+    fail(error);
+    return;
   }
   await smoothly(render);
   if (storyId && everything) everything.reveal(storyId);
@@ -221,7 +228,7 @@ async function start() {
     index = await loadIndex();
   } catch (error) {
     console.error(error);
-    page.status.textContent = 'The news could not be loaded. Check that editions.json is published next to this page.';
+    page.status.textContent = 'The news could not be loaded. Check your connection and reload the page.';
     return;
   }
   await show(state.view === 'all' ? storyInHash() : null);

@@ -19,7 +19,7 @@ Each reason has a code. Use the code when you skip something.
 - `rename-or-price`: renames, rebrands and price changes.
 - `routine-advisory`: Drupal and PHP security advisories and updates, including serious ones. They reach this reader through the security lists.
 - `routine-release`: updates that are not significant, for any tool: point releases, weekly releases, changelogs and lists of small improvements. Only a significant update stays in: one whose main news is a new AI capability, or a change to what an agent may do or reach by default. For a major release that comes monthly or less often, such as VS Code's, open the release notes before deciding. Skip more frequent releases unless the listing itself shows something significant.
-- `uncommon-target`: security stories about attacks on, or flaws in, uncommon tools and lesser-known organisations. This code is for security stories only. A new tool is never skipped for being little known.
+- `uncommon-target`: security stories about attacks on, or flaws in, uncommon tools and lesser-known organizations. This code is for security stories only. A new tool is never skipped for being little known.
 - `restated-threat`: pieces whose message is that AI makes attacks faster, cheaper or more common. That covers threat reports, attack statistics, warnings from agencies, capability measurements and accounts of one more AI-assisted break-in.
 - `not-news`: promotional pieces, webinars, listicles, comparisons written to sell something, weekly recaps and roundups, and academic surveys with no new technique. A checklist, technique or how-to that the reader can apply is not `not-news`; it belongs under "Include".
 - `minor-model`: model releases that are not notable (see below).
@@ -34,7 +34,7 @@ Each reason has a code. Use the code when you skip something.
 - Techniques and how-to pieces from people describing what they built.
 - Drupal AI developments. Posts on the Drupal AI Initiative blog count, recaps and interviews included; rank those that give a developer nothing to use or try, such as an event recap, priority 3.
 - Notable models (see below).
-- Design, accessibility, work, policy and neighbouring-platform pieces that pass the two tests. The monthly blocks search for these; a weekly scout that meets one may pick it.
+- Design, accessibility, work, policy and neighboring-platform pieces that pass the two tests. The monthly blocks search for these; a weekly scout that meets one may pick it.
 - A new kind of event with consequences for web work, even when there is nothing to do yet. AI models finding weaknesses in widely used cryptography is one; the owner has ruled it in.
 
 ## Notable models
@@ -47,7 +47,7 @@ A model release is notable when it is one of these:
 
 Narrow-domain models (medical, biology), minor variants, regional-language models and benchmark-only announcements are `minor-model`.
 
-A notable model stays in even when it was widely announced. The first test above does not apply to it, because the item's value is the summary: what the model can do that its predecessor could not, how to get it (app, API, open weights and licence), what it works with, and its limits. A launch price is a fact about access, not price news.
+A notable model stays in even when it was widely announced. The first test above does not apply to it, because the item's value is the summary: what the model can do that its predecessor could not, how to get it (app, API, open weights and license), what it works with, and its limits. A launch price is a fact about access, not price news.
 
 ## When unsure
 

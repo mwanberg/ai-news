@@ -49,7 +49,7 @@ export function smoothly(update) {
   return document.startViewTransition(update).updateCallbackDone.catch(() => {});
 }
 
-// ---------- Icons: 16px line drawings that take the text colour ----------
+// ---------- Icons: 16px line drawings that take the text color ----------
 
 const ICONS = {
   external: 'M6.5 3.5H3.5v9h9v-3M9.5 2.5h4v4M13.5 2.5 7.5 8.5',
@@ -95,7 +95,7 @@ const DATE_STYLES = {
 export function formatDate(value, style = 'long') {
   const date = parseDate(value);
   if (!date) return '';
-  return new Intl.DateTimeFormat('en-GB', { ...DATE_STYLES[style], timeZone: 'UTC' }).format(date);
+  return new Intl.DateTimeFormat('en-US', { ...DATE_STYLES[style], timeZone: 'UTC' }).format(date);
 }
 
 export function formatRange(start, end, style = 'long') {

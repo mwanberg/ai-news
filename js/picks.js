@@ -12,16 +12,11 @@ function tally(items) {
   return el('p', { class: 'section-note' }, parts.flatMap((part, i) => (i ? [', ', part] : [part])));
 }
 
-function section(id, title, items, ctx, note) {
-  return el('section', { class: 'section', 'aria-labelledby': id },
-    el('div', { class: 'section-head' }, el('h2', { id }, title), note),
-    items.map((item) => story(item, ctx)));
-}
-
 export function renderPicks(container, edition, ctx) {
+  const picks = edition.items.filter((item) => item.pick);
   // In a past edition the "to act on now" summary would mislead, so it is left out.
-  const note = ctx.past(edition.items[0]) ? null : tally(edition.top);
-  const sections = [section('top-picks', 'The top ' + countWord(edition.top.length), edition.top, ctx, note)];
-  if (edition.drupal.length) sections.push(section('drupal-picks', 'Also for Drupal sites', edition.drupal, ctx));
-  container.replaceChildren(...sections);
+  const note = ctx.past(edition.items[0]) ? null : tally(picks);
+  container.replaceChildren(el('section', { class: 'section', 'aria-labelledby': 'top-picks' },
+    el('div', { class: 'section-head' }, el('h2', { id: 'top-picks' }, 'The top ' + countWord(picks.length)), note),
+    picks.map((item) => story(item, ctx))));
 }

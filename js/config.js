@@ -1,11 +1,9 @@
 // Settings and wording. Change labels here, not in the views.
 
+// Which stories are top picks is set in tools/build_site.py, where the picks are chosen.
 export const SETTINGS = {
   editionsUrl: 'editions.json', // list of editions, newest first
-  registerUrl: 'register.json', // slim list of every story in every edition
-  knownFormats: ['2'],          // digest format versions this page understands
-  topCount: 5,                  // how many stories lead the Top picks tab
-  drupalMaxPriority: 2,         // "Also for Drupal sites" shows Drupal items with priority 1 or 2
+  searchUrl: 'search',          // folder of per-year search indexes, loaded only for all-editions search
   staleAfterDays: 21,           // after this, the latest edition is flagged as possibly out of date
   pageSize: 50,                 // stories shown at a time when searching all editions
 };

@@ -181,7 +181,7 @@ def check(item, n, start, end, rules):
         err("basis is 'reported', so the caveat must tell the reader the item rests on a news report")
 
     if item.get("kind") == "opinion" and not item.get("author"):
-        err("opinion items need an author: the person's name, or the organisation for an unsigned post")
+        err("opinion items need an author: the person's name, or the organization for an unsigned post")
 
     for field, limit in rf.WORD_LIMITS.items():
         if item.get(field) and rf.words(item[field]) > limit:

@@ -2,24 +2,20 @@
 // ones, and the full list grouped by year.
 //
 // An edition is named by its date, the last day it covers ("Edition of
-// 10 December 2026"). Editions can overlap, so the days covered are shown as
+// December 10, 2026"). Editions can overlap, so the days covered are shown as
 // supporting detail, not as the name.
 
 import { el, icon, formatDate, formatRange, plural } from './util.js';
-import { newIn } from './data.js';
 import { sheet } from './components.js';
 
 const name = (entry, style = 'long') => formatDate(entry.range_end || entry.id, style) || entry.id;
 
-// One or two lines that help people recognise an edition by what was in it.
+// One or two lines that help people recognize an edition by what was in it.
 function summary(entry) {
   const covers = formatRange(entry.range_start, entry.range_end, 'short');
-  const fresh = newIn(entry.id);
-  const count = entry.item_count
-    ? `${entry.item_count} ${plural(entry.item_count, 'story', 'stories')}${fresh === null ? '' : `, ${fresh} new`}. `
-    : '';
-  const lead = Array.isArray(entry.lead_headlines) && entry.lead_headlines[0];
-  return (covers ? `Covers ${covers}. ` : '') + count + (lead ? `Top story: ${lead}` : '');
+  const fresh = Number.isInteger(entry.new_count) ? `, ${entry.new_count} new` : '';
+  const count = entry.item_count ? `${entry.item_count} ${plural(entry.item_count, 'story', 'stories')}${fresh}. ` : '';
+  return (covers ? `Covers ${covers}. ` : '') + count + (entry.lead_headline ? `Top story: ${entry.lead_headline}` : '');
 }
 
 // editions: newest first. current: the entry on show. hrefFor(id): its address.

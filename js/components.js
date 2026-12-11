@@ -61,7 +61,7 @@ export function disclosure(closedLabel, openLabel, content) {
   return el('div', { class: 'disclosure' }, button, region.node);
 }
 
-// A modal dialog: a sheet that slides up on phones, a centred panel on wide screens.
+// A modal dialog: a sheet that slides up on phones, a centered panel on wide screens.
 export function sheet(title, body, footer) {
   const titleId = uid('sheet-title');
   const close = el('button', { class: 'icon-button icon-button--bare', type: 'button', 'aria-label': 'Close' }, icon('close'));
