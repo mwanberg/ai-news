@@ -9,12 +9,12 @@ import build_site
 
 
 def item(n, url, related=()):
-    return {"id": f"id-{n}", "url": url, "headline": f"Story {n}", "topics": ["security"], "priority": 2,
-            "related": [{"url": u, "opened": True} for u in related]}
+    return {"id": f"id-{n}", "url": url, "headline": f"Story {n}", "why": f"Why story {n} matters.",
+            "topics": ["security"], "priority": 2, "related": [{"url": u, "opened": True} for u in related]}
 
 
 def edition(end, *items):
-    return {"id": end, "data": {"run": {"range_end": end}, "items": list(items)}}
+    return {"id": end, "data": {"run": {"range_end": end, "generated": f"{end}T09:00:00Z"}, "items": list(items)}}
 
 
 class SameStory(unittest.TestCase):
@@ -37,6 +37,26 @@ class SameStory(unittest.TestCase):
         build_site.mark([only])
         first, second = only["data"]["items"]
         self.assertNotEqual(first["story"], second["story"])
+
+
+class Feed(unittest.TestCase):
+    """The second real edition repeated a top story from the first, so the feed
+    sent subscribers that story twice."""
+
+    def rss(self, first, second):
+        build_site.mark([first, second])
+        return build_site.feed([second, first], "")
+
+    def test_a_story_seen_in_an_earlier_edition_is_left_out(self):
+        rss = self.rss(edition("2026-12-08", item(1, "https://news.example/a"), item(2, "https://news.example/b")),
+                       edition("2026-12-11", item(3, "https://news.example/a"), item(4, "https://news.example/c")))
+        self.assertNotIn("Story 3", rss)
+        self.assertIn("Story 4", rss)
+
+    def test_an_edition_with_nothing_new_has_no_item(self):
+        rss = self.rss(edition("2026-12-08", item(1, "https://news.example/a")),
+                       edition("2026-12-11", item(2, "https://news.example/a")))
+        self.assertEqual(rss.count("<item>"), 1)
 
 
 class BrokenEdition(unittest.TestCase):

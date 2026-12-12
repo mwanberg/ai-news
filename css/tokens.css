@@ -30,12 +30,6 @@
   font-weight: 400;
   font-display: swap;
 }
-@font-face {
-  font-family: "IBM Plex Mono";
-  src: url("../fonts/ibm-plex-mono-500.woff2") format("woff2");
-  font-weight: 500;
-  font-display: swap;
-}
 
 /* Light and dark: each color is one light-dark() pair, light first. The page
    follows the device unless the reader picks a theme in the footer, which
@@ -109,7 +103,7 @@
   --tracking-mono: 0.06em;    /* uppercase mono dateline */
 
   --weight-regular: 400;      /* reading text, meta */
-  --weight-medium: 500;       /* what to do, and the edition number in mono */
+  --weight-medium: 500;       /* what to do */
   --weight-semibold: 600;     /* controls and quiet labels */
   --weight-bold: 750;         /* headlines, labels, tabs */
   --weight-heavy: 850;        /* masthead, story numbers */

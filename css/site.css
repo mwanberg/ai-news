@@ -111,7 +111,8 @@ a {
   text-transform: uppercase;
 }
 .dateline-for { grid-column: 1 / -1; text-transform: none; letter-spacing: 0; color: var(--color-muted); }
-.dateline-issue { color: var(--color-brand); font-weight: var(--weight-medium); }
+/* The edition number stands out by color alone, so the mono needs only its regular face. */
+.dateline-issue { color: var(--color-brand); }
 .dateline-issue:empty, .dateline-day:empty { display: none; }
 @media (min-width: 64rem) {
   .dateline { grid-template-columns: 1fr auto 1fr; }

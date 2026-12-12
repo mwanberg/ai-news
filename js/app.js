@@ -186,6 +186,7 @@ function fail(error) {
 // optionally open one story (and move focus to it, when a reader followed a
 // link to it). Loads can finish out of order, so only the latest call draws.
 let showing = 0;
+let drawn = false;
 async function show(storyId = null, { focusStory = false } = {}) {
   const ticket = ++showing;
   const wanted = state.edition ? entryFor(state.edition) : index.editions[0];
@@ -205,7 +206,11 @@ async function show(storyId = null, { focusStory = false } = {}) {
     if (ticket === showing) fail(error);
     return;
   }
-  await smoothly(render);
+  // The first draw only replaces the loading note, so it appears at once;
+  // later changes cross-fade.
+  if (drawn) await smoothly(render);
+  else render();
+  drawn = true;
   if (ticket === showing && storyId && everything) everything.reveal(storyId, { focus: focusStory });
 }
 

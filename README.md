@@ -50,7 +50,7 @@ Either way, the same script, `tools/publish_run.py`, turns the run into an editi
 - **Written for busy readers.** Each story says what happened in plain words, why it matters, and the one thing to do about it, if there is one.
 - **Careful with tokens.** Small, inexpensive helper agents do the heavy reading, and the main agent works through a fixed set of steps. When publishing, a script reads the data and the agent reads only its short summary. The files an agent reads on each run stay the same size, so each run costs about the same as the last.
 - **Little upkeep.** No frameworks and no dependencies: the page is plain HTML, CSS, and JavaScript, and the tools use only Python's standard library. The publish tool keeps the source list current: it counts what each source produced and drops one that stops producing. One small GitHub workflow publishes the site, and only when the site changes.
-- **Editions add up.** Stories that are new since the last edition are marked, a story that appeared before says so, and you can search every past edition.
+- **Editions add up.** Stories that are new since the last edition are marked, a story that appeared before says so, and you can search every past edition. The RSS feed sends each story only once, in the edition where it was new.
 
 ## How it was built
 

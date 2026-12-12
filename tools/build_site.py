@@ -38,6 +38,7 @@ RESERVED_TOPIC = "drupal"
 RESERVED_MAX_PRIORITY = 2
 
 FEED_EDITIONS = 10
+FEED_STORIES = 5
 SITE_TITLE = "AI News You Can Use"
 SITE_DESCRIPTION = "Useful AI news for Drupal professionals: what happened, why it matters, and whether you need to do anything."
 
@@ -150,19 +151,29 @@ def long_date(value):
 
 
 def feed(editions, site_url):
+    """The RSS feed: one item per edition, listing only the stories new in it,
+    so a subscriber is never sent a story twice. Top picks come first, then the
+    rest by rank, up to FEED_STORIES, with a count of any more. An edition with
+    nothing new gets no item."""
     base = site_url.rstrip("/") + "/" if site_url else ""
     entries = []
     for edition in editions[:FEED_EDITIONS]:
         run, items = edition["data"]["run"], edition["data"]["items"]
+        fresh = [i for i in items if not i["also_in"]]
+        if not fresh:
+            continue
+        shown = sorted(fresh, key=lambda i: not i["pick"])[:FEED_STORIES]
         link = f"{base}?edition={edition['id']}"
         try:
             published = datetime.fromisoformat(str(run.get("generated")).replace("Z", "+00:00"))
         except ValueError:
             published = datetime.fromisoformat(edition["id"]).replace(tzinfo=timezone.utc)
-        picks = [i for i in items if i["pick"]]
         body = "<ul>" + "".join(f"<li><strong>{escape(i['headline'])}</strong> {escape(i['why'])}</li>"
-                                for i in picks) + "</ul>"
-        title = f"Edition of {long_date(edition['id'])}: {items[0]['headline']}"
+                                for i in shown) + "</ul>"
+        more = len(fresh) - len(shown)
+        if more:
+            body += f'<p><a href="{escape(link)}">{more} more new {"story" if more == 1 else "stories"} in this edition</a></p>'
+        title = f"Edition of {long_date(edition['id'])}: {shown[0]['headline']}"
         entries.append(
             "    <item>\n"
             f"      <title>{escape(title)}</title>\n"
@@ -175,6 +186,27 @@ def feed(editions, site_url):
             f"    <title>{escape(SITE_TITLE)}</title>\n    <link>{escape(base or './')}</link>\n"
             f"    <description>{escape(SITE_DESCRIPTION)}</description>\n    <language>en-US</language>\n"
             + "\n".join(entries) + "\n  </channel>\n</rss>\n")
+
+
+PRELOAD_MARKER = "<!-- preload hints:"
+# Page modules the first view does not run: the style guide's own code, and the
+# classic script loaded in the head.
+NOT_PRELOADED = {"styleguide.js", "theme-boot.js"}
+
+
+def add_preloads(page, latest):
+    """Put preload hints into the built index.html in place of its marker line:
+    every module the page imports, the edition list and the latest edition, so
+    they load together instead of one after another."""
+    modules = sorted(p.name for p in (ROOT / "js").glob("*.js") if p.name not in NOT_PRELOADED)
+    hints = [f'<link rel="modulepreload" href="js/{name}">' for name in modules]
+    hints += [f'<link rel="preload" href="{path}" as="fetch" crossorigin>' for path in ("editions.json", latest["file"])]
+    lines = page.read_text(encoding="utf-8").splitlines(keepends=True)
+    marked = [i for i, line in enumerate(lines) if line.startswith(PRELOAD_MARKER)]
+    if len(marked) != 1:
+        raise ValueError(f"index.html needs exactly one line starting {PRELOAD_MARKER}")
+    lines[marked[0]] = "".join(hint + "\n" for hint in hints)
+    page.write_text("".join(lines), encoding="utf-8")
 
 
 def write_json(path, value):
@@ -199,6 +231,7 @@ def build():
         else:
             staging.mkdir(exist_ok=True)
             shutil.copy2(source, staging / name)
+    add_preloads(staging / "index.html", editions[0])
     for edition in editions:
         write_json(staging / edition["file"], edition["data"])
     years = search_index(stories)

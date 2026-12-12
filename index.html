@@ -9,6 +9,9 @@
 <script src="js/theme-boot.js"></script>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/site.css">
+<!-- The masthead's face starts loading with the page, not after the stylesheets. Only this one: preloading the reading face as well slowed the first paint, since every early file shares the connection. -->
+<link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<!-- preload hints: tools/build_site.py replaces this line with hints for every page module, the edition list and the latest edition, so all of them load at once rather than one after another. -->
 </head>
 <body>
 <div class="wrap">
