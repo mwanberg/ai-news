@@ -1,111 +1,194 @@
 /*
-  Design tokens. This is the only file to edit when changing the look.
-  site.css never uses a raw color, font size, or spacing value; it only
-  refers to the names below. See styleguide.html for every token in use.
+  Design tokens: the colors, type, spacing, lines, motion and layout widths
+  the site uses. site.css uses these names; its few raw values are the small
+  shapes drawn in CSS (check marks, chevrons), viewport-based heights, and the
+  visually hidden pattern. styleguide.html shows the colors, type sizes and
+  spacing.
+
+  The look is "Blueprint": a pale cool page, near-black ink, one blueprint
+  blue for everything you can click, and burnt orange for "Act now" only.
+  Color is never the only signal: Act now also has its own filled label.
 */
+
+/* Typefaces ship with the site (SIL Open Font License, see fonts/). Each
+   face falls back to a close system font while it loads. */
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("../fonts/schibsted-grotesk.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("../fonts/source-serif-4.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/ibm-plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/ibm-plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+/* Light and dark: each color is one light-dark() pair, light first. The page
+   follows the device unless the reader picks a theme in the footer, which
+   sets data-theme on the root (js/theme-boot.js applies it before the first
+   paint). */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
 :root {
-  color-scheme: light dark;
+  /* ---------- Color ---------- */
+  --color-bg: light-dark(#EEF2F5, #0E141B);        /* page: pale blueprint paper */
+  --color-surface: light-dark(#E1E7EE, #18212C);   /* hover washes, chips, the current edition */
+  --color-heading: light-dark(#0B0F14, #EEF2F6);   /* ink: headlines, rules, strongest text */
+  --color-text: light-dark(#1C2430, #CAD3DD);      /* reading text */
+  --color-muted: light-dark(#434E5F, #97A3B3);     /* meta lines, quiet notes; holds 7:1 on --color-bg in both themes */
+  --color-border: light-dark(#C5CED9, #2C3846);    /* hairlines between list rows and in forms */
+  --color-control: light-dark(#6B7686, #7C8899);   /* form control outlines; holds the 3:1 non-text contrast floor on --color-bg in both themes */
+  --color-brand: light-dark(#1E4E8C, #8DB4F2);     /* blueprint blue: links, toggles, focus, the top bar */
+  --color-focus: var(--color-brand);
+  --color-selection: light-dark(#C8D7EA, #23426B);
+  --color-backdrop: light-dark(rgb(11 15 20 / 0.45), rgb(0 0 0 / 0.6));               /* behind dialogs */
+  --shadow-overlay: 0 1rem 3rem light-dark(rgb(11 15 20 / 0.22), rgb(0 0 0 / 0.5));   /* under dialogs */
 
-  /* Color roles */
-  --color-bg: #F5F7FA;        /* page background */
-  --color-surface: #E9EEF4;   /* panels, chips, filter area */
-  --color-heading: #14223A;   /* headlines, buttons, strongest text */
-  --color-text: #2C3B54;      /* body text */
-  --color-muted: #5A677E;     /* supporting text */
-  --color-border: #D3DAE4;    /* dividing rules */
-  --color-control: #7A869A;   /* form control outlines */
-  --color-focus: #1D4E9E;     /* keyboard focus ring */
-  --color-backdrop: rgb(20 34 58 / 0.45);            /* behind dialogs */
-  --shadow-overlay: 0 1rem 3rem rgb(20 34 58 / 0.25); /* under dialogs */
+  /* Action colors. Only "Act now" has a hue; the other levels are told
+     apart by their words, so blue keeps meaning "you can click this". */
+  --color-act: light-dark(#B93A0C, #FF8F63);       /* burnt orange; holds 4.5:1 as text on --color-bg in both themes */
+  --color-on-act: light-dark(#FFFFFF, #0E141B);    /* text on a filled Act now label; holds 4.5:1 on --color-act in both themes */
 
-  /* Action colors: one per action level */
-  --color-act: #B93A0C;
-  --color-try: #0A6B5D;
-  --color-know: #1D4E9E;
-  --color-watch: #855600;
+  /* ---------- Typefaces ---------- */
+  --font-sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Source Serif 4", Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Typefaces */
-  --font-serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* ---------- Type scale ----------
+     Sans for headlines and controls, serif for reading, mono for meta lines
+     (dates, sources) and the counts beside filters. A count inside a control's
+     label, as on a tab, takes the label's face. Each step has one job. */
+  --text-xs: 0.8125rem;       /* meta lines, labels, counts, dateline, footer */
+  --text-sm: 0.9375rem;       /* controls, tabs, links, toggles, notes */
+  --text-base: 1.125rem;      /* reading text and what to do */
+  --text-lg: 1.25rem;         /* headlines in the Everything list */
+  --text-sans-in-serif: 0.94em; /* a sans label inside serif text, so the two x-heights match */
+  --text-xl: clamp(1.6875rem, 1.45rem + 0.6vw, 1.875rem);   /* 27 to 30px: story headlines */
+  --text-2xl: clamp(2.125rem, 1.2rem + 2.6vw, 3.25rem);     /* 34 to 52px: the lead story */
+  /* The masthead fills the masthead's width: on one line (the title is 10.04em
+     wide) up to 118px, and on two lines below 37.5rem, where the longer line
+     (5.81em) runs the full width. Both widths change with the masthead's
+     face, weight or tracking. */
+  --text-display: min(7.375rem, 100cqi / 10.04);
+  --text-display-stacked: calc(100cqi / 5.81);
+  --text-number: 4rem;                                       /* story numbers beside their headlines */
+  --text-number-stacked: 5.25rem;                            /* story numbers on phones, as tall as a label and two meta lines */
+  --text-number-lead: clamp(7rem, 4rem + 8vw, 10.5rem);      /* 112 to 168px: the lead's number */
 
-  /* Type scale */
-  --text-2xs: 0.8125rem;      /* 13px: meta lines, tags, footer */
-  --text-xs: 0.875rem;        /* 14px: counts, filter choices */
-  --text-sm: 0.9375rem;       /* 15px: buttons, tabs, controls */
-  --text-base: 1.0625rem;     /* 17px: body text */
-  --text-md: 1.1875rem;       /* 19px: headlines in the Everything list */
-  --text-xl: clamp(1.75rem, 1.2rem + 2.4vw, 2.25rem);   /* 28 to 36px: story headlines */
-  --text-display: clamp(2.75rem, 10vw, 4.75rem);        /* page title */
-
-  --leading-display: 0.98;
-  --leading-tight: 1.12;
+  --leading-display: 0.9;         /* the masthead on one line */
+  --leading-display-stacked: 1;   /* the masthead on two lines: room between them */
+  --leading-number: 0.74;     /* a numeral's box hugs its digits, so the label sits close under it */
+  /* Optical offsets that set a numeral's top on the cap height of the headline
+     beside it. Specific to --leading-tight, the headline and numeral sizes,
+     and these typefaces. */
+  --number-drop: 0.09em;  --number-drop-lead: 0.033em;
+  --leading-tight: 1.18;      /* multi-line headlines: keeps descenders clear of the next line */
   --leading-snug: 1.3;
-  --leading-body: 1.55;
+  --leading-body: 1.5;
 
-  --tracking-display: -0.03em;
-  --tracking-tight: -0.02em;
+  --tracking-display: -0.03em; /* tighter makes the masthead's "A" and "I" touch */
+  --tracking-number: -0.05em;
+  --tracking-tight: -0.025em;
+  --tracking-caps: 0.07em;    /* uppercase labels */
+  --tracking-mono: 0.06em;    /* uppercase mono dateline */
 
-  --weight-regular: 400;
-  --weight-medium: 600;
-  --weight-bold: 700;
+  --weight-regular: 400;      /* reading text, meta */
+  --weight-medium: 500;       /* what to do, and the edition number in mono */
+  --weight-semibold: 600;     /* controls and quiet labels */
+  --weight-bold: 750;         /* headlines, labels, tabs */
+  --weight-heavy: 850;        /* masthead, story numbers */
 
-  /* Spacing scale. Inside a story use 1 to 4; between stories and sections use 7 and 8. */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4.5rem;
+  /* ---------- Spacing ----------
+     Two kinds, with one rule: --gap-* roles for the space BETWEEN things,
+     --space-* steps for the space INSIDE a component.
 
-  --gutter: clamp(1.15rem, 4vw, 2rem);                              /* page side padding */
-  --gap-story: clamp(var(--space-7), 10vw, var(--space-8));         /* below each story */
-  --gap-section: clamp(var(--space-7), 7vw, var(--space-8));        /* above each section */
+     Gaps between things. Six roles, each a step of one scale built on a base
+     of 16px on a phone (360px wide) and 20px on a wide screen (1280px), and
+     fluid in between: tight is a half, related the base, part one and a
+     half, group two, block three, section four. Space grows in proportion to
+     the headlines, so the page keeps its balance at every width, and the
+     roles keep a clear ratio, so related things always sit closer than
+     unrelated ones. To space two things, name how they relate and use that
+     role; never reach for a step. */
+  --gap-tight: clamp(0.5rem, 0.4511rem + 0.2174vw, 0.625rem);     /*  8 to 10px: a line and its own label or meta */
+  --gap-related: clamp(1rem, 0.9022rem + 0.4348vw, 1.25rem);     /* 16 to 20px: between paragraphs of one text */
+  --gap-part: clamp(1.5rem, 1.3533rem + 0.6522vw, 1.875rem);     /* 24 to 30px: between the parts of one story */
+  --gap-group: clamp(2rem, 1.8043rem + 0.8696vw, 2.5rem);        /* 32 to 40px: around a group, such as the masthead */
+  --gap-block: clamp(3rem, 2.7065rem + 1.3043vw, 3.75rem);       /* 48 to 60px: around each Top picks story */
+  --gap-section: clamp(4rem, 3.6087rem + 1.7391vw, 5rem);        /* 64 to 80px: between whole sections, as on the style guide */
 
-  /* Shape */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 14px;
+  /* Steps inside a component: padding in buttons and fields, the gap
+     between an icon and its label, a hover shape's room. Fixed, since a
+     control keeps its size at every width. */
+  --space-1: 0.25rem;         /* 4px */
+  --space-2: 0.5rem;          /* 8px */
+  --space-3: 0.75rem;         /* 12px */
+  --space-4: 1rem;            /* 16px */
+  --space-5: 1.5rem;          /* 24px */
+  --space-6: 2rem;            /* 32px */
+
+  --gutter: clamp(1rem, 4vw, 3.5rem);                            /* page side padding */
+
+  /* ---------- Lines and shape ---------- */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 12px;
   --radius-pill: 999px;
   --line-thin: 1px;
   --line-strong: 1.5px;
+  --line-hover: 2px;         /* a link's underline while pointed at */
   --line-heavy: 3px;
+  --line-accent: 6px;         /* the blue bar across the top of the page */
+  --underline-offset: 0.22em; /* every underline, still or on hover */
+  --icon-box: 1.125rem;       /* the circled plus and the checkbox */
+  --icon-sm: 0.875em;         /* icons beside small text: source link, chips */
+  --icon-inline-drop: -0.125em; /* vertical-align for an icon in running text, onto the text's center line */
 
-  /* Motion. Every animation uses these, so one change retunes the whole site. */
+  /* ---------- Motion ----------
+     Every animation uses these, so one change retunes the whole site. */
   --motion-fast: 120ms;       /* hover and press feedback */
   --motion-base: 240ms;       /* opening, closing, cross-fades */
+  --motion-highlight: 2s;     /* the color fade on a story reached by its link; not movement, so reduced motion keeps it */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* The theme switch: its pill's leading edge sets off first and the trailing
+     edge follows a beat later, so the pill stretches toward the new choice
+     and draws itself in, and the page's colors morph over the same time. */
+  --motion-liquid: 420ms;
+  --motion-liquid-lag: 110ms;
+  --ease-liquid: cubic-bezier(0.65, 0, 0.25, 1);
 
-  /* Layout */
-  --page-width: 56rem;
-  --measure: 35rem;           /* longest comfortable line of text */
-  --rail: 8.5rem;             /* left column that holds the action tag on wide screens */
-  --sidebar: 12rem;           /* filter column on the Everything tab */
+  /* ---------- Layout ---------- */
+  --page-width: 73rem;        /* 1168px of content */
+  --measure: 38rem;           /* longest comfortable line of reading text: about 70 characters */
+  --rail: 11.25rem;           /* left column: number, label and meta on Top picks, filters on Everything */
+  --aside: 15.5rem;           /* right column: what to do */
+  --column-gap: var(--gap-group); /* between the rail, the reading column and what to do */
   --control-height: 2.75rem;  /* buttons, inputs, tabs: a comfortable tap target */
   --control-height-sm: 2.25rem;
-  /* Breakpoints: 46rem (the action tag moves into the rail) and 60rem (filters
-     sit beside the list). Media queries cannot read tokens, so those numbers
-     are repeated in site.css and js/everything.js. */
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #0F1722;
-    --color-surface: #182333;
-    --color-heading: #EEF2F7;
-    --color-text: #C6D0DD;
-    --color-muted: #94A2B6;
-    --color-border: #2B3748;
-    --color-control: #6B7A90;
-    --color-focus: #8FB6FF;
-    --color-backdrop: rgb(0 0 0 / 0.6);
-    --shadow-overlay: 0 1rem 3rem rgb(0 0 0 / 0.5);
-    --color-act: #FF8F63;
-    --color-try: #57D2B8;
-    --color-know: #8FB6FF;
-    --color-watch: #EDB84C;
-  }
+  --control-height-xs: 1.5rem; /* a segment of the footer's theme switch; 24px is the WCAG 2.2 minimum target size */
+  --sheet-width: 34rem;       /* the dialog panel on wide screens */
+  --sheet-height: 44rem;
+  /* Breakpoints: 37.5rem (the masthead goes to one line), 46rem (the rail
+     appears), 60rem (what to do gets its own column; filters sit beside
+     the list) and 64rem (the dateline fits on one line). Media queries
+     cannot read tokens, so those numbers are repeated in site.css and
+     js/everything.js. */
 }
 
 /* People who ask their device for less motion get instant changes. */
@@ -113,5 +196,7 @@
   :root {
     --motion-fast: 0.01ms;
     --motion-base: 0.01ms;
+    --motion-liquid: 0.01ms;
+    --motion-liquid-lag: 0s;
   }
 }

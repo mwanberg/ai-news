@@ -8,6 +8,7 @@ const editionCache = new Map(); // edition id -> promise of the prepared edition
 let searchLoad = null;          // promise of every story in every edition, once asked for
 
 async function getJson(path) {
+  // Revalidate each time: a new edition replaces editions.json at the same address.
   const response = await fetch(path, { cache: 'no-cache' });
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
   return response.json();
@@ -26,8 +27,8 @@ export function loadEdition(entry) {
     const loading = getJson(entry.file).then((data) => ({
       id: entry.id,
       run: data.run || {},
-      newCount: Number.isInteger(entry.new_count) ? entry.new_count : null, // null when "new" means nothing here
-      items: (data.items || []).map((raw, index) => normalise(raw, index, entry.id, false)),
+      newCount: Number.isInteger(entry.new_count) ? entry.new_count : null, // null when the build gives no new count; the "New" filter is then left out
+      items: (data.items || []).map((raw, index) => normalize(raw, index, entry.id, false)),
     }));
     loading.catch(() => editionCache.delete(entry.id));
     editionCache.set(entry.id, loading);
@@ -39,13 +40,13 @@ export function loadEdition(entry) {
 export function loadSearch(years) {
   if (!searchLoad) {
     searchLoad = Promise.all(years.map((year) => getJson(`${SETTINGS.searchUrl}/${year}.json`)))
-      .then((files) => files.flatMap((file) => file.items || []).map((raw, index) => normalise(raw, index, raw.edition, true)));
+      .then((files) => files.flatMap((file) => file.items || []).map((raw, index) => normalize(raw, index, raw.edition, true)));
     searchLoad.catch(() => { searchLoad = null; });
   }
   return searchLoad;
 }
 
-function normalise(raw, index, edition, slim) {
+function normalize(raw, index, edition, slim) {
   const id = text(raw.id) || `item-${index}`;
   const item = {
     id,

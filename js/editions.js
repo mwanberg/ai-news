@@ -10,7 +10,7 @@ import { sheet } from './components.js';
 
 const name = (entry, style = 'long') => formatDate(entry.range_end || entry.id, style) || entry.id;
 
-// One or two lines that help people recognize an edition by what was in it.
+// A short description to recognize an edition by: the days covered, the story counts, and the top story.
 function summary(entry) {
   const covers = formatRange(entry.range_start, entry.range_end, 'short');
   const fresh = Number.isInteger(entry.new_count) ? `, ${entry.new_count} new` : '';
@@ -34,12 +34,20 @@ export function renderEditionBar(container, { editions, current, hrefFor, notice
   const newer = editions[index - 1];
   const older = editions[index + 1];
 
-  const step = (entry, label, iconName) => (entry
-    ? el('a', {
-      class: 'icon-button', href: hrefFor(entry.id), 'data-edition': entry.id,
+  // Older and newer editions, as an arrow with the edition's date beside it on
+  // wider screens. With no older edition a dim arrow keeps the bar's shape; with
+  // no newer one the end of the bar is simply empty.
+  const step = (entry, label, iconName, after) => {
+    if (!entry) {
+      return after ? null
+        : el('span', { class: 'step step--none', role: 'img', 'aria-label': `No ${label.toLowerCase()} edition` }, icon(iconName));
+    }
+    const words = el('span', { class: 'step-label' }, formatDate(entry.range_end || entry.id, 'longNoYear') || entry.id);
+    return el('a', {
+      class: 'step', href: hrefFor(entry.id), 'data-edition': entry.id,
       'aria-label': `${label} edition, ${name(entry)}`, title: `${label} edition`,
-    }, icon(iconName))
-    : el('span', { class: 'icon-button', 'aria-disabled': 'true', role: 'img', 'aria-label': `No ${label.toLowerCase()} edition` }, icon(iconName)));
+    }, after ? [words, icon(iconName)] : [icon(iconName), words]);
+  };
 
   // The full list, grouped by year. The year on show starts open.
   const years = new Map();
@@ -63,8 +71,8 @@ export function renderEditionBar(container, { editions, current, hrefFor, notice
       el('span', { class: 'edition-lead' }, summary(entry))))))));
 
   const dialog = sheet('Editions', yearList);
-  const open = el('button', { class: 'button button--quiet edition-button', type: 'button', 'aria-haspopup': 'dialog' },
-    el('span', { class: 'edition-name' }, `Edition of ${name(current)}`),
+  const open = el('button', { class: 'edition-button', type: 'button', 'aria-haspopup': 'dialog' },
+    el('span', { class: 'edition-name' }, el('span', { class: 'edition-prefix' }, 'Edition of '), name(current)),
     current === latest && el('span', { class: 'flag' }, 'Latest'),
     icon('chevron-down'),
     el('span', { class: 'visually-hidden' }, ' (choose another edition)'));
@@ -76,9 +84,9 @@ export function renderEditionBar(container, { editions, current, hrefFor, notice
 
   container.replaceChildren(...[
     el('div', { class: 'edition-bar' },
-      step(older, 'Older', 'chevron-left'),
+      step(older, 'Older', 'arrow-left', false),
       open,
-      step(newer, 'Newer', 'chevron-right')),
+      step(newer, 'Newer', 'arrow-right', true)),
     notice,
     dialog,
   ].filter(Boolean));

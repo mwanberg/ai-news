@@ -1,7 +1,6 @@
 /*
-  Components. Every value comes from tokens.css.
+  Components, styled with the tokens in tokens.css.
   Order: base, layout, then one block per component.
-  Wide-screen rules use the 46rem breakpoint.
 */
 
 /* ---------- Base ---------- */
@@ -11,15 +10,19 @@ html {
   /* Keeps the page from shifting sideways when a scrollbar appears or goes. */
   scrollbar-gutter: stable;
 }
+/* No page scroll behind an open sheet. */
 html:has(dialog[open]) { overflow: hidden; }
 
 body {
   margin: 0;
+  border-top: var(--line-accent) solid var(--color-brand);
   background: var(--color-bg);
   color: var(--color-heading);
   font: var(--weight-regular) var(--text-base) / var(--leading-body) var(--font-serif);
   -webkit-text-size-adjust: 100%;
+  font-kerning: normal;
 }
+::selection { background: var(--color-selection); }
 
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 h1, h2, h3 { font-size: inherit; font-weight: var(--weight-bold); }
@@ -29,10 +32,16 @@ button { cursor: pointer; }
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
 
+/* Links take the ink color with a thin blueprint-blue underline that
+   thickens on hover. Blue always means "you can click this". */
 a {
   color: inherit;
+  text-decoration-color: var(--color-brand);
   text-decoration-thickness: var(--line-thin);
-  text-underline-offset: 0.22em;
+  text-underline-offset: var(--underline-offset);
+}
+@media (hover: hover) {
+  a:hover { text-decoration-thickness: var(--line-hover); }
 }
 
 :focus-visible {
@@ -40,6 +49,7 @@ a {
   outline-offset: var(--line-heavy);
 }
 
+/* Outranks every component's display value, so the hidden attribute always hides. */
 [hidden] { display: none !important; }
 
 .visually-hidden {
@@ -63,7 +73,7 @@ a {
 }
 
 /* Hover and press feedback, shared by every control. */
-.button, .icon-button, .link-button, .chip, .choice-face, .choice-box, .tabs a, .edition-link, .input, .select select {
+.button, .icon-button, .chip, .choice-face, .choice-box, .tabs a, .step, .edition-button, .edition-link, .input, .select select, .row-head, .toggle-icon {
   transition:
     background-color var(--motion-fast) var(--ease-out),
     border-color var(--motion-fast) var(--ease-out),
@@ -73,128 +83,239 @@ a {
 
 /* ---------- Layout ---------- */
 .wrap {
-  max-width: var(--page-width);
+  max-width: calc(var(--page-width) + 2 * var(--gutter));
   margin-inline: auto;
-  padding: clamp(var(--space-6), 6vw, var(--space-8)) var(--gutter) var(--space-8);
+  padding: var(--gap-group) var(--gutter) var(--gap-part);
 }
-#view { min-height: 60vh; }
 
 /* ---------- Masthead ---------- */
-.masthead h1 {
-  margin-bottom: var(--space-4);
-  font-size: var(--text-display);
-  line-height: var(--leading-display);
-  letter-spacing: var(--tracking-display);
-  text-wrap: balance;
+.masthead {
+  /* The title's size is a share of this width. */
+  container-type: inline-size;
+  padding-bottom: var(--gap-group);
+  border-bottom: var(--line-heavy) solid var(--color-heading);
 }
-.dek {
-  max-width: var(--measure);
-  color: var(--color-muted);
+/* Edition number, day, and who it is for. Up to 64rem: two lines on one left
+   edge, the number and day together, then who it is for. Wider, where it all
+   fits: one line, the day centered on the page. Who it is for is a sentence,
+   so it keeps its own case, and sits back in the muted color. */
+.dateline {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--gap-tight) var(--space-3);
+  min-height: calc(var(--text-xs) * var(--leading-snug));
+  /* Close to the title it belongs to, closer than the masthead's own padding. */
+  margin-bottom: var(--gap-part);
+  font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-mono);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+.dateline-for { grid-column: 1 / -1; text-transform: none; letter-spacing: 0; color: var(--color-muted); }
+.dateline-issue { color: var(--color-brand); font-weight: var(--weight-medium); }
+.dateline-issue:empty, .dateline-day:empty { display: none; }
+@media (min-width: 64rem) {
+  .dateline { grid-template-columns: 1fr auto 1fr; }
+  .dateline-day { justify-self: center; }
+  .dateline-for { grid-column: auto; justify-self: end; }
+}
+/* Two lines on phones, one line from 37.5rem; either way the title fills the width. */
+.masthead h1 {
+  font: var(--weight-heavy) var(--text-display-stacked) / var(--leading-display-stacked) var(--font-sans);
+  letter-spacing: var(--tracking-display);
+}
+.title-line { display: block; white-space: nowrap; }
+@media (min-width: 37.5rem) {
+  .masthead h1 { font-size: var(--text-display); line-height: var(--leading-display); }
+  .title-line { display: inline; }
 }
 
-/* ---------- Edition bar ---------- */
-.edition-bar {
+/* ---------- Bar: the navigation ----------
+   Phones: the edition row, then the tabs across the full width. From 46rem:
+   edition on the left, tabs on the right, in one row. */
+.bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-5);
+  justify-content: space-between;
+  /* The same rhythm as the masthead: a group's space above and a part's space
+     inside (the edition row to the tabs on phones). Below it the content
+     starts a block's space down. */
+  gap: var(--gap-part) var(--space-5);
+  padding-top: var(--gap-group);
+  font-family: var(--font-sans);
+}
+/* The edition bar, its notice and its dialog sit straight in the bar. */
+#editions { display: contents; }
+
+/* Phones: the bar's full width, the older and newer arrows on its edges and
+   the chooser centered between them, whether or not a newer edition exists.
+   From 46rem: arrow, chooser, arrow in a row at the left of the bar. */
+.edition-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  flex-basis: 100%;
+  min-width: 0;
   font: var(--weight-regular) var(--text-sm) / var(--leading-snug) var(--font-sans);
 }
-.edition-button { min-width: 0; flex: 0 1 auto; padding-inline: var(--space-3); }
-/* Phones get the one button, which opens the full list. Stepping arrows join it on wider screens. */
-.edition-bar .icon-button { display: none; }
+.edition-bar > .step:first-child { justify-self: start; }
+.edition-bar > .edition-button { grid-column: 2; }
+.edition-bar > .step:last-child:not(:first-child) { grid-column: 3; justify-self: end; }
+@media (min-width: 46rem) {
+  .edition-bar { display: flex; flex-basis: auto; }
+}
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--space-6);
+  min-height: var(--control-height);
+  color: var(--color-muted);
+  text-decoration: none;
+}
+/* The dim arrow that keeps the bar's shape when there is no older edition. */
+.step--none { color: var(--color-border); }
+.step-label { display: none; }
+@media (hover: hover) {
+  a.step:hover { color: var(--color-heading); }
+  a.step:hover .step-label { text-decoration: underline var(--line-hover) var(--color-brand); text-underline-offset: var(--underline-offset); }
+}
+/* The edition chooser opens a list to pick from, so it is drawn like the Sort
+   select: a bordered box with a chevron. */
+.edition-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: var(--line-thin) solid var(--color-control);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-heading);
+  font: var(--weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-sans);
+}
 .edition-button .edition-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .edition-line {
-  margin-top: var(--space-5);
-  font: var(--weight-medium) var(--text-sm) / var(--leading-snug) var(--font-sans);
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  font: var(--weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-sans);
 }
+@media (hover: hover) {
+  .edition-button:hover { border-color: var(--color-heading); }
+}
+/* Phones drop "Edition of" so the date and "Latest" fit on one line. */
+.edition-prefix { display: none; }
 @media (min-width: 46rem) {
-  .edition-bar .icon-button { display: inline-grid; }
+  .step-label, .edition-prefix { display: inline; }
 }
 
+/* "Latest": a small blue label. */
 .flag {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: var(--weight-bold) var(--text-2xs) / 1.6 var(--font-sans);
+  color: var(--color-brand);
+  font: var(--weight-bold) var(--text-xs) / var(--leading-snug) var(--font-sans);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .notice-bar {
+  order: 3;
+  flex-basis: 100%;
   max-width: var(--measure);
-  margin-top: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border-left: var(--line-heavy) solid var(--color-watch);
-  border-radius: var(--radius-sm);
+  border-left: var(--line-heavy) solid var(--color-brand);
   background: var(--color-surface);
   color: var(--color-text);
   font: var(--weight-regular) var(--text-sm) / var(--leading-body) var(--font-sans);
 }
-.notice-bar a { font-weight: var(--weight-medium); white-space: nowrap; }
+.notice-bar a { font-weight: var(--weight-semibold); white-space: nowrap; }
 
-/* ---------- Tabs ---------- */
+/* ---------- Tabs ----------
+   Phones: a tab bar across the full width, each tab half of it, on a hairline
+   track that the current tab's blue bar sits on. From 46rem: the two tabs at
+   the right of the bar. */
 .tabs {
+  order: 2;
   display: flex;
-  gap: var(--space-5);
-  margin-top: var(--space-5);
+  flex-basis: 100%;
   border-bottom: var(--line-thin) solid var(--color-border);
-  font: var(--weight-medium) var(--text-sm) / var(--leading-snug) var(--font-sans);
+  font: var(--weight-bold) var(--text-sm) / var(--leading-snug) var(--font-sans);
 }
 .tabs a {
   display: inline-flex;
-  align-items: center;
+  flex: 1;
+  justify-content: center;
+  align-items: baseline;  /* the count sits on the label's baseline */
   gap: var(--space-2);
-  min-height: var(--control-height);
+  /* Tap target: --space-3 above and below the label's line, the bottom space including the bar. */
+  padding: var(--space-3) 0 calc(var(--space-3) - var(--line-heavy));
+  /* The current tab's bar covers the track rather than sitting on top of it. */
   margin-bottom: calc(-1 * var(--line-thin));
   border-bottom: var(--line-heavy) solid transparent;
   color: var(--color-muted);
   text-decoration: none;
 }
+@media (min-width: 46rem) {
+  .tabs { flex-basis: auto; gap: var(--space-6); border-bottom: 0; }
+  .tabs a { flex: none; margin-bottom: 0; }
+}
 .tabs a[aria-current="page"] {
   color: var(--color-heading);
-  border-bottom-color: var(--color-heading);
+  border-bottom-color: var(--color-brand);
 }
+/* The count reads as part of the tab's label: the same face and size, set
+   back by a regular weight and the muted color. */
 .tabs .count {
-  font-size: var(--text-2xs);
+  color: var(--color-muted);
   font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
 }
 @media (hover: hover) {
   .tabs a:hover { color: var(--color-heading); }
+  /* A light underline previews the selection. */
+  .tabs a:not([aria-current]):hover { border-bottom-color: var(--color-border); }
 }
 
-/* ---------- Sections ---------- */
-.section { margin-top: var(--gap-section); }
-#view > .section:first-child { margin-top: var(--space-6); }
-.section-head {
+/* ---------- The end of a list ----------
+   One way onward, set the same on both tabs: under a closing rule, centered
+   between it and the footer's rule (a block of space above, the footer's own
+   block below), in the same type. On Top picks it is a link to the
+   Everything tab, lined up with the reading column, under the last story's
+   rule. On Everything it is a question and a button that widens the search
+   in place; the rows end without a rule, so it brings its own. */
+.list-end { padding-top: var(--gap-block); }
+.list-end--rule { border-top: var(--line-thin) solid var(--color-heading); }
+.list-end a, .list-end-text { font: var(--weight-semibold) var(--text-base) / var(--leading-body) var(--font-sans); }
+.list-end--action {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-4);
-  margin-bottom: var(--space-4);
-  font-family: var(--font-sans);
-  line-height: var(--leading-snug);
+  align-items: center;
+  gap: var(--gap-tight) var(--space-4);
 }
-.section-note {
-  font-size: var(--text-xs);
-  color: var(--color-muted);
+.list-end .icon { margin-left: var(--space-2); color: var(--color-brand); vertical-align: var(--icon-inline-drop); }
+@media (min-width: 46rem) {
+  .list-end--picks { padding-left: calc(var(--rail) + var(--column-gap)); }
 }
 
-/* ---------- Action tag ---------- */
-[data-action="act"] { --accent: var(--color-act); }
-[data-action="try"] { --accent: var(--color-try); }
-[data-action="know"] { --accent: var(--color-know); }
-[data-action="watch"] { --accent: var(--color-watch); }
-
+/* ---------- Action label ----------
+   Bold uppercase type. "Act now" (called "Action advised" in a past edition)
+   is also filled in burnt orange, so it stands out in every list. In a meta
+   line the other levels are semibold and muted (see .meta .tag below). */
 .tag {
   display: inline-block;
-  padding: var(--space-1) var(--space-3);
-  background: var(--accent, var(--color-muted));
-  color: var(--color-bg);
-  border-radius: var(--radius-sm);
-  font: var(--weight-bold) var(--text-2xs) / var(--leading-snug) var(--font-sans);
-  letter-spacing: 0.01em;
+  color: var(--color-heading);
+  font: var(--weight-bold) var(--text-xs) / var(--leading-snug) var(--font-sans);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
   white-space: nowrap;
+}
+.tag[data-action="act"] {
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-act);
+  color: var(--color-on-act);
 }
 
 /* ---------- Meta line ---------- */
@@ -204,71 +325,236 @@ a {
   row-gap: var(--space-1);
   /* Each item carries a divider on its left. The list is shifted and clipped
      so a divider never shows at the start of a line, even after wrapping. */
-  margin-left: calc(-1 * var(--space-3) - var(--line-thin));
-  clip-path: inset(0 0 0 calc(var(--space-3) + var(--line-thin)));
-  font: var(--weight-regular) var(--text-2xs) / var(--leading-snug) var(--font-sans);
+  margin-left: calc(-1 * var(--space-2) - var(--line-thin));
+  clip-path: inset(0 0 0 calc(var(--space-2) + var(--line-thin)));
+  font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-mono);
   color: var(--color-muted);
 }
 .meta li {
-  margin-right: var(--space-3);
-  padding-left: var(--space-3);
+  margin-right: var(--space-2);
+  padding-left: var(--space-2);
   border-left: var(--line-thin) solid var(--color-border);
 }
 
-/* ---------- Story (Top picks) ---------- */
+/* ---------- Story (Top picks) ----------
+   Phones: one column. From 46rem a left rail holds the number, label and
+   meta. From 60rem "What to do" gets its own column on the right. Parts are
+   spaced with margins, not grid gaps, so a missing part leaves no hole. */
 .story {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  column-gap: var(--space-6);
-  border-top: var(--line-thin) solid var(--color-border);
-  padding: var(--space-5) 0 var(--gap-story);
+  grid-template-areas: "rail" "title" "main" "todo" "source";
+  align-items: start;
+  /* Each story is a block of its own: a full block of space each side of the rule. */
+  padding-block: var(--gap-block);
+  border-bottom: var(--line-thin) solid var(--color-heading);
 }
-.story:last-child { padding-bottom: var(--space-7); }
-.story > .tag {
-  justify-self: start;
-  align-self: start;
-  margin-bottom: var(--space-3);
+.story[data-lead] { border-bottom-width: var(--line-heavy); }
+
+/* Phones: the label and meta beside the number, spread over its height: the
+   label level with its top, the meta ending with its box, a few pixels above
+   the digits' baseline, which reads as level beside a numeral this heavy.
+   A word label rises by its line's half-leading so its capitals meet the
+   numeral's top; the filled "Act now" box drops a hair to meet it too. */
+.story-rail { grid-area: rail; display: flex; align-items: stretch; gap: var(--space-4); }
+.story-rail > .story-label { justify-content: space-between; }
+.story-label .tag { margin-top: calc((1 - var(--leading-snug)) / 2 * var(--text-xs)); }
+.story-label .tag[data-action="act"] { margin-top: var(--line-strong); }
+@media (min-width: 46rem) {
+  .story-label .tag, .story-label .tag[data-action="act"] { margin-top: 0; }
 }
+/* Phones: the headline has the same space above it, from the rail, as below
+   it, to its text: a related gap, or a part's for the lead's larger one. */
+.story-title { grid-area: title; margin-top: var(--gap-related); }
+.story[data-lead] .story-title { margin-top: var(--gap-part); }
+/* The reading text belongs to its headline; under the lead's larger one it
+   takes a step more. */
+.story-main { grid-area: main; margin-top: var(--gap-related); }
+.story[data-lead] .story-main { margin-top: var(--gap-part); }
+/* "What to do" is a part of its own. */
+.story > .todo { grid-area: todo; margin-top: var(--gap-part); }
+.story-source { grid-area: source; margin-top: var(--gap-related); }
+
+.story-number {
+  align-self: flex-start;
+  font: var(--weight-heavy) var(--text-number-stacked) / var(--leading-number) var(--font-sans);
+  letter-spacing: var(--tracking-number);
+  font-variant-numeric: lining-nums;
+}
+@media (min-width: 46rem) {
+  .story-number { font-size: var(--text-number); }
+}
+.story[data-lead] .story-number { font-size: var(--text-number-lead); }
+.story-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-tight);
+}
+
 .story-title {
-  margin-bottom: var(--space-2);
-  font-size: var(--text-xl);
-  line-height: var(--leading-tight);
+  font: var(--weight-bold) var(--text-xl) / var(--leading-tight) var(--font-sans);
   letter-spacing: var(--tracking-tight);
   text-wrap: balance;
 }
-.story-body > .meta { margin-bottom: var(--space-4); }
+.story[data-lead] .story-title { font-size: var(--text-2xl); }
+
+.story-why {
+  max-width: var(--measure);
+  color: var(--color-text);
+  text-wrap: pretty;
+}
+.story-main > * + * { margin-top: var(--gap-related); }
+
+/* A current "Act now" story: burnt orange number. */
+.story[data-action="act"]:not([data-past]) .story-number { color: var(--color-act); }
 
 @media (min-width: 46rem) {
   .story {
     grid-template-columns: var(--rail) minmax(0, 1fr);
-    padding-top: var(--space-6);
+    grid-template-areas:
+      "rail title"
+      "rail main"
+      "rail todo"
+      "rail source";
+    column-gap: var(--column-gap);
   }
-  .story > .tag { margin: var(--space-2) 0 0; }
+  .story-rail {
+    grid-row: 1 / span 4;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--gap-tight);
+  }
+  .story-title, .story[data-lead] .story-title { margin-top: 0; }
+  /* Beside its headline, the number starts level with the headline's capitals. */
+  .story-number { margin-top: var(--number-drop); }
+  .story[data-lead] .story-number { margin-top: var(--number-drop-lead); }
+  /* In the narrow rail each meta item gets its own line. */
+  .story-rail .meta { flex-direction: column; margin-left: 0; clip-path: none; }
+  .story-rail .meta li { margin: 0; padding: 0; border: 0; }
 }
 
-/* ---------- Facts: why, what to do, details, source ---------- */
-.facts > * + * { margin-top: var(--space-3); }
-.facts > .disclosure { margin-top: var(--space-1); }
-.facts > .disclosure + * { margin-top: var(--space-2); }
-.facts-actions {
+@media (min-width: 60rem) {
+  .story {
+    grid-template-columns: var(--rail) minmax(0, 1fr) var(--aside);
+    grid-template-areas:
+      "rail title todo"
+      "rail main todo"
+      "rail source todo";
+    grid-template-rows: auto auto 1fr;
+  }
+  .story-rail { grid-row: 1 / span 3; }
+  .story > .todo { margin-top: 0; }
+  .story[data-lead] {
+    grid-template-areas:
+      "rail title title"
+      "rail main todo"
+      "rail source todo";
+  }
+  /* Level with the reading text beside it. */
+  .story[data-lead] > .todo { margin-top: var(--gap-part); }
+}
+
+/* ---------- "More details" ----------
+   A real button that reads as one: ink label, blue circled plus. It keeps a
+   full tap height without adding space. On phones it takes its own line under
+   the paragraph, since carrying a word along leaves ragged lines at that
+   width; from 46rem it ends the paragraph. */
+.more-button {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2);
+  width: fit-content;
+  margin: var(--space-1) 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-heading);
+  font: var(--weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-sans);
+}
+@media (min-width: 46rem) {
+  .more-button {
+    display: inline-flex;
+    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
+    vertical-align: baseline;
+  }
+}
+.more-button .toggle-icon { color: var(--color-brand); }
+/* The ring hugs the label and icon, not the taller tap area, so it never covers the line above. */
+.more-button:focus-visible { outline-offset: calc(var(--line-strong) - var(--space-2)); }
+.details { max-width: var(--measure); }
+.details > * + * { margin-top: var(--gap-related); }
+
+/* The link out to the original story. */
+.source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-height);
+  /* The tap area reaches past the text without adding space, so the link sits
+     as close to its story as the text alone would. */
+  margin-block: calc((var(--text-sm) * var(--leading-snug) - var(--control-height)) / 2);
+  font: var(--weight-regular) var(--text-sm) / var(--leading-snug) var(--font-sans);
+}
+.source-link .icon { width: var(--icon-sm); height: var(--icon-sm); }
+/* With no address to link to: the source named in the link's place and type, quietly. */
+.source-plain {
+  color: var(--color-muted);
+  font: var(--weight-regular) var(--text-sm) / var(--leading-snug) var(--font-sans);
+}
+.source-plain b { font-weight: var(--weight-semibold); }
+
+/* ---------- Facts: the opened story in the Everything list ----------
+   The same parts, order and columns as a Top picks story: the reading text,
+   then "What to do", then the source link; from 60rem "What to do" takes the
+   right-hand column, lined up with the one on Top picks. */
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "main" "todo" "source";
+  align-items: start;
+}
+.facts-main { grid-area: main; }
+.facts-main > * + * { margin-top: var(--gap-related); }
+.facts > .todo { grid-area: todo; margin-top: var(--gap-part); }
+.facts > .facts-source { grid-area: source; margin-top: var(--gap-related); }
+@media (min-width: 60rem) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr) var(--aside);
+    grid-template-areas: "main todo" "source todo";
+    grid-template-rows: auto 1fr;
+    column-gap: var(--column-gap);
+  }
+  .facts > .todo { margin-top: 0; }
 }
 
+/* A paragraph with a bold sans label: "The details.", "Keep in mind." */
 .point {
   max-width: var(--measure);
   color: var(--color-text);
 }
 .point b {
   font-family: var(--font-sans);
-  font-size: 0.9em;
+  font-size: var(--text-sans-in-serif);
   font-weight: var(--weight-bold);
   color: var(--color-heading);
 }
 .point--quiet, .point--quiet b { color: var(--color-muted); }
-.point--quiet b { font-weight: var(--weight-medium); }
+.point--quiet b { font-weight: var(--weight-semibold); }
+
+/* "What to do": the story's one instruction, in one style on both tabs and in
+   every story. The bold label marks it, so the sentence itself is set at a
+   reading weight and line height. */
+.todo {
+  max-width: var(--measure);
+  color: var(--color-heading);
+  font: var(--weight-medium) var(--text-base) / var(--leading-body) var(--font-sans);
+}
+.todo b { color: var(--color-heading); font-weight: var(--weight-bold); }
+[data-action="act"]:not([data-past]) .todo:not(.todo--quiet) b { color: var(--color-act); }
+/* No real step to take ("Nothing to do yet"): the same label and face, with
+   the sentence muted and at the regular weight, so it reads as a note. */
+.todo--quiet { color: var(--color-muted); font-weight: var(--weight-regular); }
 
 /* ---------- Collapse: anything that opens and closes smoothly ---------- */
 .collapse {
@@ -294,13 +580,18 @@ a {
   opacity: 1;
   transition-delay: 0s;
 }
+/* A closed region takes no space, so the parts after it close the gap. */
+.story-main > .collapse:not([data-open]) { margin-top: 0; }
 
-/* Plus that turns into a minus. */
+/* Plus that turns into a minus: the mark of every open-and-close control.
+   Pointing at the control fills the circle, the hover sign every such
+   control shares. */
 .toggle-icon {
+  --toggle-bar: currentColor;
   flex: none;
   position: relative;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: var(--icon-box);
+  height: var(--icon-box);
   border: var(--line-strong) solid currentColor;
   border-radius: 50%;
 }
@@ -309,9 +600,17 @@ a {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 0.5rem;
+  width: var(--space-2);
   height: var(--line-strong);
-  background: currentColor;
+  background: var(--toggle-bar);
+}
+@media (hover: hover) {
+  .more-button:hover .toggle-icon,
+  .row-head:hover > .toggle-icon,
+  summary:hover > .toggle-icon {
+    --toggle-bar: var(--color-bg);
+    background: currentColor;
+  }
 }
 .toggle-icon::after {
   transform: rotate(90deg);
@@ -321,33 +620,12 @@ a {
 [data-open] > .row-head > .toggle-icon::after,
 details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 
-/* ---------- Disclosure: "More details" ---------- */
-.disclosure { max-width: var(--measure); }
-.disclosure-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  font: var(--weight-medium) var(--text-sm) / var(--leading-snug) var(--font-sans);
-}
-.disclosure-label {
-  text-decoration: underline;
-  text-decoration-color: var(--color-muted);
-  text-decoration-thickness: var(--line-thin);
-  text-underline-offset: 0.25em;
-}
-.panel {
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
-}
-.panel > * + * { margin-top: var(--space-3); }
-
-/* ---------- Buttons and links ---------- */
+/* ---------- Buttons and links ----------
+   Links go somewhere and buttons do something. A link in running text is
+   words with the blue underline; navigation links (tabs, edition steps, the
+   edition list) are set as controls. A link that leaves the site carries the
+   external icon. A button is bordered, or is an open-and-close control with
+   the circled plus, or is drawn like the select it behaves like. */
 .button {
   display: inline-flex;
   align-items: center;
@@ -364,10 +642,12 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 }
 .button--quiet {
   border: var(--line-thin) solid var(--color-control);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
 .button--primary { background: var(--color-heading); color: var(--color-bg); }
 .button--wide { width: 100%; }
+/* For actions beside text or a count: Clear filters, Search all editions. */
+.button--small { min-height: var(--control-height-sm); padding: 0 var(--space-3); }
 @media (hover: hover) {
   .button:hover { background: var(--color-heading); color: var(--color-bg); }
   .button--quiet:hover { border-color: var(--color-heading); background: var(--color-surface); color: var(--color-heading); }
@@ -386,41 +666,23 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   background: transparent;
   color: var(--color-heading);
 }
-.icon-button[aria-disabled="true"] { border-color: var(--color-border); color: var(--color-border); }
 .icon-button--bare { border-color: transparent; }
 @media (hover: hover) {
-  .icon-button:not([aria-disabled="true"]):hover { border-color: var(--color-heading); background: var(--color-surface); }
+  .icon-button:hover { border-color: var(--color-heading); background: var(--color-surface); }
 }
 
+/* A count in a pill: as wide as it is tall, or wider for two digits. */
 .badge {
-  min-width: 1.5em;
+  min-width: calc(var(--leading-body) * 1em);
   padding: 0 var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-heading);
   color: var(--color-bg);
-  font-size: var(--text-2xs);
-  line-height: 1.5;
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
   text-align: center;
 }
 
-.link-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-sm);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-heading);
-  font: var(--weight-medium) var(--text-xs) / var(--leading-snug) var(--font-sans);
-  text-decoration: underline;
-  text-decoration-color: var(--color-muted);
-  text-decoration-thickness: var(--line-thin);
-  text-underline-offset: 0.22em;
-}
-@media (hover: hover) {
-  .link-button:hover { text-decoration-color: currentColor; }
-}
 
 /* ---------- Form controls ---------- */
 .input {
@@ -463,7 +725,7 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   border-radius: var(--radius-md);
   background: var(--color-bg);
   color: var(--color-heading);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 .select::after {
@@ -500,19 +762,34 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   gap: var(--space-2);
   width: 100%;
   min-height: var(--control-height-sm);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   color: var(--color-heading);
   font: var(--weight-regular) var(--text-sm) / var(--leading-snug) var(--font-sans);
   user-select: none;
 }
 .choice-label { flex: 1; }
+/* A dotted leader runs from a counted choice's label to its count, on the
+   text's baseline, so the eye follows a row across the gap. */
+.choice-face:has(.choice-count) .choice-label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+.choice-face:has(.choice-count) .choice-label::after {
+  content: "";
+  flex: 1;
+  min-width: var(--space-2);
+  border-bottom: var(--line-thin) dotted var(--color-control);
+}
+.choice-face:has(.choice-count) .choice-label,
+.choice-count { align-self: baseline; }
 .choice-box {
   display: grid;
   place-items: center;
   flex: none;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: var(--icon-box);
+  height: var(--icon-box);
   border: var(--line-strong) solid var(--color-control);
   border-radius: var(--radius-sm);
   background: var(--color-bg);
@@ -536,11 +813,10 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   transform: scale(0);
 }
 .choice-count {
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
+  font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-mono);
   color: var(--color-muted);
 }
-.choice input:checked + .choice-face { font-weight: var(--weight-medium); }
+.choice input:checked + .choice-face { font-weight: var(--weight-semibold); }
 .choice input:checked + .choice-face .choice-box {
   border-color: var(--color-heading);
   background: var(--color-heading);
@@ -558,38 +834,49 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 }
 
 /* ---------- Everything: layout ---------- */
-.everything { margin-top: var(--space-5); }
+/* A block's space below the navigation, as above the first Top picks story. */
+.everything { margin-top: var(--gap-block); }
 .filter-side { display: none; }
 
-/* The filter form lives in the side column on wide screens and in a sheet otherwise. */
+/* everything.js moves this form between the side column and the sheet. */
 .filter-form {
   display: grid;
-  gap: var(--space-4);
-  /* Choices have side padding for their hover and focus shape; this lines their boxes up with the labels. */
-  margin-inline: calc(-1 * var(--space-2));
+  gap: var(--gap-part);
+  /* Choices have side padding for their hover and focus shape; this lines their boxes up with the column edge. */
+  margin-inline: calc(-1 * var(--space-3));
 }
 .filter-group { display: grid; gap: var(--space-1); }
+/* A small gap keeps each choice's hover shape apart from its neighbors'. */
+.choices { display: grid; gap: var(--space-1); }
 .filter-label {
-  padding: 0 var(--space-2);
-  font: var(--weight-bold) var(--text-2xs) / var(--leading-snug) var(--font-sans);
-  color: var(--color-muted);
+  padding: 0 var(--space-3);
+  font: var(--weight-bold) var(--text-xs) / var(--leading-snug) var(--font-sans);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-heading);
 }
 .sheet .choice-face { min-height: var(--control-height); }
 
 @media (min-width: 60rem) {
   .everything {
     display: grid;
-    grid-template-columns: var(--sidebar) minmax(0, 1fr);
-    column-gap: var(--space-6);
+    /* The filter column is as wide as the Top picks rail, so headlines and
+       "What to do" sit in the same place on both tabs. */
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    column-gap: var(--column-gap);
     align-items: start;
   }
   /* Stays in view while the list scrolls, so filters are always to hand. */
   .filter-side {
     display: block;
     position: sticky;
-    top: var(--space-4);
-    max-height: calc(100dvh - var(--space-6));
-    padding: var(--space-1) 0 var(--space-4);
+    top: var(--gap-related);
+    max-height: calc(100dvh - 2 * var(--gap-related));
+    /* Starts flush with the search box beside it. The side padding, taken
+       back by the margin, lets choices draw their hover shape in full: a
+       scrolling column clips anything past its own edges. */
+    margin-inline: calc(-1 * var(--space-3));
+    padding: 0 var(--space-3) var(--space-4);
     overflow-y: auto;
   }
 }
@@ -601,7 +888,7 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   grid-template-areas: "open sort" "status status";
   align-items: center;
   gap: var(--space-3);
-  margin-top: var(--space-3);
+  margin-top: var(--gap-tight);
   font-family: var(--font-sans);
 }
 .results-head .filters-open { grid-area: open; }
@@ -614,15 +901,15 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   min-height: var(--control-height-sm);
 }
 .result-count {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-snug);
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
 }
 /* Stays in the layout when unused, so nothing moves when it appears. */
-.results-status .link-button[data-idle] { visibility: hidden; }
+.results-status .button[data-idle] { visibility: hidden; }
 
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--gap-tight); }
 .chip {
   display: inline-flex;
   align-items: center;
@@ -630,12 +917,16 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-heading);
-  font: var(--weight-medium) var(--text-xs) / var(--leading-snug) var(--font-sans);
+  font: var(--weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-sans);
 }
-.chip .icon { color: var(--color-muted); font-size: 0.85em; }
+.chip .icon { width: var(--icon-sm); height: var(--icon-sm); color: var(--color-muted); }
+@media (hover: hover) {
+  .chip:hover { box-shadow: inset 0 0 0 var(--line-thin) var(--color-heading); }
+  .chip:hover .icon { color: var(--color-heading); }
+}
 
 @media (min-width: 60rem) {
   .results-head {
@@ -646,39 +937,48 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   .results-head .filters-open, .chips { display: none; }
 }
 
-/* ---------- Row (Everything list) ---------- */
-.results { padding-bottom: var(--space-7); }
-.rows { margin-top: var(--space-3); }
+/* ---------- Row (Everything list) ----------
+   One flat list. Every row has the same shape whatever the sort, filter or
+   scope: the headline with the open icon beside it, then one meta line that
+   starts with the story's own labels (action, Top pick). */
+.rows { margin-top: var(--gap-tight); }
 .row {
   border-top: var(--line-thin) solid var(--color-border);
-  scroll-margin-top: var(--space-4);
+  scroll-margin-top: var(--gap-related);
 }
 .row-head {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "rail icon" "title title" "meta meta";
+  grid-template-areas: "title icon" "meta meta";
   align-items: start;
-  gap: var(--space-2) var(--space-4);
-  padding: var(--space-4) 0;
+  gap: var(--gap-tight) var(--space-4);
+  /* Side room for the hover shape and focus ring, taken back with the margin
+     so text stays on the column edge. */
+  margin-inline: calc(-1 * var(--space-2));
+  /* Each story is a part of the list, with a part's space each side of its rule. */
+  padding: var(--gap-part) var(--space-2);
+  border-radius: var(--radius-md);
 }
-.row-rail {
-  grid-area: rail;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-}
-.row-flag {
-  font: var(--weight-medium) var(--text-2xs) / var(--leading-snug) var(--font-sans);
+/* The icon centers on the headline's first line. */
+.row-head > .toggle-icon {
+  grid-area: icon;
+  margin-top: calc((var(--text-lg) * var(--leading-snug) - var(--icon-box)) / 2);
   color: var(--color-muted);
 }
-.row-flag--new { font-weight: var(--weight-bold); color: var(--color-heading); }
-.meta strong { font-weight: var(--weight-bold); color: var(--color-heading); }
-.row-head > .toggle-icon { grid-area: icon; color: var(--color-muted); transition: color var(--motion-fast) var(--ease-out); }
 .row-head .meta { grid-area: meta; }
+/* The story's own labels lead the meta line, quietly: down a long list, only
+   "Act now" stands out, filled, so the headlines stay what the eye scans. */
+.row-flag {
+  color: var(--color-muted);
+  font: var(--weight-semibold) var(--text-xs) / var(--leading-snug) var(--font-sans);
+}
+.meta .tag:not([data-action="act"]) { color: var(--color-muted); font-weight: var(--weight-semibold); }
+.meta .tag[data-action="act"] { padding-block: var(--line-strong); }
 .row-title {
   grid-area: title;
-  font: var(--weight-bold) var(--text-md) / var(--leading-snug) var(--font-serif);
+  font: var(--weight-bold) var(--text-lg) / var(--leading-snug) var(--font-sans);
+  letter-spacing: var(--tracking-tight);
   text-wrap: pretty;
 }
 .row-toggle {
@@ -687,53 +987,33 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   background: none;
   font: inherit;
   text-align: left;
-  text-decoration: underline transparent;
-  text-decoration-thickness: var(--line-thin);
-  text-underline-offset: 0.2em;
-  transition: text-decoration-color var(--motion-fast) var(--ease-out);
 }
-/* The whole row head is the click target; the headline is its name. */
-.row-toggle::after { content: ""; position: absolute; inset: 0; }
+/* The whole row head is the click target; the headline is its name. The layer
+   sits above the icon and the meta line, which paint as layers of their own. */
+.row-toggle::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .row-toggle:focus-visible { outline: none; }
 .row-head:has(.row-toggle:focus-visible) {
   outline: var(--line-heavy) solid var(--color-focus);
   outline-offset: calc(-1 * var(--line-heavy));
-  border-radius: var(--radius-sm);
 }
 @media (hover: hover) {
-  .row-head:hover .row-toggle { text-decoration-color: currentColor; }
+  /* The whole row opens in place, so the whole row shows hover, as a button
+     does: a wash, and the icon darkens and fills. */
+  .row-head:hover { background: var(--color-surface); }
   .row-head:hover > .toggle-icon { color: var(--color-heading); }
 }
-.row-body { padding-bottom: var(--space-5); }
+/* An open story ends with a block's room before the next row, the space a
+   Top picks story has, so open stories stand apart from each other. */
+.row-body { padding: var(--gap-tight) 0 var(--gap-block); }
 
 @keyframes flash {
   from { background-color: var(--color-surface); }
   to { background-color: transparent; }
 }
-.row[data-flash] { animation: flash 2s var(--ease-out); }
+.row[data-flash] { animation: flash var(--motion-highlight) var(--ease-out); }
 
-.list-heading {
-  padding: var(--space-6) 0 var(--space-3);
-  font: var(--weight-bold) var(--text-sm) / var(--leading-snug) var(--font-sans);
-}
-.list-heading:first-child { padding-top: var(--space-3); }
-.list-more { margin-top: var(--space-5); text-align: center; }
-.list-hint {
-  margin-top: var(--space-5);
-  font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-sans);
-  color: var(--color-muted);
-}
-
-@media (min-width: 46rem) {
-  .row-head {
-    grid-template-columns: var(--rail) minmax(0, 1fr) auto;
-    grid-template-areas: "rail title icon" "rail meta icon";
-    column-gap: var(--space-6);
-    row-gap: var(--space-1);
-  }
-  .row-rail { flex-direction: column; align-items: flex-start; }
-  .row-body { padding-left: calc(var(--rail) + var(--space-6)); }
-}
+.list-more { margin-top: var(--gap-part); text-align: center; }
+.list-more:not([hidden]) + .list-end { margin-top: var(--gap-block); }
 
 /* ---------- Sheet: a dialog that slides up on phones ---------- */
 .sheet {
@@ -794,8 +1074,8 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 }
 @media (min-width: 46rem) {
   .sheet {
-    width: min(34rem, calc(100% - var(--space-6)));
-    max-height: min(80dvh, 44rem);
+    width: min(var(--sheet-width), calc(100% - var(--space-6)));
+    max-height: min(80dvh, var(--sheet-height));
     margin: auto;
     border-radius: var(--radius-lg);
   }
@@ -811,7 +1091,7 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   border-radius: var(--radius-sm);
   font: var(--weight-bold) var(--text-sm) / var(--leading-snug) var(--font-sans);
 }
-.year-count { font-weight: var(--weight-regular); font-size: var(--text-2xs); color: var(--color-muted); }
+.year-count { font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-mono); color: var(--color-muted); }
 .edition-link {
   display: block;
   padding: var(--space-3);
@@ -833,7 +1113,7 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   -webkit-line-clamp: 3;
   overflow: hidden;
   margin-top: var(--space-1);
-  font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-sans);
+  font: var(--weight-regular) var(--text-sm) / var(--leading-snug) var(--font-sans);
   color: var(--color-muted);
 }
 @media (hover: hover) {
@@ -841,30 +1121,132 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 }
 
 /* ---------- Messages ---------- */
-.notice, .empty {
+.notice {
   max-width: var(--measure);
-  margin-top: var(--space-6);
-  padding-top: var(--space-5);
+  margin-top: var(--gap-group);
+  padding-top: var(--gap-part);
   border-top: var(--line-thin) solid var(--color-border);
   color: var(--color-muted);
 }
-.empty { margin-top: var(--space-3); padding-bottom: var(--space-6); }
-.empty > * + * { margin-top: var(--space-2); }
+/* No results: in the list's place and shape, a row with a headline-size
+   message, so the page keeps its structure. */
+.empty {
+  margin-top: var(--gap-tight);
+  padding-top: var(--gap-related);
+  border-top: var(--line-thin) solid var(--color-border);
+  font-family: var(--font-sans);
+}
+.empty > p:first-child { font: var(--weight-bold) var(--text-lg) / var(--leading-snug) var(--font-sans); letter-spacing: var(--tracking-tight); }
+.empty > * + * { margin-top: var(--gap-tight); }
 
-/* ---------- Footer ---------- */
+/* ---------- Footer ----------
+   The edition's facts and the RSS feed on the left; the theme switch on the
+   right, or under them on phones. */
 .colophon {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  padding-top: var(--space-4);
-  border-top: var(--line-thin) solid var(--color-border);
-  font: var(--weight-regular) var(--text-2xs) / var(--leading-body) var(--font-sans);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-related) var(--space-5);
+  margin-top: var(--gap-block);
+  padding-top: var(--gap-related);
+  border-top: var(--line-thin) solid var(--color-heading);
+  font: var(--weight-regular) var(--text-xs) / var(--leading-body) var(--font-mono);
   color: var(--color-muted);
+}
+.colophon-facts > * + * { margin-left: var(--space-4); }
+
+/* The theme switch: three choices in one segmented control, the current one
+   on a filled pill that flows to the next choice (see --motion-liquid). Real
+   radio buttons, so keyboards and screen readers get a named group they
+   already know how to use. */
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-sans);
+}
+.theme-switch legend {
+  float: left;          /* lets the legend sit in the row like a label */
+  padding: 0;
+  color: var(--color-muted);
+}
+.theme-options {
+  position: relative;
+  display: inline-flex;
+  padding: var(--line-strong);
+  border: var(--line-thin) solid var(--color-control);
+  border-radius: var(--radius-pill);
+}
+/* The pill. Its edges are placed by themeSwitch() in components.js. Moving
+   right, the right edge leads and the left lags; moving left, the reverse. */
+.theme-thumb {
+  position: absolute;
+  inset-block: var(--line-strong);
+  left: var(--thumb-left, 0);
+  right: var(--thumb-right, 0);
+  border-radius: var(--radius-pill);
+  background: var(--color-heading);
+}
+.theme-options[data-ready] .theme-thumb {
+  transition:
+    left var(--motion-liquid) var(--ease-liquid),
+    right var(--motion-liquid) var(--ease-liquid),
+    background-color var(--motion-liquid) var(--ease-liquid);
+}
+.theme-options[data-direction="right"] .theme-thumb { transition-delay: var(--motion-liquid-lag), 0s, 0s; }
+.theme-options[data-direction="left"] .theme-thumb { transition-delay: 0s, var(--motion-liquid-lag), 0s; }
+.theme-option { position: relative; z-index: 1; display: flex; }
+.theme-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.theme-option span {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-xs);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
+  font-weight: var(--weight-semibold);
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-liquid) var(--ease-liquid);
+}
+.theme-option input:checked + span { color: var(--color-bg); }
+.theme-option input:focus-visible + span { outline: var(--line-heavy) solid var(--color-focus); outline-offset: var(--line-thin); }
+@media (hover: hover) {
+  .theme-option input:not(:checked):hover + span { color: var(--color-heading); background: var(--color-surface); }
+}
+
+/* While the theme changes, every color on the page morphs to the new one
+   over the pill's travel time. The rule replaces each element's transition
+   list, so it needs !important to outrank the components' own lists, and it
+   leaves out the parts that move (the pill, opening regions, sheets, and the
+   plus and check marks), which keep their motion and change color at once. */
+:root[data-theme-changing] *:not(.theme-thumb, .collapse, .collapse-inner, .sheet, .toggle-icon, .choice-box),
+:root[data-theme-changing] *::before,
+:root[data-theme-changing] *:not(.toggle-icon, .choice-box)::after {
+  transition:
+    background-color var(--motion-liquid) var(--ease-liquid),
+    border-color var(--motion-liquid) var(--ease-liquid),
+    color var(--motion-liquid) var(--ease-liquid),
+    text-decoration-color var(--motion-liquid) var(--ease-liquid),
+    outline-color var(--motion-liquid) var(--ease-liquid) !important;
 }
 
 @media print {
-  .tabs, .filter-side, .search, .results-head, .chips, .edition-bar { display: none; }
-  .tag { background: none; color: inherit; padding: 0; }
+  body { border-top: 0; }
+  .tabs, .filter-side, .search, .results-head, .chips, .edition-bar, .more-button { display: none; }
+  .tag { background: none !important; color: inherit !important; padding: 0 !important; }
   .button { border: 0; padding: 0; text-decoration: underline; }
   .story, .row { break-inside: avoid; }
   .collapse { grid-template-rows: 1fr; }

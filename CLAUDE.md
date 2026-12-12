@@ -27,13 +27,17 @@ On one agent with web access, the gather hands over to the publish skill in the 
 | `tools/build_site.py` | Validates every edition, works out new stories, repeats, follow-ups and top picks, and writes `_site/`. The top picks settings are at its top |
 | `tools/test_tools.py` | Tests for the build |
 | `.claude/agents/ai-news-scout.md` | The gather's scout, limited to the four tools a scout needs and run on Haiku |
-| `js/config.js` | Page settings and all wording |
-| `css/tokens.css` | Every design value. `css/site.css` uses tokens only |
+| `js/config.js` | Page settings, and the labels for action levels, topics and sorts. Other page wording is in the view that shows it |
+| `css/tokens.css` | Every design value: the colors as light and dark pairs, the type scale, the spacing roles (`--gap-*`) and steps (`--space-*`), motion, and the layout widths. `css/site.css` uses tokens only |
+| `js/theme-boot.js` | Applies the reader's saved theme before the page first paints. Loaded in the head of both pages; the footer's theme switch saves the choice |
+| `fonts/` | The three typefaces (Schibsted Grotesk, Source Serif 4, IBM Plex Mono), served with the site, and their licenses |
 | `styleguide.html` | Every token and component, drawn by the page's own code. Check it after a styling change |
 
 ## The page
 
-Plain ES modules and CSS, no framework and no build step for the page itself. Interactions stay calm: nothing opens in the flow of the page except a story's own details, controls that come and go keep their space, discrete changes cross-fade, and reduced-motion users get instant changes. The first view loads the edition list and one edition; the search index for all editions loads only when a reader asks for it.
+The design bar: a high-end designer should find nothing on the page that makes them twitch. Every size, color and space comes from `css/tokens.css`, and the space between two things comes from the `--gap-*` role that names how they relate, never from a raw step. Links go somewhere and buttons do something, and each looks like what it is: only links are underlined.
+
+Plain ES modules and CSS, no framework and no build step for the page itself. Interactions stay calm: nothing opens in the flow of the page except a story's own details, controls that come and go keep their space, discrete changes cross-fade, a theme change morphs every color, and reduced-motion users get instant changes. The first view loads the edition list and one edition; the search index for all editions loads only when a reader asks for it. The reader's theme choice is the only thing the page stores, in the browser's `localStorage` under `theme`.
 
 To see it locally: `python3 tools/build_site.py`, then `python3 -m http.server 8000 --directory _site`.
 

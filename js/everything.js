@@ -1,12 +1,12 @@
 // The Everything tab: search, filters, sorting and the list of stories.
 //
 // Layout rules that keep it calm:
-// - Nothing opens in the flow of the page, so the list never gets pushed around.
-//   On wide screens the filters sit in a side column that stays in view while
-//   the list scrolls; on smaller screens they open in a sheet.
-// - Filter choices are a plain list of checkboxes, so ticking one or a count
+// - Nothing opens in the flow of the page except a story's own details. On
+//   wide screens the filters sit in a side column that stays in view while the
+//   list scrolls; on smaller screens they open in a sheet.
+// - Filter choices are a plain stacked list, so ticking one or a count
 //   changing never moves its neighbors.
-// - Controls that come and go (the "Clear filters" link) keep their space.
+// - Controls that come and go (the "Clear filters" button) keep their space.
 
 import { SETTINGS, ACTION_ORDER, SORTS, TOPICS, actionLabel, topicLabel } from './config.js';
 import { el, icon, uid, debounce, smoothly, plural } from './util.js';
@@ -34,7 +34,8 @@ export function renderEverything(container, model, state, ctx, onChange) {
   const activeCount = () => state.topics.length + state.actions.length + (state.picks ? 1 : 0) + (state.newOnly ? 1 : 0);
   const resetFilters = () => Object.assign(state, { q: '', topics: [], actions: [], picks: false, newOnly: false });
 
-  // Every change goes through here. Discrete changes cross-fade; typing does not.
+  // Every search, filter, sort or scope change goes through here: it resets the
+  // page size and updates the address. Discrete changes cross-fade; typing does not.
   function changed({ smooth = true } = {}) {
     shown = SETTINGS.pageSize;
     if (smooth) smoothly(update); else update();
@@ -44,7 +45,8 @@ export function renderEverything(container, model, state, ctx, onChange) {
   // ---------- Search ----------
   const heading = el('h2', { class: 'visually-hidden' });
   const search = el('input', { class: 'input', type: 'search', autocomplete: 'off', enterkeyhint: 'search' });
-  const typed = debounce(() => changed({ smooth: false }), 120);
+  // Typing waits for a pause; a pause that ends after the view is gone does nothing.
+  const typed = debounce(() => { if (!lifetime.signal.aborted) changed({ smooth: false }); }, 120);
   search.addEventListener('input', () => { state.q = search.value; typed(); });
 
   // ---------- Filters ----------
@@ -57,19 +59,26 @@ export function renderEverything(container, model, state, ctx, onChange) {
   };
   const groups = { topic: group('Topic'), action: group('Action'), show: group('Show') };
 
-  // Searching all editions loads their index the first time; until it arrives
-  // the radio stays on this edition, and on failure it stays there.
+  // Searching all editions loads their index the first time. While it loads,
+  // the list stays on the scope in use; if the load fails, the choice returns
+  // there. When it arrives, the reader's latest choice wins, and nothing
+  // happens if the view is already gone.
+  let wantedScope = state.scope;
   async function setScope(scope) {
+    wantedScope = scope;
     if (state.scope === scope) return;
     if (scope === 'all' && !model.search) {
       count.textContent = 'Loading every edition';
       try {
         model.search = await model.loadSearch();
       } catch {
+        if (lifetime.signal.aborted) return;
+        wantedScope = state.scope;
         count.textContent = 'Every edition could not be loaded. Check your connection and try again.';
         for (const option of scopeOptions) option.input.checked = option.input.value === state.scope;
         return;
       }
+      if (lifetime.signal.aborted || wantedScope !== scope) return;
     }
     state.scope = scope;
     buildChoices();
@@ -80,7 +89,9 @@ export function renderEverything(container, model, state, ctx, onChange) {
   let scopeOptions = [];
   if (canSearchAll) {
     const name = uid('scope');
-    scopeGroup = group('Look in', { role: 'radiogroup' });
+    // A group of native radio buttons, named by its label; the radios already
+    // behave as a set, so the group needs no radiogroup role of its own.
+    scopeGroup = group('Look in');
     scopeOptions = [
       choice('This edition', { type: 'radio', name, value: 'edition', count: false }),
       choice(`All ${model.editions.length} editions`, { type: 'radio', name, value: 'all', count: false }),
@@ -146,8 +157,8 @@ export function renderEverything(container, model, state, ctx, onChange) {
   // Side by side on wide screens; in a sheet behind the Filters button otherwise.
   const side = el('aside', { class: 'filter-side', 'aria-label': 'Filters' });
   const done = el('button', { class: 'button button--primary button--wide', type: 'button' });
-  const filterSheet = sheet('Filters', el('div', { class: 'sheet-host' }), done);
-  const sheetHost = filterSheet.querySelector('.sheet-host');
+  const sheetHost = el('div');
+  const filterSheet = sheet('Filters', sheetHost, done);
   done.addEventListener('click', () => filterSheet.close());
 
   const badge = el('span', { class: 'badge' });
@@ -170,8 +181,8 @@ export function renderEverything(container, model, state, ctx, onChange) {
 
   // ---------- Results header ----------
   const count = el('p', { class: 'result-count', role: 'status' });
-  const clear = el('button', { class: 'link-button', type: 'button' }, 'Clear filters');
-  // Both "clear" controls disappear once used, so the keyboard moves to the search box.
+  const clear = el('button', { class: 'button button--quiet button--small', type: 'button' }, 'Clear filters');
+  // Both "clear" controls hide once used, so focus moves to the search box.
   const clearAll = () => { resetFilters(); changed(); search.focus({ preventScroll: true }); };
   clear.addEventListener('click', clearAll);
 
@@ -181,7 +192,7 @@ export function renderEverything(container, model, state, ctx, onChange) {
   const chips = el('ul', { class: 'chips', 'aria-label': 'Active filters' });
   function chip(label, remove) {
     const button = el('button', { class: 'chip', type: 'button', 'aria-label': 'Remove filter: ' + label }, label, icon('close'));
-    // The chip removes itself, so the keyboard moves to the Filters button beside it.
+    // The redraw removes this chip, so focus moves to the Filters button.
     button.addEventListener('click', () => { remove(); changed(); openFilters.focus({ preventScroll: true }); });
     return el('li', null, button);
   }
@@ -190,20 +201,32 @@ export function renderEverything(container, model, state, ctx, onChange) {
   const list = el('ul', { class: 'rows' });
   const more = el('button', { class: 'button button--quiet', type: 'button' });
   const moreWrap = el('p', { class: 'list-more' }, more);
-  more.addEventListener('click', () => { shown += SETTINGS.pageSize; update(); });
+  // After the last page the button hides, so focus moves to the first story it
+  // brought in.
+  more.addEventListener('click', () => {
+    const first = shown;
+    shown += SETTINGS.pageSize;
+    update();
+    if (moreWrap.hidden) list.children[first]?.querySelector('.row-toggle')?.focus();
+  });
 
-  const emptyClear = el('button', { class: 'link-button', type: 'button' }, 'Clear search and filters');
+  const emptyClear = el('button', { class: 'button button--quiet button--small', type: 'button' }, 'Clear search and filters');
   emptyClear.addEventListener('click', clearAll);
   const empty = el('div', { class: 'empty' }, el('p', null, 'No stories match.'), emptyClear);
 
-  // A nudge toward the wider search, shown under a single edition's list.
-  const widen = el('button', { class: 'link-button', type: 'button' }, `Search all ${model.editions.length} editions`);
+  // Shown under a single edition's list. Searching every edition changes this
+  // list rather than going anywhere, so it is a button; focus then moves to the
+  // search box.
+  const widen = el('button', { class: 'button button--quiet button--small', type: 'button' }, `Search all ${model.editions.length} editions`);
   widen.addEventListener('click', async () => { await setScope('all'); search.focus({ preventScroll: true }); });
-  const hint = el('p', { class: 'list-hint' }, 'Looking for something older? ', widen);
+  const hint = el('p', { class: 'list-end list-end--rule list-end--action' },
+    el('span', { class: 'list-end-text' }, 'Looking for something older?'), widen);
 
-  function getRow(item, showEdition) {
-    const key = `${state.scope}|${item.key}|${showEdition}`;
-    if (!rows.has(key)) rows.set(key, row(item, ctx, { showEdition, showNew: !isAll() }));
+  // Rows are cached per scope, because a row listed across all editions also
+  // names its edition. A cached row keeps its open state while filters change.
+  function getRow(item) {
+    const key = `${state.scope}|${item.key}`;
+    if (!rows.has(key)) rows.set(key, row(item, ctx, { allEditions: isAll() }));
     return rows.get(key);
   }
 
@@ -244,18 +267,7 @@ export function renderEverything(container, model, state, ctx, onChange) {
     chips.replaceChildren(...activeChips);
     chips.hidden = !activeChips.length;
 
-    // Across editions, the default order groups stories under their edition.
-    const grouped = all && state.sort === 'rank';
-    const nodes = [];
-    let lastEdition = null;
-    for (const item of found.slice(0, shown)) {
-      if (grouped && item.edition !== lastEdition) {
-        nodes.push(el('li', { class: 'list-heading' }, el('h3', null, `Edition of ${ctx.editionLabel(item.edition)}`)));
-        lastEdition = item.edition;
-      }
-      nodes.push(getRow(item, all && !grouped).node);
-    }
-    list.replaceChildren(...nodes);
+    list.replaceChildren(...found.slice(0, shown).map((item) => getRow(item).node));
     list.hidden = !found.length;
     empty.hidden = found.length > 0;
 
@@ -266,14 +278,17 @@ export function renderEverything(container, model, state, ctx, onChange) {
   }
 
   // Open one story and bring it into view; used by permanent links.
-  function reveal(id) {
+  // `focus` moves focus to the story too, for a reader who followed a link to
+  // it; a page opened at the story's address leaves focus alone.
+  function reveal(id, { focus = false } = {}) {
     const target = items().find((item) => item.id === id);
     if (!target) return false;
     if (!results().includes(target)) resetFilters();
     shown = Math.max(shown, results().indexOf(target) + 1);
     update();
-    const entry = getRow(target, isAll() && state.sort !== 'rank');
+    const entry = getRow(target);
     entry.setOpen(true);
+    if (focus) entry.node.querySelector('.row-toggle').focus({ preventScroll: true });
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     entry.node.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     entry.node.setAttribute('data-flash', '');
@@ -286,14 +301,14 @@ export function renderEverything(container, model, state, ctx, onChange) {
     heading,
     el('div', { class: 'everything' },
       side,
-      el('div', { class: 'everything-main' },
+      // The list column, beside the filters on wide screens.
+      el('div', null,
         el('div', { class: 'search' }, icon('search'), search),
         el('div', { class: 'results-head' },
           openFilters,
           el('label', { class: 'field' }, 'Sort by', el('span', { class: 'select' }, sort)),
           el('div', { class: 'results-status' }, count, clear)),
-        chips,
-        el('div', { class: 'results' }, list, empty, moreWrap, hint))),
+        chips, list, empty, moreWrap, hint)),
     filterSheet);
   update();
 

@@ -1,22 +1,18 @@
-// The Top picks tab.
+// The Top picks tab: the edition's top stories in rank order, numbered, the
+// first set larger as the lead, then a way on to the whole edition. The
+// heading is for screen readers; on screen the numbers and the tabs already
+// say what the list is.
 
-import { ACTIONS, ACTION_ORDER } from './config.js';
-import { el, countWord } from './util.js';
+import { el, icon, countWord } from './util.js';
 import { story } from './components.js';
-
-function tally(items) {
-  const counts = {};
-  for (const item of items) counts[item.action] = (counts[item.action] || 0) + 1;
-  const parts = ACTION_ORDER.filter((action) => counts[action])
-    .map((action) => el('span', { class: 'nowrap' }, `${counts[action]} ${ACTIONS[action].tally}`));
-  return el('p', { class: 'section-note' }, parts.flatMap((part, i) => (i ? [', ', part] : [part])));
-}
 
 export function renderPicks(container, edition, ctx) {
   const picks = edition.items.filter((item) => item.pick);
-  // In a past edition the "to act on now" summary would mislead, so it is left out.
-  const note = ctx.past(edition.items[0]) ? null : tally(picks);
-  container.replaceChildren(el('section', { class: 'section', 'aria-labelledby': 'top-picks' },
-    el('div', { class: 'section-head' }, el('h2', { id: 'top-picks' }, 'The top ' + countWord(picks.length)), note),
-    picks.map((item) => story(item, ctx))));
+  container.replaceChildren(el('section', { 'aria-labelledby': 'top-picks' },
+    el('h2', { id: 'top-picks', class: 'visually-hidden' }, 'The top ' + countWord(picks.length)),
+    picks.map((item, i) => story(item, ctx, { number: i + 1, lead: i === 0 })),
+    el('p', { class: 'list-end list-end--picks' },
+      el('a', { href: ctx.viewHref('all'), 'data-view': 'all' },
+        // The arrow travels with the last word, so it never wraps alone.
+        'Want to read everything in this ', el('span', { class: 'nowrap' }, 'edition?', icon('arrow-right'))))));
 }

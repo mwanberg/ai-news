@@ -1,5 +1,5 @@
-// Entry point: holds the page state, keeps it in step with the address bar,
-// loads the right edition and decides what to draw.
+// Entry point: the page state and its sync with the address bar, loading the
+// right edition, and drawing the chosen view.
 
 import { SETTINGS, ACTIONS, SORTS } from './config.js';
 import { el, smoothly, formatDate, formatRange, daysSince } from './util.js';
@@ -7,6 +7,7 @@ import { loadIndex, loadEdition, loadSearch } from './data.js';
 import { renderPicks } from './picks.js';
 import { renderEverything } from './everything.js';
 import { renderEditionBar } from './editions.js';
+import { themeSwitch } from './components.js';
 
 const page = {
   editions: document.getElementById('editions'),
@@ -14,6 +15,8 @@ const page = {
   view: document.getElementById('view'),
   status: document.getElementById('status'),
   colophon: document.getElementById('colophon'),
+  issue: document.getElementById('issue'),
+  day: document.getElementById('day'),
 };
 
 let index = null;      // { editions, searchYears }
@@ -22,6 +25,7 @@ let search = null;     // every story in every edition, once a reader has search
 let missing = null;    // an edition id from the address that does not exist
 let everything = null; // the Everything tab's controls, while it is on show
 let state = readState();
+const themeControl = themeSwitch(); // built once; the footer is redrawn around it
 
 // ---------- State and address bar ----------
 
@@ -55,6 +59,7 @@ function address(from = state) {
     if (from.newOnly) params.set('new', '1');
     if (from.sort !== 'rank') params.set('sort', from.sort);
   }
+  // Commas are safe in a query string, so shared addresses keep them readable.
   const query = params.toString().replace(/%2C/g, ',');
   return query ? '?' + query : window.location.pathname;
 }
@@ -64,15 +69,17 @@ function setAddress(method, hash = '') {
   try {
     window.history[method](null, '', address() + hash);
   } catch {
-    /* state stays in memory */
+    /* The state stays in memory only. */
   }
 }
 
 const NO_FILTERS = { q: '', topics: [], actions: [], picks: false, newOnly: false, sort: 'rank' };
 const entryFor = (id) => index.editions.find((entry) => entry.id === id) || null;
+// An edition's number, oldest first: "No. 01".
+const issueNumber = (entry) => 'No. ' + String(index.editions.length - index.editions.indexOf(entry)).padStart(2, '0');
 const editionParam = (id) => (id === index.editions[0].id ? null : id);
 
-// ---------- What the components need to know ----------
+// ---------- Context for the components ----------
 
 const ctx = {
   // A story is current only if it is in the latest edition and that edition is recent.
@@ -81,9 +88,14 @@ const ctx = {
     return item.edition !== latest.id || daysSince(latest.range_end || latest.id) > SETTINGS.staleAfterDays;
   },
   storyHref: (ref) => address({ ...NO_FILTERS, edition: editionParam(ref.edition), view: 'all', scope: 'edition' }) + '#s-' + ref.id,
+  viewHref: (view) => address({ ...state, view }),
   editionLabel: (id) => {
     const entry = entryFor(id);
     return formatDate((entry && entry.range_end) || id) || id;
+  },
+  editionNumber: (id) => {
+    const entry = entryFor(id);
+    return entry ? issueNumber(entry) : id;
   },
   full: async (item) => {
     const loaded = await loadEdition(entryFor(item.edition));
@@ -120,6 +132,9 @@ function render() {
 
   document.title = (all ? 'Everything | ' : '') + 'AI News You Can Use';
 
+  page.issue.textContent = issueNumber(current);
+  page.day.textContent = formatDate(current.range_end || current.id, 'weekday');
+
   renderEditionBar(page.editions, {
     editions: index.editions,
     current,
@@ -128,7 +143,7 @@ function render() {
   });
 
   for (const link of page.tabs.querySelectorAll('a[data-view]')) {
-    link.href = address({ ...state, view: link.dataset.view });
+    link.href = ctx.viewHref(link.dataset.view);
     if (link.dataset.view === state.view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -153,9 +168,11 @@ function render() {
   const covering = formatRange(run.range_start, run.range_end);
   const prepared = formatDate(run.generated);
   page.colophon.replaceChildren(
-    el('span', null, (covering ? `Edition covering ${covering}. ` : '') +
-      (prepared ? `Prepared ${prepared} from ` : 'Prepared from ') + `${run.item_count || total} stories checked.`),
-    el('a', { href: 'feed.xml' }, 'RSS feed'));
+    el('p', { class: 'colophon-facts' },
+      el('span', null, (covering ? `Edition covering ${covering}. ` : '') +
+        (prepared ? `Prepared ${prepared} from ` : 'Prepared from ') + `${run.item_count || total} stories checked.`),
+      el('a', { href: 'feed.xml' }, 'RSS feed')),
+    themeControl);
   page.colophon.hidden = false;
 }
 
@@ -165,54 +182,72 @@ function fail(error) {
     'The edition could not be loaded. Check your connection and reload the page.'));
 }
 
-// Load whatever the state asks for, draw it, and optionally open one story.
-async function show(storyId = null) {
+// Load the edition and search index the state names, draw the view, and
+// optionally open one story (and move focus to it, when a reader followed a
+// link to it). Loads can finish out of order, so only the latest call draws.
+let showing = 0;
+async function show(storyId = null, { focusStory = false } = {}) {
+  const ticket = ++showing;
   const wanted = state.edition ? entryFor(state.edition) : index.editions[0];
   missing = state.edition && !wanted ? state.edition : null;
   const entry = wanted || index.editions[0];
   if (missing) state.edition = null;
 
   try {
-    if (!edition || edition.id !== entry.id) edition = await loadEdition(entry);
+    const loaded = edition && edition.id === entry.id ? edition : await loadEdition(entry);
     // A link straight to an all-editions search needs the search index before drawing.
     if (state.view === 'all' && state.scope === 'all' && !search && index.searchYears.length) {
       search = await loadSearch(index.searchYears);
     }
+    if (ticket !== showing) return;
+    edition = loaded;
   } catch (error) {
-    fail(error);
+    if (ticket === showing) fail(error);
     return;
   }
   await smoothly(render);
-  if (storyId && everything) everything.reveal(storyId);
+  if (ticket === showing && storyId && everything) everything.reveal(storyId, { focus: focusStory });
 }
 
-async function navigate(patch, { storyId = null } = {}) {
+// Change the state, record it in the address, and draw it. A redraw replaces
+// the control the reader used when it sat in the edition bar or the view, so
+// `refocus` names where focus goes next.
+async function navigate(patch, { storyId = null, refocus = null } = {}) {
   Object.assign(state, patch);
   setAddress('pushState', storyId ? '#s-' + storyId : '');
-  await show(storyId);
+  await show(storyId, { focusStory: Boolean(storyId) });
+  if (refocus) document.querySelector(refocus)?.focus({ preventScroll: true });
 }
 
 const storyInHash = () => (window.location.hash.startsWith('#s-') ? window.location.hash.slice(3) : null);
 
 // ---------- Events ----------
 
+// Where focus goes after a redraw: the edition chooser after a change made in
+// the edition bar, the current tab after a view change made inside the view
+// (the tabs themselves are never redrawn).
+const EDITION_CONTROL = '.edition-button, .edition-line';
+const CURRENT_TAB = '.tabs a[aria-current="page"]';
+
 // Tabs, edition links and story links are real links, so they can be opened in
 // a new tab or shared. A plain click is handled here without reloading the page.
 document.addEventListener('click', (event) => {
-  if (!index || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+  if (!index || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
   const link = event.target.closest('a[data-view], a[data-edition]');
   if (!link) return;
   event.preventDefault();
 
   if (link.dataset.view) {
-    if (link.dataset.view !== state.view) navigate({ view: link.dataset.view });
+    if (link.dataset.view !== state.view) {
+      navigate({ view: link.dataset.view }, { refocus: page.view.contains(link) ? CURRENT_TAB : null });
+    }
     return;
   }
   const target = editionParam(link.dataset.edition);
   if (link.dataset.story) {
     navigate({ ...NO_FILTERS, edition: target, view: 'all', scope: 'edition' }, { storyId: link.dataset.story });
   } else {
-    navigate({ edition: target });
+    navigate({ edition: target }, { refocus: EDITION_CONTROL });
   }
 });
 

@@ -35,7 +35,7 @@ The agent gathers and checks the news, publishes it as an edition, and gives you
 - **Where to look:** `.claude/skills/ai-news-gather/searches.json` lists the sites and searches the gather starts from. Every entry has a note on why it earned its place. Ask your agent to help you test new ones.
 - **Top picks:** the first view shows the top five stories, with one place kept for your audience's main topic. Both are set at the top of `tools/build_site.py` and you can ask your agent to adjust it.
 - **Start your own archive:** a fork starts with this site's editions in `digests/` and the corresponding run records in `runs/`. Delete both folders before your first run to start fresh.
-- **Wording and look:** the site's title and description are in `index.html` and at the top of `tools/build_site.py`; labels and settings are in `js/config.js`; colors, type, and spacing are in `css/tokens.css`. `styleguide.html` shows every part of the page.
+- **Wording and look:** the site's title and description are in `index.html` and at the top of `tools/build_site.py`; labels and settings are in `js/config.js`; colors (light and dark), type, and spacing are in `css/tokens.css`. `styleguide.html` shows every part of the page.
 
 ### One agent, or two
 
@@ -59,3 +59,5 @@ It started from an idea I posed to Fable, then I iterated on it with a few diffe
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The typefaces in `fonts/` (Schibsted Grotesk, Source Serif 4 and IBM Plex Mono) are separate works under the SIL Open Font License 1.1. Each has its license file beside it.

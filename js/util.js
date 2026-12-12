@@ -1,6 +1,7 @@
 // Small helpers shared by every module.
 
-// Build an element. Text always goes in as text, never as HTML.
+// Build an element. An attribute set to true is added empty; null, undefined
+// or false leaves it off. Text always goes in as text, never as HTML.
 export function el(tag, attrs, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs || {})) {
@@ -21,6 +22,8 @@ export function uid(prefix) {
   return `${prefix}-${counter}`;
 }
 
+// The address when it is http or https, else null, so a digest link cannot
+// carry a javascript: or data: address.
 export function safeUrl(value) {
   try {
     const url = new URL(text(value));
@@ -52,14 +55,13 @@ export function smoothly(update) {
 // ---------- Icons: 16px line drawings that take the text color ----------
 
 const ICONS = {
-  external: 'M6.5 3.5H3.5v9h9v-3M9.5 2.5h4v4M13.5 2.5 7.5 8.5',
+  external: 'M5 11 11 5M6 5h5v5',
   search: 'M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.4 10.4 14 14',
   filter: 'M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7M9 4.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0zM4 11.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0z',
   'chevron-down': 'M4 6l4 4 4-4',
-  'chevron-left': 'M10 4 6 8l4 4',
-  'chevron-right': 'M6 4l4 4-4 4',
+  'arrow-left': 'M13 8H3M7 4 3 8l4 4',
+  'arrow-right': 'M3 8h10M9 4l4 4-4 4',
   close: 'M4 4l8 8M12 4l-8 8',
-  link: 'M6.8 9.2a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2l-.8.8M9.2 6.8a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l.8-.8',
 };
 
 export function icon(name) {
@@ -87,6 +89,7 @@ function parseDate(value) {
 
 const DATE_STYLES = {
   long: { day: 'numeric', month: 'long', year: 'numeric' },
+  weekday: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
   short: { day: 'numeric', month: 'short', year: 'numeric' },
   longNoYear: { day: 'numeric', month: 'long' },
   shortNoYear: { day: 'numeric', month: 'short' },
@@ -113,9 +116,8 @@ export function daysSince(value) {
 
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
-export function countWord(n, capital = false) {
-  const word = NUMBER_WORDS[n] || String(n);
-  return capital ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+export function countWord(n) {
+  return NUMBER_WORDS[n] || String(n);
 }
 
 export function plural(n, one, many) {

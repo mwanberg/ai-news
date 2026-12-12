@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / ".claude" / "skills" / "ai-news-gather" / "scripts
 import register_format as rf  # noqa: E402
 
 SITE = ROOT / "_site"
-PAGE_FILES = ["index.html", "styleguide.html", "css", "js"]
+PAGE_FILES = ["index.html", "styleguide.html", "css", "js", "fonts"]
 
 # Top picks: the first TOP_PICKS stories by rank. When none of them carries
 # RESERVED_TOPIC, the highest-ranked story that does, at a priority no lower

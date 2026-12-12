@@ -17,6 +17,7 @@ on:
       - 'index.html'
       - 'styleguide.html'
       - 'css/**'
+      - 'fonts/**'
       - 'js/**'
       - 'digests/**'
       - 'tools/**'

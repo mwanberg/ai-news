@@ -6,22 +6,28 @@
 <title>AI News You Can Use</title>
 <meta name="description" content="Useful AI news for Drupal professionals: what happened, why it matters and whether you need to do anything.">
 <link rel="alternate" type="application/rss+xml" title="AI News You Can Use" href="feed.xml">
+<script src="js/theme-boot.js"></script>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
 <div class="wrap">
   <header class="masthead">
-    <h1>AI News You Can Use</h1>
-    <p class="dek">AI news for people who build and run Drupal sites. Every story says why it matters and whether you need to do anything.</p>
+    <p class="dateline">
+      <span class="dateline-issue" id="issue"></span>
+      <span class="dateline-day" id="day"></span>
+      <span class="dateline-for">For people who build and run Drupal sites</span>
+    </p>
+    <h1><span class="title-line">AI News</span> <span class="title-line">You Can Use</span></h1>
   </header>
 
-  <div id="editions"></div>
-
-  <nav class="tabs" id="tabs" aria-label="Views" hidden>
-    <a href="./" data-view="picks">Top picks</a>
-    <a href="?view=all" data-view="all">Everything <span class="count"></span></a>
-  </nav>
+  <div class="bar">
+    <div id="editions"></div>
+    <nav class="tabs" id="tabs" aria-label="Views" hidden>
+      <a href="./" data-view="picks">Top picks</a>
+      <a href="?view=all" data-view="all">Everything <span class="count"></span></a>
+    </nav>
+  </div>
 
   <main id="view">
     <p class="notice" id="status">Loading the latest edition.</p>

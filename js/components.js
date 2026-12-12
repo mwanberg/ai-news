@@ -1,20 +1,25 @@
-// Shared components. Each one is built here once and reused by both tabs,
-// the edition picker and the style guide.
+// Shared components, used by the two tabs, the edition picker, the footer and
+// the style guide.
 //
 // Several take a `ctx` object supplied by app.js:
 //   ctx.past(item)        true when the story's edition is no longer current
 //   ctx.storyHref(ref)    address of a story's permanent link
+//   ctx.viewHref(view)    address of a tab ('picks' or 'all'), keeping the edition, search and filters in use
 //   ctx.editionLabel(id)  an edition's date, for display
+//   ctx.editionNumber(id) an edition's number as the dateline shows it ("No. 01")
 //   ctx.full(item)        loads a story's full record when only the short one is in memory
 
 import { ACTIONS, actionLabel, topicLabel } from './config.js';
-import { el, icon, uid, safeUrl, formatDate, plural } from './util.js';
+import { el, icon, uid, safeUrl, formatDate } from './util.js';
 
-export function tag(action, { past = false, tagName = 'span' } = {}) {
-  return el(tagName, { class: 'tag', 'data-action': action }, actionLabel(action, past));
+export function tag(action, { past = false } = {}) {
+  return el('span', { class: 'tag', 'data-action': action }, actionLabel(action, past));
 }
 
-export function meta(parts) {
+// A story's date shows its year only when it differs from its edition's.
+const sameYear = (item) => String(item.date).slice(0, 4) === String(item.edition).slice(0, 4);
+
+function meta(parts) {
   return el('ul', { class: 'meta' }, parts.filter(Boolean).map((part) => el('li', null, part)));
 }
 
@@ -29,36 +34,49 @@ export function point(label, body, quiet = false) {
 
 // ---------- Opening and closing ----------
 
+// Each region whose content is not built yet, with the function that builds
+// it. Printing shows every region open (site.css), so the regions on the page
+// are built just before it prints. Keyed weakly, so regions a redraw removed
+// are let go.
+const unbuilt = new WeakMap();
+window.addEventListener('beforeprint', () => {
+  for (const node of document.querySelectorAll('.collapse')) unbuilt.get(node)?.();
+});
+
 // A region that opens and closes with a smooth height change. Its content is
-// only built the first time it opens. While closed it is hidden from keyboard
-// and screen reader users as well as from view.
-export function collapse(content, { open = false } = {}) {
+// only built the first time it opens, or when the page prints. While closed
+// it is hidden from keyboard and screen reader users as well as from view.
+function collapse(content, { open = false } = {}) {
   const inner = el('div', { class: 'collapse-inner' });
   const node = el('div', { class: 'collapse', id: uid('region') }, inner);
-  let filled = false;
+  const build = () => {
+    unbuilt.delete(node);
+    inner.append(content());
+  };
+  unbuilt.set(node, build);
   const set = (next) => {
-    if (next && !filled) {
-      inner.append(content());
-      filled = true;
-    }
+    if (next && unbuilt.has(node)) build();
     node.toggleAttribute('data-open', next);
   };
   set(open);
   return { node, id: node.id, set, isOpen: () => node.hasAttribute('data-open') };
 }
 
-export function disclosure(closedLabel, openLabel, content) {
-  const region = collapse(content);
-  const label = el('span', { class: 'disclosure-label' }, closedLabel);
-  const button = el('button', { class: 'disclosure-button', type: 'button', 'aria-expanded': 'false', 'aria-controls': region.id },
-    el('span', { class: 'toggle-icon', 'aria-hidden': 'true' }), label);
+// The "More details" toggle for a collapse region: its label, then a plus in
+// a circle that turns into a minus.
+function moreButton(region) {
+  const closedLabel = 'More details';
+  const openLabel = 'Hide details';
+  const label = el('span', null, closedLabel);
+  const button = el('button', { class: 'more-button', type: 'button', 'aria-expanded': 'false', 'aria-controls': region.id },
+    label, el('span', { class: 'toggle-icon', 'aria-hidden': 'true' }));
   button.addEventListener('click', () => {
     const next = !region.isOpen();
     region.set(next);
     button.setAttribute('aria-expanded', String(next));
     label.textContent = next ? openLabel : closedLabel;
   });
-  return el('div', { class: 'disclosure' }, button, region.node);
+  return button;
 }
 
 // A modal dialog: a sheet that slides up on phones, a centered panel on wide screens.
@@ -79,112 +97,135 @@ export function sheet(title, body, footer) {
 
 // ---------- Story parts ----------
 
-function sourceLink(item) {
+// The link out to the original story. It is the last thing in a story, so it
+// reads as the next step after the details. With no usable address it names
+// the source as plain text. Either way it is phrasing content, for a caller's
+// paragraph to hold.
+export function sourceLink(item) {
   const url = safeUrl(item.url);
-  if (!url) return point('Source.', item.source, true);
-  return el('a', { class: 'button', href: url, target: '_blank', rel: 'noopener noreferrer' },
-    'Read the full story at ' + item.source,
+  if (!url) return el('span', { class: 'source-plain' }, el('b', null, 'Source. '), item.source);
+  return el('a', { class: 'source-link', href: url, target: '_blank', rel: 'noopener noreferrer' },
+    'Read it at ' + item.source,
     icon('external'),
     el('span', { class: 'visually-hidden' }, ' (opens in a new tab)'));
 }
 
-function copyLink(href) {
-  const label = el('span', null, 'Copy link');
-  const button = el('button', { class: 'link-button', type: 'button' }, icon('link'), label);
-  let timer = 0;
-  button.addEventListener('click', async () => {
-    let address = href;
-    try {
-      address = new URL(href, window.location.href).href;
-    } catch { /* keep the relative address */ }
-    try {
-      await navigator.clipboard.writeText(address);
-      label.textContent = 'Link copied';
-    } catch {
-      // Copying is blocked here, so show the address for copying by hand.
-      label.textContent = address;
-    }
-    window.clearTimeout(timer);
-    timer = window.setTimeout(() => { label.textContent = 'Copy link'; }, 4000);
-  });
-  return button;
+function followUp(ref, ctx) {
+  return el('p', { class: 'point' }, el('b', null, 'Update. '), 'A later story follows this up: ',
+    el('a', { href: ctx.storyHref(ref), 'data-edition': ref.edition, 'data-story': ref.id }, ref.headline),
+    ` (edition of ${ctx.editionLabel(ref.edition)}).`);
 }
 
-// Why it matters, what to do, the details, any follow-up and the source link.
-// `expanded` shows the details in full instead of behind "More details".
-export function facts(item, ctx, { expanded = false } = {}) {
-  const past = ctx.past(item);
-  const nodes = [];
-  if (item.why) nodes.push(point('Why it matters.', item.why));
-  nodes.push(point(past ? 'Advice at the time.' : 'What to do.', item.takeaway || ACTIONS[item.action].fallback, !item.takeaway));
+// "New", or which earlier editions also carried the story. Across all
+// editions "New" has no single meaning, so `showNew` turns it off there.
+function seenNote(item, ctx, { showNew = true } = {}) {
+  if (item.alsoIn.length === 1) return `Also in ${ctx.editionNumber(item.alsoIn[0])}`;
+  if (item.alsoIn.length > 1) return `Also in ${item.alsoIn.length} earlier editions`;
+  return showNew && item.isNew ? 'New' : null;
+}
 
-  const details = [];
-  if (item.summary) details.push(point(expanded ? 'The details.' : null, item.summary));
-  if (item.caveat) details.push(point('Keep in mind.', item.caveat));
-  if (details.length) {
-    nodes.push(expanded ? details : disclosure('More details', 'Hide details', () => el('div', { class: 'panel' }, details)));
-  }
+// "What to do", or the advice as it stood for a past edition. With no real
+// step to take it is set quietly, so it never looks like an instruction.
+function todo(item, past) {
+  return el('p', { class: item.takeaway ? 'todo' : 'todo todo--quiet' },
+    el('b', null, (past ? 'Advice at the time.' : 'What to do.') + ' '),
+    item.takeaway || ACTIONS[item.action].fallback);
+}
 
-  for (const ref of item.followUps) {
-    nodes.push(el('p', { class: 'point' }, el('b', null, 'Update. '), 'A later story follows this up: ',
-      el('a', { href: ctx.storyHref(ref), 'data-edition': ref.edition, 'data-story': ref.id }, ref.headline),
-      ` (edition of ${ctx.editionLabel(ref.edition)}).`));
-  }
-  if (item.alsoIn.length) {
-    nodes.push(point(null, `Also appeared in ${item.alsoIn.length} earlier ${plural(item.alsoIn.length, 'edition', 'editions')}.`, true));
-  }
+// The story's longer summary and any caveat.
+function details(item) {
+  return [
+    item.summary && point('The details.', item.summary),
+    item.caveat && point('Keep in mind.', item.caveat),
+  ].filter(Boolean);
+}
 
-  nodes.push(el('div', { class: 'facts-actions' }, sourceLink(item), copyLink(ctx.storyHref(item))));
-  return el('div', { class: 'facts' }, nodes);
+// A story in full, as an opened row on the Everything tab shows it, in the
+// same parts and order as a Top picks story with its details open: why it
+// matters, the details, any follow-up, what to do, and the source link.
+function facts(item, ctx) {
+  return el('div', { class: 'facts' },
+    el('div', { class: 'facts-main' },
+      item.why ? el('p', { class: 'point' }, item.why) : null,
+      details(item),
+      item.followUps.map((ref) => followUp(ref, ctx))),
+    todo(item, ctx.past(item)),
+    el('p', { class: 'facts-source' }, sourceLink(item)));
+}
+
+// Why it matters, ending with the "More details" toggle. From 46rem the
+// paragraph's last word travels with the toggle, so the toggle never sits on a
+// line alone; on phones site.css gives the toggle a line of its own.
+function whyWithToggle(why, button) {
+  if (!why) return el('p', { class: 'story-why' }, button);
+  if (!button) return el('p', { class: 'story-why' }, why);
+  const head = why.replace(/\S+\s*$/, '');
+  const tail = why.slice(head.length).trim();
+  return el('p', { class: 'story-why' }, head, el('span', { class: 'nowrap' }, tail, ' ', button));
 }
 
 // A full story, as shown on the Top picks tab.
-export function story(item, ctx) {
-  const published = dateNode(item, 'long');
-  return el('article', { class: 'story', 'data-action': item.action },
-    tag(item.action, { past: ctx.past(item), tagName: 'p' }),
-    el('div', { class: 'story-body' },
-      el('h3', { class: 'story-title' }, item.headline),
-      meta([
-        item.isNew && el('strong', null, 'New in this edition'),
-        published && ['Published ', published],
-        item.source,
-        item.topics[0] && topicLabel(item.topics[0]),
-      ]),
-      facts(item, ctx)));
+// `number` is its place in the list; `lead` marks the first, larger story.
+export function story(item, ctx, { number = null, lead = false } = {}) {
+  const past = ctx.past(item);
+  const hidden = details(item);
+  const region = hidden.length ? collapse(() => el('div', { class: 'details' }, hidden)) : null;
+  const button = region && moreButton(region);
+
+  return el('article', { class: 'story', 'data-action': item.action, 'data-lead': lead, 'data-past': past },
+    el('div', { class: 'story-rail' },
+      number && el('span', { class: 'story-number', 'aria-hidden': 'true' }, String(number)),
+      el('div', { class: 'story-label' },
+        tag(item.action, { past }),
+        meta([
+          item.topics[0] && topicLabel(item.topics[0]),
+          item.source,
+          dateNode(item, sameYear(item) ? 'shortNoYear' : 'short'),
+          seenNote(item, ctx),
+        ]))),
+    el('h3', { class: 'story-title' }, item.headline),
+    el('div', { class: 'story-main' },
+      (item.why || button) && whyWithToggle(item.why, button),
+      region && region.node,
+      item.followUps.map((ref) => followUp(ref, ctx))),
+    todo(item, past),
+    el('p', { class: 'story-source' }, sourceLink(item)));
 }
 
 // A compact story that opens in place, as shown on the Everything tab.
-// The headline is a button; the whole row head is its click target.
-// `showNew` is off when listing all editions, where "new" has no single meaning.
-export function row(item, ctx, { open = false, showEdition = false, showNew = true } = {}) {
+// The headline is the toggle button and the whole row head is its click
+// target, so a closed row has one action. Listing all editions, it also names
+// its edition.
+export function row(item, ctx, { open = false, allEditions = false } = {}) {
+  const past = ctx.past(item);
   const region = collapse(() => {
     const body = el('div', { class: 'row-body' });
     if (!item.slim) {
-      body.append(facts(item, ctx, { expanded: true }));
+      body.append(facts(item, ctx));
     } else {
       body.append(point(null, 'Loading the details.', true));
       ctx.full(item).then(
-        (full) => body.replaceChildren(facts(full, ctx, { expanded: true })),
+        (full) => body.replaceChildren(facts(full, ctx)),
         () => body.replaceChildren(point(null, 'The details could not be loaded. Check your connection and try again.', true)));
     }
     return body;
   }, { open });
 
   const toggle = el('button', { class: 'row-toggle', type: 'button', 'aria-expanded': String(open), 'aria-controls': region.id }, item.headline);
-  const node = el('li', { class: 'row', id: `s-${item.id}`, 'data-action': item.action, 'data-open': open },
+  const node = el('li', { class: 'row', id: `s-${item.id}`, 'data-action': item.action, 'data-past': past, 'data-open': open },
     el('div', { class: 'row-head' },
-      el('span', { class: 'row-rail' },
-        tag(item.action, { past: ctx.past(item) }),
-        showNew && item.isNew && el('span', { class: 'row-flag row-flag--new' }, 'New'),
-        item.pick && el('span', { class: 'row-flag' }, 'Top pick')),
-      el('span', { class: 'toggle-icon', 'aria-hidden': 'true' }),
       el('h3', { class: 'row-title' }, toggle),
+      el('span', { class: 'toggle-icon', 'aria-hidden': 'true' }),
+      // The meta of a Top picks story's rail, plus the Top pick flag and,
+      // across all editions, the edition.
       meta([
+        tag(item.action, { past }),
+        item.pick && el('span', { class: 'row-flag' }, 'Top pick'),
         item.topics[0] && topicLabel(item.topics[0]),
         item.source,
-        dateNode(item, 'short'),
-        showEdition && `Edition of ${ctx.editionLabel(item.edition)}`,
+        dateNode(item, sameYear(item) ? 'shortNoYear' : 'short'),
+        allEditions && `In ${ctx.editionNumber(item.edition)}`,
+        seenNote(item, ctx, { showNew: !allEditions }),
       ])),
     region.node);
 
@@ -197,7 +238,7 @@ export function row(item, ctx, { open = false, showEdition = false, showNew = tr
   return { node, setOpen };
 }
 
-// A checkbox or radio button drawn as a pill, with an optional live count.
+// A real checkbox or radio button drawn as a full-width row, with an optional live count.
 export function choice(label, { type = 'checkbox', name = null, value = null, checked = false, count = true } = {}) {
   const input = el('input', { type, name, value, checked });
   const counter = count ? el('span', { class: 'choice-count' }) : null;
@@ -207,4 +248,76 @@ export function choice(label, { type = 'checkbox', name = null, value = null, ch
       el('span', { class: 'choice-label' }, label),
       counter));
   return { node, input, count: counter };
+}
+
+// ---------- Theme ----------
+
+const THEMES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']];
+
+// A duration token ("420ms", "0s") in milliseconds.
+function tokenMs(name) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000) || 0;
+}
+
+// Light, dark, or the device's own setting. A chosen theme is saved and put
+// on the root as data-theme, and tokens.css sets color-scheme from it;
+// "Auto" clears both. While it changes, data-theme-changing lets every color
+// on the page morph (site.css) for as long as the switch's pill travels. The
+// storage key and values are also written in theme-boot.js, which reads them
+// before the page paints.
+let changing = 0;
+function setTheme(theme) {
+  const root = document.documentElement;
+  root.setAttribute('data-theme-changing', '');
+  if (theme === 'auto') delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  window.clearTimeout(changing);
+  changing = window.setTimeout(() => root.removeAttribute('data-theme-changing'),
+    tokenMs('--motion-liquid') + tokenMs('--motion-liquid-lag'));
+  try {
+    if (theme === 'auto') localStorage.removeItem('theme');
+    else localStorage.setItem('theme', theme);
+  } catch {
+    /* Storage is blocked here: the choice lasts until the page closes. */
+  }
+}
+
+// The footer's theme switch: a named group of three radio buttons drawn as
+// one segmented control, with a pill under the current choice that flows to
+// the next one. The pill's edges are set here, from the chosen label's box;
+// site.css moves them, leading edge first.
+export function themeSwitch() {
+  const name = uid('theme');
+  let current = THEMES.findIndex(([value]) => value === (document.documentElement.dataset.theme || 'auto'));
+  const thumb = el('span', { class: 'theme-thumb', 'aria-hidden': 'true' });
+  const track = el('div', { class: 'theme-options' }, thumb);
+
+  const place = () => {
+    const label = track.querySelector('input:checked').parentElement;
+    track.style.setProperty('--thumb-left', `${label.offsetLeft}px`);
+    track.style.setProperty('--thumb-right', `${track.clientWidth - label.offsetLeft - label.offsetWidth}px`);
+  };
+
+  THEMES.forEach(([value, label], index) => {
+    const input = el('input', { type: 'radio', name, value, checked: index === current });
+    input.addEventListener('change', () => {
+      if (!input.checked) return;
+      track.dataset.direction = index > current ? 'right' : 'left';
+      current = index;
+      place();
+      setTheme(value);
+    });
+    track.append(el('label', { class: 'theme-option' }, input, el('span', null, label)));
+  });
+
+  // Placed without motion whenever the switch is laid out (first shown, or
+  // its text reflows), and moves smoothly from then on.
+  new ResizeObserver(() => {
+    track.removeAttribute('data-ready');
+    place();
+    requestAnimationFrame(() => track.setAttribute('data-ready', ''));
+  }).observe(track);
+
+  return el('fieldset', { class: 'theme-switch' }, el('legend', null, 'Theme'), track);
 }
