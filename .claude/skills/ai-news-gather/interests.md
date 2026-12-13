@@ -30,6 +30,8 @@ Each reason has a code. Use the code when you skip something.
 - A new kind or category of attack, or a new way of delivering a known one, especially against coding agents and developer tools.
 - New tools, features, settings and techniques for protecting security or privacy.
 - New tools, and new capabilities or integrations that change how the work is done, in any category of developer tooling: editors, terminals, local development environments, coding agents, testing and browser automation, code review and CI. A small or niche new tool or Drupal module counts, at priority 3. A tool or module that most of these readers could use is not niche; rank it on its merits.
+- Ways to run a coding agent inside the environment the reader already works in: a DDEV container, a sandbox, or a remote machine or container reached over SSH. That covers an agent feature that opens this up and an add-on or setup that uses it.
+- Agent skills and MCP servers made for Drupal modules, PHP tools or DDEV, which a reader can install in their coding agent. A small one counts, at priority 3.
 - A serious security issue in a tool widely used by web developers, other than Drupal and PHP themselves.
 - Techniques and how-to pieces from people describing what they built.
 - Drupal AI developments. Posts on the Drupal AI Initiative blog count, recaps and interviews included; rank those that give a developer nothing to use or try, such as an event recap, priority 3.
@@ -45,7 +47,7 @@ A model release is notable when it is one of these:
 - an open-weights model a developer could run locally or self-host, for coding or for site features
 - a model that adds a capability useful in web work, such as layered or SVG image output, browser control or local speech-to-text
 
-Narrow-domain models (medical, biology), minor variants, regional-language models and benchmark-only announcements are `minor-model`.
+Minor variants, regional-language models and benchmark-only announcements are `minor-model`. Narrow-domain models (medical, biology) are too, with one exception: an open-weights narrow-domain model that a developer could run locally or self-host, made for a sector many Drupal sites serve, such as health, government or higher education. Keep that one, at priority 3.
 
 A notable model stays in even when it was widely announced. The first test above does not apply to it, because the item's value is the summary: what the model can do that its predecessor could not, how to get it (app, API, open weights and license), what it works with, and its limits. A launch price is a fact about access, not price news.
 

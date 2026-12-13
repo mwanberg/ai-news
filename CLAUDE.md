@@ -1,11 +1,12 @@
 # AI News You Can Use
 
-A static site for GitHub Pages that presents a curated AI news digest, and the two skills that produce it. Each gather run becomes one edition of the site.
+A static site for GitHub Pages that presents a curated AI news digest, and the skills that produce it. Each gather run becomes one edition of the site.
 
 ## Which skill
 
 - **Gathering news** (needs web access): `.claude/skills/ai-news-gather/`.
-- **Publishing a run, moving a story, or packaging the gather skill:** `.claude/skills/ai-news-publish/`.
+- **Fetching preview thumbnails for a run** (needs web access and Pillow): `.claude/skills/ai-news-thumbnails/`. The publish tool and the site do not use its output yet.
+- **Publishing a run, moving a story, or packaging a skill for claude.ai:** `.claude/skills/ai-news-publish/`.
 
 On one agent with web access, the gather hands over to the publish skill in the same session. Otherwise someone gathers elsewhere, such as on claude.ai, and brings the run's three files here.
 

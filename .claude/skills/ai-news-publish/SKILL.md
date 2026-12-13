@@ -1,6 +1,6 @@
 ---
 name: ai-news-publish
-description: Use when publishing an AI news gather run to the digest's site, when the owner wants a story moved up or down in an edition, when a published story looks wrong, or when the gather skill needs packaging for claude.ai. Applies in the digest's repository, after an ai-news-gather run in this session or with run files the user hands over.
+description: Use when publishing an AI news gather run to the digest's site, when the owner wants a story moved up or down in an edition, when a published story looks wrong, or when the gather or thumbnails skill needs packaging for claude.ai. Applies in the digest's repository, after an ai-news-gather run in this session or with run files the user hands over.
 ---
 
 # Publish an AI news run
@@ -96,12 +96,12 @@ python3 tools/publish_run.py priority <story> <1, 2 or 3> [--edition <end date>]
 
 When a request fits both, use `move` and mention that the priority can change too. A story is its id or a few words from its headline; if the words match more than one story, the tool lists them with their ids. The edition is the latest unless `--edition` names another. Then preview and handle git as above.
 
-## Packaging the gather skill for claude.ai
+## Packaging a skill for claude.ai
 
-People who gather on claude.ai run an uploaded copy of the gather skill, which goes out of date when the skill changes in this repository. After a change to the skill's instructions or its source list:
+People who gather on claude.ai run uploaded copies of the gather and thumbnails skills, which go out of date when a skill changes in this repository. After a change to the gather skill's instructions or its source list:
 
 ```
 python3 tools/publish_run.py package
 ```
 
-This writes `ai-news-gather.skill` in the repository root. The person uploads it to claude.ai in place of the old copy.
+This writes `ai-news-gather.skill` in the repository root. After a change to the thumbnails skill, `package thumbnails` writes `ai-news-thumbnails.skill` the same way. The person uploads the file to claude.ai in place of the old copy.

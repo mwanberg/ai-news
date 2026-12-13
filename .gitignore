@@ -3,6 +3,7 @@ _site.new/
 __pycache__/
 .ai-news.local.json
 ai-news-gather.skill
+ai-news-thumbnails.skill
 
 # A gather run's working folder and output, before publish_run.py files them
 run/

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Publish a gather run as an edition, change a story's place, or package the gather skill.
+"""Publish a gather run as an edition, change a story's place, or package a skill for claude.ai.
 
 Usage:
   python3 tools/publish_run.py add RUN_FILE [--report FILE] [--details FILE]
   python3 tools/publish_run.py priority STORY N [--edition YYYY-MM-DD]
   python3 tools/publish_run.py move STORY --above OTHER [--edition YYYY-MM-DD]
-  python3 tools/publish_run.py package
+  python3 tools/publish_run.py package [gather|thumbnails]
 
 add       validates the run file, writes it as digests/<year>/<end date>.json
           (replacing an edition with the same end date), files the report and
@@ -16,7 +16,8 @@ priority  sets one story's priority (1, 2 or 3) in an edition, the latest by
           default, re-sorts that edition by the format's rank rule, and builds.
 move      places one story directly above another in an edition, keeping its
           priority, and builds. That edition then keeps this order.
-package   writes ai-news-gather.skill, the gather skill as a zip for claude.ai.
+package   writes ai-news-gather.skill (the default) or ai-news-thumbnails.skill,
+          the skill as a zip for claude.ai.
 
 STORY and OTHER are a story's id or words from its headline that match only that story.
 
@@ -243,13 +244,14 @@ def move(args):
     print_changed([edition_path(end)])
 
 
-def package(_args):
-    target = ROOT / "ai-news-gather.skill"
+def package(args):
+    skill = SKILL.parent / f"ai-news-{args.skill}"
+    target = ROOT / f"{skill.name}.skill"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(SKILL.rglob("*")):
+        for path in sorted(skill.rglob("*")):
             if path.is_file() and "__pycache__" not in path.parts:
-                archive.write(path, path.relative_to(SKILL.parent))
-    print(f"Wrote {target.name}. Upload it to claude.ai to replace the gather skill there.")
+                archive.write(path, path.relative_to(skill.parent))
+    print(f"Wrote {target.name}. Upload it to claude.ai to replace the {args.skill} skill there.")
 
 
 def main():
@@ -270,7 +272,8 @@ def main():
     moving.add_argument("--above", required=True, help="the other story's id, or words from its headline")
     moving.add_argument("--edition", help="end date of the edition (default: the latest)")
     moving.set_defaults(handler=move)
-    packing = commands.add_parser("package", help="zip the gather skill for claude.ai")
+    packing = commands.add_parser("package", help="zip a skill for claude.ai")
+    packing.add_argument("skill", nargs="?", choices=["gather", "thumbnails"], default="gather")
     packing.set_defaults(handler=package)
     args = parser.parse_args()
     args.handler(args)
