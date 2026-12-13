@@ -11,11 +11,11 @@
 <link rel="stylesheet" href="css/site.css">
 <!-- The masthead's face starts loading with the page, not after the stylesheets. Only this one: preloading the reading face as well slowed the first paint, since every early file shares the connection. -->
 <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<!-- preload hints: tools/build_site.py replaces this line with hints for every page module, the edition list and the latest edition, so all of them load at once rather than one after another. -->
+<!-- preload hints: tools/build_site.py replaces this line with hints for every page module and the edition list, so all of them load at once rather than one after another. js/head.js, which the build puts inline above, preloads the edition. -->
 </head>
 <body>
 <div class="wrap">
-  <header class="masthead">
+  <header class="masthead rule-bottom">
     <p class="dateline">
       <span class="dateline-issue" id="issue"></span>
       <span class="dateline-day" id="day"></span>
@@ -26,18 +26,18 @@
 
   <div class="bar">
     <div id="editions"></div>
-    <nav class="tabs" id="tabs" aria-label="Views" hidden>
+    <nav class="tabs rule-bottom" id="tabs" aria-label="Views" hidden>
       <a href="./" data-view="picks">Top picks</a>
       <a href="?view=all" data-view="all">Everything <span class="count"></span></a>
     </nav>
   </div>
 
   <main id="view">
-    <p class="notice" id="status">Loading the latest edition.</p>
-    <noscript><p class="notice">This page needs JavaScript to load the news.</p></noscript>
+    <p class="notice rule-top rule-light" id="status">Loading the latest edition.</p>
+    <noscript><p class="notice rule-top rule-light">This page needs JavaScript to load the news.</p></noscript>
   </main>
 
-  <footer class="colophon" id="colophon" hidden></footer>
+  <footer class="colophon rule-top" id="colophon" hidden></footer>
 </div>
 <script type="module" src="js/app.js"></script>
 </body>

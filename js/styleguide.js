@@ -47,7 +47,7 @@ const EDITIONS = [
 const editionHost = el('div', { class: 'edition-host' });
 renderEditionBar(editionHost, { editions: EDITIONS, current: EDITIONS[0], hrefFor: () => '#', notice: null });
 const editionBar = el('div', { class: 'bar' }, editionHost,
-  el('nav', { class: 'tabs', 'aria-label': 'Views (sample)' },
+  el('nav', { class: 'tabs rule-bottom', 'aria-label': 'Views (sample)' },
     el('a', { href: '#', 'aria-current': 'page' }, 'Top picks'),
     el('a', { href: '#' }, 'Everything ', el('span', { class: 'count' }, '29'))));
 
@@ -117,7 +117,6 @@ document.getElementById('guide').append(
       el('button', { class: 'button button--primary', type: 'button' }, 'Show 12 stories'),
       el('button', { class: 'icon-button', type: 'button', 'aria-label': 'Close' }, icon('close')),
       el('button', { class: 'button button--quiet button--small', type: 'button' }, 'Clear filters'),
-      el('button', { class: 'chip', type: 'button' }, 'Security', icon('close')),
       el('span', { class: 'flag' }, 'Latest'),
       openDialog),
     dialog),
@@ -139,13 +138,13 @@ document.getElementById('guide').append(
   block('Edition bar and tabs', editionBar),
 
   block('End of a list',
-    el('p', { class: 'list-end list-end--rule' },
+    el('p', { class: 'list-end rule-top rule-light' },
       el('a', { href: '#' }, 'Want to read everything in this ', el('span', { class: 'nowrap' }, 'edition?', icon('arrow-right')))),
-    el('p', { class: 'list-end list-end--rule list-end--action' },
+    el('p', { class: 'list-end rule-top rule-light list-end--action' },
       el('span', { class: 'list-end-text' }, 'Looking for something older?'),
       el('button', { class: 'button button--quiet button--small', type: 'button' }, 'Search all 6 editions'))),
 
-  block('No results', el('div', { class: 'empty' },
+  block('No results', el('div', { class: 'empty rule-top rule-light' },
     el('p', null, 'No stories match.'),
     el('button', { class: 'button button--quiet button--small', type: 'button' }, 'Clear search and filters'))),
 );

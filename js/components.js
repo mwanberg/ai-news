@@ -172,7 +172,7 @@ export function story(item, ctx, { number = null, lead = false } = {}) {
   const region = hidden.length ? collapse(() => el('div', { class: 'details' }, hidden)) : null;
   const button = region && moreButton(region);
 
-  return el('article', { class: 'story', 'data-action': item.action, 'data-lead': lead, 'data-past': past },
+  return el('article', { class: 'story rule-bottom rule-light', 'data-action': item.action, 'data-lead': lead, 'data-past': past },
     el('div', { class: 'story-rail' },
       number && el('span', { class: 'story-number', 'aria-hidden': 'true' }, String(number)),
       el('div', { class: 'story-label' },
@@ -212,7 +212,7 @@ export function row(item, ctx, { open = false, allEditions = false } = {}) {
   }, { open });
 
   const toggle = el('button', { class: 'row-toggle', type: 'button', 'aria-expanded': String(open), 'aria-controls': region.id }, item.headline);
-  const node = el('li', { class: 'row', id: `s-${item.id}`, 'data-action': item.action, 'data-past': past, 'data-open': open },
+  const node = el('li', { class: 'row rule-top rule-light', id: `s-${item.id}`, 'data-action': item.action, 'data-past': past, 'data-open': open },
     el('div', { class: 'row-head' },
       el('h3', { class: 'row-title' }, toggle),
       el('span', { class: 'toggle-icon', 'aria-hidden': 'true' }),
@@ -245,8 +245,7 @@ export function choice(label, { type = 'checkbox', name = null, value = null, ch
   const node = el('label', { class: 'choice' }, input,
     el('span', { class: 'choice-face' },
       el('span', { class: 'choice-box', 'aria-hidden': 'true' }),
-      el('span', { class: 'choice-label' }, label),
-      counter));
+      el('span', { class: 'choice-text' }, el('span', { class: 'choice-label' }, label), counter)));
   return { node, input, count: counter };
 }
 

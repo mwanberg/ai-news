@@ -6,10 +6,10 @@
 //   list scrolls; on smaller screens they open in a sheet.
 // - Filter choices are a plain stacked list, so ticking one or a count
 //   changing never moves its neighbors.
-// - Controls that come and go (the "Clear filters" button) keep their space.
+// - Nothing comes and goes: with no filter on, "Clear filters" is disabled, not hidden.
 
 import { SETTINGS, ACTION_ORDER, SORTS, TOPICS, actionLabel, topicLabel } from './config.js';
-import { el, icon, uid, debounce, smoothly, plural } from './util.js';
+import { el, icon, uid, debounce, smoothly, plural, moveFocus } from './util.js';
 import { filterItems, sortItems } from './data.js';
 import { row, choice, sheet } from './components.js';
 
@@ -150,15 +150,27 @@ export function renderEverything(container, model, state, ctx, onChange) {
     }
   }
 
+  // With no filter on, the button is disabled through aria-disabled rather
+  // than the disabled attribute, so it stays in the Tab order where screen
+  // reader users can find it, and keeps focus after it has cleared.
+  const clear = el('button', { class: 'button button--quiet filter-clear', type: 'button' }, 'Clear filters');
+  clear.addEventListener('click', () => {
+    if (clear.getAttribute('aria-disabled') === 'true') return;
+    Object.assign(state, { topics: [], actions: [], picks: false, newOnly: false });
+    changed();
+  });
+
   const form = el('form', { class: 'filter-form' },
     scopeGroup && scopeGroup.node, groups.topic.node, groups.action.node, groups.show.node);
   form.addEventListener('submit', (event) => event.preventDefault());
 
-  // Side by side on wide screens; in a sheet behind the Filters button otherwise.
+  // Side by side on wide screens; in a sheet behind the Filters button
+  // otherwise, where Clear filters sits beside the button that closes it.
   const side = el('aside', { class: 'filter-side', 'aria-label': 'Filters' });
   const done = el('button', { class: 'button button--primary button--wide', type: 'button' });
+  const sheetActions = el('div', { class: 'sheet-actions' }, done);
   const sheetHost = el('div');
-  const filterSheet = sheet('Filters', sheetHost, done);
+  const filterSheet = sheet('Filters', sheetHost, sheetActions);
   done.addEventListener('click', () => filterSheet.close());
 
   const badge = el('span', { class: 'badge' });
@@ -172,30 +184,21 @@ export function renderEverything(container, model, state, ctx, onChange) {
     if (sideBySide.matches) {
       if (filterSheet.open) filterSheet.close();
       side.append(form);
+      form.append(clear);
     } else {
       sheetHost.append(form);
+      sheetActions.prepend(clear);
     }
+    // Small beside the filters, full height beside Show stories.
+    clear.classList.toggle('button--small', sideBySide.matches);
   };
   sideBySide.addEventListener('change', placeForm, { signal: lifetime.signal });
   placeForm();
 
   // ---------- Results header ----------
   const count = el('p', { class: 'result-count', role: 'status' });
-  const clear = el('button', { class: 'button button--quiet button--small', type: 'button' }, 'Clear filters');
-  // Both "clear" controls hide once used, so focus moves to the search box.
-  const clearAll = () => { resetFilters(); changed(); search.focus({ preventScroll: true }); };
-  clear.addEventListener('click', clearAll);
-
   const sort = el('select', null, Object.entries(SORTS).map(([value, label]) => el('option', { value }, label)));
   sort.addEventListener('change', () => { state.sort = sort.value; changed(); });
-
-  const chips = el('ul', { class: 'chips', 'aria-label': 'Active filters' });
-  function chip(label, remove) {
-    const button = el('button', { class: 'chip', type: 'button', 'aria-label': 'Remove filter: ' + label }, label, icon('close'));
-    // The redraw removes this chip, so focus moves to the Filters button.
-    button.addEventListener('click', () => { remove(); changed(); openFilters.focus({ preventScroll: true }); });
-    return el('li', null, button);
-  }
 
   // ---------- List ----------
   const list = el('ul', { class: 'rows' });
@@ -207,19 +210,20 @@ export function renderEverything(container, model, state, ctx, onChange) {
     const first = shown;
     shown += SETTINGS.pageSize;
     update();
-    if (moreWrap.hidden) list.children[first]?.querySelector('.row-toggle')?.focus();
+    if (moreWrap.hidden) moveFocus(list.children[first]?.querySelector('.row-toggle'), { preventScroll: false });
   });
 
+  // The no-results row goes away once this clears, so focus moves to the search box.
   const emptyClear = el('button', { class: 'button button--quiet button--small', type: 'button' }, 'Clear search and filters');
-  emptyClear.addEventListener('click', clearAll);
-  const empty = el('div', { class: 'empty' }, el('p', null, 'No stories match.'), emptyClear);
+  emptyClear.addEventListener('click', () => { resetFilters(); changed(); moveFocus(search); });
+  const empty = el('div', { class: 'empty rule-top rule-light' }, el('p', null, 'No stories match.'), emptyClear);
 
   // Shown under a single edition's list. Searching every edition changes this
   // list rather than going anywhere, so it is a button; focus then moves to the
   // search box.
   const widen = el('button', { class: 'button button--quiet button--small', type: 'button' }, `Search all ${model.editions.length} editions`);
-  widen.addEventListener('click', async () => { await setScope('all'); search.focus({ preventScroll: true }); });
-  const hint = el('p', { class: 'list-end list-end--rule list-end--action' },
+  widen.addEventListener('click', async () => { await setScope('all'); moveFocus(search); });
+  const hint = el('p', { class: 'list-end rule-top rule-light list-end--action' },
     el('span', { class: 'list-end-text' }, 'Looking for something older?'), widen);
 
   // Rows are cached per scope, because a row listed across all editions also
@@ -253,7 +257,8 @@ export function renderEverything(container, model, state, ctx, onChange) {
     const active = activeCount();
     badge.textContent = active;
     badge.hidden = badgeNote.hidden = !active;
-    clear.toggleAttribute('data-idle', !active && !state.q.trim());
+    clear.setAttribute('aria-disabled', String(!active));
+    clear.textContent = active ? `Clear ${active} ${plural(active, 'filter', 'filters')}` : 'Clear filters';
 
     const found = results();
     const where = all ? ` in ${model.editions.length} editions` : '';
@@ -261,11 +266,6 @@ export function renderEverything(container, model, state, ctx, onChange) {
       ? `${total} ${plural(total, 'story', 'stories')}${where}`
       : `${found.length} of ${total} stories${where}`;
     done.textContent = `Show ${found.length} ${plural(found.length, 'story', 'stories')}`;
-
-    const activeChips = choices.filter((entry) => entry.isOn()).map((entry) => chip(entry.label, () => entry.set(false)));
-    if (all) activeChips.unshift(chip(`All ${model.editions.length} editions`, () => { state.scope = 'edition'; buildChoices(); }));
-    chips.replaceChildren(...activeChips);
-    chips.hidden = !activeChips.length;
 
     list.replaceChildren(...found.slice(0, shown).map((item) => getRow(item).node));
     list.hidden = !found.length;
@@ -288,7 +288,7 @@ export function renderEverything(container, model, state, ctx, onChange) {
     update();
     const entry = getRow(target);
     entry.setOpen(true);
-    if (focus) entry.node.querySelector('.row-toggle').focus({ preventScroll: true });
+    if (focus) moveFocus(entry.node.querySelector('.row-toggle'));
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     entry.node.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     entry.node.setAttribute('data-flash', '');
@@ -307,8 +307,8 @@ export function renderEverything(container, model, state, ctx, onChange) {
         el('div', { class: 'results-head' },
           openFilters,
           el('label', { class: 'field' }, 'Sort by', el('span', { class: 'select' }, sort)),
-          el('div', { class: 'results-status' }, count, clear)),
-        chips, list, empty, moreWrap, hint)),
+          count),
+        list, empty, moreWrap, hint)),
     filterSheet);
   update();
 

@@ -191,24 +191,38 @@ def feed(editions, site_url):
 
 
 PRELOAD_MARKER = "<!-- preload hints:"
-# Page modules the first view does not run: the style guide's own code, and the
-# classic script loaded in the head.
+# Scripts left out of the modulepreload hints: the style guide's own module,
+# which the first view does not run, and the head script, which is not a module
+# and goes into each page inline.
 NOT_PRELOADED = {"styleguide.js", "head.js"}
+HEAD_SCRIPT = '<script src="js/head.js"></script>'
 
 
-def add_preloads(page, latest):
+def add_preloads(page):
     """Put preload hints into the built index.html in place of its marker line:
-    every module the page imports, the edition list and the latest edition, so
-    they load together instead of one after another."""
+    every module the page imports and the edition list, so they load together
+    instead of one after another. The head script preloads the edition."""
     modules = sorted(p.name for p in (ROOT / "js").glob("*.js") if p.name not in NOT_PRELOADED)
     hints = [f'<link rel="modulepreload" href="js/{name}">' for name in modules]
-    hints += [f'<link rel="preload" href="{path}" as="fetch" crossorigin>' for path in ("editions.json", latest["file"])]
+    hints.append('<link rel="preload" href="editions.json" as="fetch" crossorigin>')
     lines = page.read_text(encoding="utf-8").splitlines(keepends=True)
     marked = [i for i, line in enumerate(lines) if line.startswith(PRELOAD_MARKER)]
     if len(marked) != 1:
         raise ValueError(f"index.html needs exactly one line starting {PRELOAD_MARKER}")
     lines[marked[0]] = "".join(hint + "\n" for hint in hints)
     page.write_text("".join(lines), encoding="utf-8")
+
+
+def inline_head(page, latest=None):
+    """Replace the page's head script tag with the script itself, so it runs
+    without waiting for a request. On the news page the tag carries the latest
+    edition's file, which the script preloads unless the address names another."""
+    text = page.read_text(encoding="utf-8")
+    if text.count(HEAD_SCRIPT) != 1:
+        raise ValueError(f"{page.name} needs exactly one {HEAD_SCRIPT}")
+    script = (page.parent / "js" / "head.js").read_text(encoding="utf-8")
+    latest_attr = f' data-latest="{latest["file"]}"' if latest else ""
+    page.write_text(text.replace(HEAD_SCRIPT, f"<script{latest_attr}>\n{script}</script>"), encoding="utf-8")
 
 
 def fingerprint(data):
@@ -223,18 +237,26 @@ def version_assets(site):
     Fonts and stylesheets are stamped one by one. Scripts share one stamp for
     all of them: a script's stamp has to change when anything it imports
     changes, and one stamp over every script does that simply. Data files are
-    left as they are; the page checks them on every visit."""
+    left as they are; the page checks them on every visit.
+
+    Returns the stamp for each address, keyed like 'css/site.css'."""
     fonts = {f"fonts/{p.name}": fingerprint(p.read_bytes()) for p in (site / "fonts").glob("*.woff2")}
     stamps = dict(fonts)
+
+    def font_url(m):
+        if m[1] not in fonts:
+            raise ValueError(f"a stylesheet refers to {m[1]}, which is not a .woff2 in fonts/")
+        return f'url("../{m[1]}?v={fonts[m[1]]}")'
+
     for css in sorted((site / "css").glob("*.css")):
-        text = re.sub(r'url\("\.\./(fonts/[^"?]+)"\)', lambda m: f'url("../{m[1]}?v={fonts[m[1]]}")',
-                      css.read_text(encoding="utf-8"))
+        text = re.sub(r'url\("\.\./(fonts/[^"?]+)"\)', font_url, css.read_text(encoding="utf-8"))
         css.write_text(text, encoding="utf-8")
         stamps[f"css/{css.name}"] = fingerprint(text.encode())
     scripts = sorted((site / "js").glob("*.js"))
     script_stamp = fingerprint(b"".join(p.read_bytes() for p in scripts))
     for js in scripts:
         stamps[f"js/{js.name}"] = script_stamp
+        # Relative imports: from './x.js', import('./x.js') and import './x.js'.
         text = re.sub(r"""(\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)(['"])(\./[\w.-]+\.js)\2""",
                       lambda m: f"{m[1]}{m[2]}{m[3]}?v={script_stamp}{m[2]}", js.read_text(encoding="utf-8"))
         js.write_text(text, encoding="utf-8")
@@ -243,7 +265,27 @@ def version_assets(site):
                       lambda m: f'{m[1]}="{m[2]}?v={stamps[m[2]]}"' if m[2] in stamps else m[0],
                       page.read_text(encoding="utf-8"))
         page.write_text(text, encoding="utf-8")
+    check_stamped(site)
     return stamps
+
+
+# An asset address in a form the stamping does not match, left without ?v=.
+UNSTAMPED = {
+    "css": re.compile(r"""url\(\s*['"]?(?!data:)([^'")?]+)['"]?\s*\)"""),
+    "js": re.compile(r"""(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)['"]((?:\.{1,2}/|/)[^'"?\s]+)['"]"""),
+    "html": re.compile(r'\b(?:href|src)="((?:\./|/)?(?:css|js|fonts)/[^"?]+)"'),
+}
+
+
+def check_stamped(site):
+    """Stop the build if any stylesheet, script or font address went unstamped,
+    since one unstamped file is enough for a browser to mix old with new."""
+    found = []
+    for kind, glob in (("css", "css/*.css"), ("js", "js/*.js"), ("html", "*.html")):
+        for path in sorted(site.glob(glob)):
+            found += [f"{path.relative_to(site)}: {m}" for m in UNSTAMPED[kind].findall(path.read_text(encoding="utf-8"))]
+    if found:
+        raise ValueError("asset addresses left without a fingerprint:\n  " + "\n  ".join(found))
 
 
 def write_json(path, value):
@@ -268,7 +310,11 @@ def build():
         else:
             staging.mkdir(exist_ok=True)
             shutil.copy2(source, staging / name)
-    add_preloads(staging / "index.html", editions[0])
+    add_preloads(staging / "index.html")
+    inline_head(staging / "index.html", editions[0])
+    inline_head(staging / "styleguide.html")
+    # After the preloads, so each modulepreload address is stamped like the
+    # import it stands for.
     version_assets(staging)
     for edition in editions:
         write_json(staging / edition["file"], edition["data"])

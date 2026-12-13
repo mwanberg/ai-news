@@ -52,6 +52,17 @@ export function smoothly(update) {
   return document.startViewTransition(update).updateCallbackDone.catch(() => {});
 }
 
+// Move focus for the reader, after a control they used goes away or hands
+// over. A focus ring is for keyboard and assistive technology, so when the
+// last input was a pointer (mouse, pen or finger) focus moves without one;
+// otherwise the browser decides as usual.
+let pointerLast = false;
+document.addEventListener('pointerdown', () => { pointerLast = true; }, { capture: true });
+document.addEventListener('keydown', () => { pointerLast = false; }, { capture: true });
+export function moveFocus(target, { preventScroll = true } = {}) {
+  target?.focus(pointerLast ? { preventScroll, focusVisible: false } : { preventScroll });
+}
+
 // ---------- Icons: 16px line drawings that take the text color ----------
 
 const ICONS = {

@@ -74,7 +74,7 @@ a {
 }
 
 /* Hover and press feedback, shared by every control. */
-.button, .icon-button, .chip, .choice-face, .choice-box, .tabs a, .step, .edition-button, .edition-link, .input, .select select, .row-head, .toggle-icon {
+.button, .icon-button, .choice-face, .choice-box, .tabs a, .step, .edition-button, .edition-link, .input, .select select, .row-head, .toggle-icon {
   transition:
     background-color var(--motion-fast) var(--ease-out),
     border-color var(--motion-fast) var(--ease-out),
@@ -89,50 +89,59 @@ a {
   padding: var(--gap-group) var(--gutter) var(--gap-part);
 }
 
-/* Phones: every horizontal rule runs to the screen's edges. Each ruled part
-   reaches out over the page gutter and pads its content back in by the same
-   amount, so only the rule moves. The tabs reach out without padding back in,
-   so each tab is half the screen. From 46rem the rules end with the column. */
-.masthead, .tabs, .story, .row, .list-end--rule, .colophon, .empty, .notice {
-  margin-inline: calc(-1 * var(--gutter));
-}
-.masthead, .story, .row, .list-end--rule, .colophon, .empty, .notice {
-  padding-inline: var(--gutter);
-}
-@media (min-width: 46rem) {
-  .masthead, .tabs, .story, .row, .list-end--rule, .colophon, .empty, .notice {
-    margin-inline: 0;
-    padding-inline: 0;
-  }
-}
-
 /* ---------- Dividing rules ----------
-   Dashes of a set length and spacing, which a dashed border cannot give. Each
-   ruled part keeps a transparent border for the rule's space, and its ::after
-   draws the dashes over that border through a mask, so their color morphs
-   with the theme like every other color. The rules between items (stories,
-   rows, and the end of either list) are lighter than the rules that frame
-   the page. */
-.masthead, .tabs, .story, .row, .list-end--rule, .colophon { position: relative; }
-.story, .row, .list-end--rule { --rule-color: var(--color-border); }
-.masthead::after, .tabs::after, .story::after, .row::after, .list-end--rule::after, .colophon::after {
+   A part with a rule above or below it carries .rule-top or .rule-bottom.
+   Dashes of a set length and spacing, which a dashed border cannot give: the
+   part keeps a transparent border for the rule's space, and its ::after draws
+   the dashes over that border through a mask, so their color morphs with the
+   theme like every other color. Rules that frame the page are in
+   --color-rule; .rule-light marks the lighter rules between items. */
+.rule-top, .rule-bottom { position: relative; border: 0 solid transparent; }
+.rule-top { border-top-width: var(--line-thin); }
+.rule-bottom { border-bottom-width: var(--line-thin); }
+.rule-light { --rule-color: var(--color-border); }
+.rule-top::after, .rule-bottom::after {
   content: "";
   position: absolute;
   inset-inline: 0;
   height: var(--line-thin);
   background: var(--rule-color, var(--color-rule));
+  /* A mask uses only alpha, so #000 marks a dash and carries no color. */
   mask: repeating-linear-gradient(to right, #000 0 var(--rule-dash), transparent 0 calc(var(--rule-dash) + var(--rule-gap)));
   pointer-events: none;
 }
-.masthead::after, .tabs::after, .story::after { bottom: calc(-1 * var(--line-thin)); }
-.row::after, .list-end--rule::after, .colophon::after { top: calc(-1 * var(--line-thin)); }
-/* Forced colors would paint the dashes in the page's own background; the
-   system text color keeps them visible, as it does for borders. */
+.rule-top::after { top: calc(-1 * var(--line-thin)); }
+.rule-bottom::after { bottom: calc(-1 * var(--line-thin)); }
+
+/* Phones: every rule runs to the screen's edges. A ruled part reaches out
+   over the page gutter and pads its content back in by the same amount, so
+   only the rule moves. The tabs reach out without padding back in, so each
+   tab is half the screen. */
+@media (width < 46rem) {
+  .rule-top, .rule-bottom {
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+  }
+  .tabs { padding-inline: 0; }
+}
+
+/* Forced colors paint a transparent border in the text color, which would
+   show as a solid line under the dashes, and repaint backgrounds, which would
+   hide the dashes; the page color keeps the border unseen and the dashes take
+   the text color. */
 @media (forced-colors: active) {
-  .masthead::after, .tabs::after, .story::after, .row::after, .list-end--rule::after, .colophon::after {
+  .rule-top, .rule-bottom { border-color: Canvas; }
+  .rule-top::after, .rule-bottom::after {
     forced-color-adjust: none;
     background: CanvasText;
   }
+}
+
+/* Print leaves backgrounds out by default, so the dashes there are a real
+   dashed border. */
+@media print {
+  .rule-top, .rule-bottom { border-style: dashed; border-color: var(--rule-color, var(--color-rule)); }
+  .rule-top::after, .rule-bottom::after { content: none; }
 }
 
 /* ---------- Masthead ---------- */
@@ -140,7 +149,6 @@ a {
   /* The title's size is a share of this width. */
   container-type: inline-size;
   padding-bottom: var(--gap-group);
-  border-bottom: var(--line-thin) solid transparent;
 }
 /* Edition number, day, and who it is for. Up to 64rem: two lines on one left
    edge, the number and day together, then who it is for. Wider, where it all
@@ -282,18 +290,17 @@ a {
 .notice-bar a { font-weight: var(--weight-semibold); white-space: nowrap; }
 
 /* ---------- Tabs ----------
-   Phones: a tab bar across the screen, each tab half of it, on a track in the
-   dashed track that the current tab's blue bar rests on. From 46rem: the two tabs at
-   the right of the bar. */
+   Phones: a tab bar across the screen, each tab half of it, on a solid
+   track (its .rule-bottom, unmasked) that the current tab's blue bar rests
+   on. From 46rem: the two tabs at the right of the bar, with no track. */
 .tabs {
   order: 2;
   display: flex;
-  /* The bar's full width plus the gutters it reaches over, so the track runs edge to edge. */
+  /* 100% of .bar plus the two gutters the negative margin covers. */
   flex-basis: calc(100% + 2 * var(--gutter));
-  /* Space for the track, the same dashed rule as under the title (see Dividing rules). */
-  border-bottom: var(--line-thin) solid transparent;
   font: var(--weight-bold) var(--text-sm) / var(--leading-snug) var(--font-sans);
 }
+.tabs::after { mask: none; }
 .tabs a {
   display: inline-flex;
   flex: 1;
@@ -344,7 +351,6 @@ a {
    rule. On Everything it is a question and a button that widens the search
    in place; the rows end without a rule, so it brings its own. */
 .list-end { padding-top: var(--gap-block); }
-.list-end--rule { border-top: var(--line-thin) solid transparent; }
 .list-end a, .list-end-text { font: var(--weight-semibold) var(--text-base) / var(--leading-body) var(--font-sans); }
 .list-end--action {
   display: flex;
@@ -404,7 +410,6 @@ a {
   align-items: start;
   /* Each story is a block of its own: a full block of space each side of the rule. */
   padding-block: var(--gap-block);
-  border-bottom: var(--line-thin) solid transparent;
 }
 
 /* Phones: the label and meta beside the number, spread over its height: the
@@ -702,12 +707,25 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 }
 .button--primary { background: var(--color-heading); color: var(--color-bg); }
 .button--wide { width: 100%; }
-/* For actions beside text or a count: Clear filters, Search all editions. */
+/* For actions beside text or in a narrow column: Search all editions, and Clear filters in the side column. */
 .button--small { min-height: var(--control-height-sm); padding: 0 var(--space-3); }
 @media (hover: hover) {
   .button:hover { background: var(--color-heading); color: var(--color-bg); }
   .button--quiet:hover { border-color: var(--color-heading); background: var(--color-surface); color: var(--color-heading); }
   .button--primary:hover { background: var(--color-text); }
+}
+/* Disabled through aria-disabled, so it stays focusable. Its words keep the
+   muted text color, which holds 7:1, since a reader can still land on it; the
+   lighter border and the missing hover set it back. */
+.button[aria-disabled="true"],
+.button[aria-disabled="true"]:hover {
+  border-color: var(--color-border);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: default;
+}
+@media (forced-colors: active) {
+  .button[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
 }
 
 .icon-button {
@@ -812,9 +830,15 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   opacity: 0;
   cursor: pointer;
 }
+/* The box sits level with the label's first line, and the content is centered
+   in a face taller than it. Wrapping makes the face a multi-line flex
+   container, the kind align-content centers; the text's zero basis keeps it on
+   the box's line. */
 .choice-face {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: flex-start;
   gap: var(--space-2);
   width: 100%;
   min-height: var(--control-height-sm);
@@ -824,28 +848,36 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   font: var(--weight-regular) var(--text-sm) / var(--leading-snug) var(--font-sans);
   user-select: none;
 }
+/* The label and count share a baseline in a row of their own. */
+.choice-text {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: baseline;
+  gap: var(--space-2);
+}
 .choice-label { flex: 1; }
 /* A dotted leader runs from a counted choice's label to its count, on the
    text's baseline, so the eye follows a row across the gap. */
-.choice-face:has(.choice-count) .choice-label {
+.choice-text:has(.choice-count) .choice-label {
   display: flex;
   align-items: baseline;
   gap: var(--space-1);
 }
-.choice-face:has(.choice-count) .choice-label::after {
+.choice-text:has(.choice-count) .choice-label::after {
   content: "";
   flex: 1;
   min-width: var(--space-2);
   border-bottom: var(--line-thin) dotted var(--color-control);
 }
-.choice-face:has(.choice-count) .choice-label,
-.choice-count { align-self: baseline; }
 .choice-box {
   display: grid;
   place-items: center;
   flex: none;
   width: var(--icon-box);
   height: var(--icon-box);
+  /* Centers the box on the first line of the label beside it. */
+  margin-top: calc((var(--text-sm) * var(--leading-snug) - var(--icon-box)) / 2);
   border: var(--line-strong) solid var(--color-control);
   border-radius: var(--radius-sm);
   background: var(--color-bg);
@@ -912,6 +944,12 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   color: var(--color-heading);
 }
 .sheet .choice-face { min-height: var(--control-height); }
+/* Clear filters: last in the side column's form, on the edge the choices'
+   boxes line up with; in the sheet, beside Show stories. */
+.filter-form .filter-clear { justify-self: start; margin-inline: var(--space-3); }
+/* Two equal halves, so a label that changes with the count ("Clear 3 filters",
+   "Show 5 stories") never moves the other button. */
+.sheet-actions { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: var(--space-3); }
 
 @media (min-width: 60rem) {
   .everything {
@@ -937,11 +975,11 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   }
 }
 
-/* ---------- Everything: results header (filters button, sort, count, clear) ---------- */
+/* ---------- Everything: results header (filters button, sort, count) ---------- */
 .results-head {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "open sort" "status status";
+  grid-template-areas: "open sort" "count count";
   align-items: center;
   gap: var(--space-3);
   margin-top: var(--gap-tight);
@@ -949,59 +987,36 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 }
 .results-head .filters-open { grid-area: open; }
 .results-head .field { grid-area: sort; justify-self: end; max-width: 100%; }
-.results-status {
-  grid-area: status;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: var(--control-height-sm);
-}
 .result-count {
+  grid-area: count;
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
 }
-/* Stays in the layout when unused, so nothing moves when it appears. */
-.results-status .button[data-idle] { visibility: hidden; }
-
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--gap-tight); }
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-heading);
-  font: var(--weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-sans);
-}
-.chip .icon { width: var(--icon-sm); height: var(--icon-sm); color: var(--color-muted); }
-@media (hover: hover) {
-  .chip:hover { box-shadow: inset 0 0 0 var(--line-thin) var(--color-heading); }
-  .chip:hover .icon { color: var(--color-heading); }
-}
 
 @media (min-width: 60rem) {
   .results-head {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "status sort";
+    grid-template-areas: "count sort";
   }
-  /* The side column already shows what is ticked. */
-  .results-head .filters-open, .chips { display: none; }
+  /* The side column holds the filters themselves. */
+  .results-head .filters-open { display: none; }
 }
 
 /* ---------- Row (Everything list) ----------
    One flat list. Every row has the same shape whatever the sort, filter or
    scope: the headline with the open icon beside it, then one meta line that
    starts with the story's own labels (action, Top pick). */
-.rows { margin-top: var(--gap-tight); }
-.row {
-  border-top: var(--line-thin) solid transparent;
-  scroll-margin-top: var(--gap-related);
+/* The list, or the no-results row in its place, starts below the listing
+   header. Phones: a block's space, the same as above the search box, so the
+   header sits evenly between the tab track and the first rule. Side by side:
+   a part's space, the same as each story has around its own rule. */
+.rows, .empty { margin-top: var(--gap-block); }
+@media (min-width: 60rem) {
+  .rows, .empty { margin-top: var(--gap-part); }
 }
+.row { scroll-margin-top: var(--gap-related); }
 .row-head {
   position: relative;
   display: grid;
@@ -1181,15 +1196,12 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   max-width: var(--measure);
   margin-top: var(--gap-group);
   padding-top: var(--gap-part);
-  border-top: var(--line-thin) solid var(--color-border);
   color: var(--color-muted);
 }
 /* No results: in the list's place and shape, a row with a headline-size
    message, so the page keeps its structure. */
 .empty {
-  margin-top: var(--gap-tight);
   padding-top: var(--gap-related);
-  border-top: var(--line-thin) solid var(--color-border);
   font-family: var(--font-sans);
 }
 .empty > p:first-child { font: var(--weight-bold) var(--text-lg) / var(--leading-snug) var(--font-sans); letter-spacing: var(--tracking-tight); }
@@ -1206,7 +1218,6 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   gap: var(--gap-related) var(--space-5);
   margin-top: var(--gap-block);
   padding-top: var(--gap-related);
-  border-top: var(--line-thin) solid transparent;
   font: var(--weight-regular) var(--text-xs) / var(--leading-body) var(--font-mono);
   color: var(--color-muted);
 }
@@ -1215,8 +1226,8 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 /* The theme switch: three choices in one segmented control, the current one
    on a filled pill that flows to the next choice (see --motion-liquid). Real
    radio buttons, so keyboards and screen readers get a named group they
-   already know how to use. */
-/* Phones: the label above the switch, a tight gap apart. From 46rem: beside it. */
+   already know how to use. Phones: the label above the switch; from 46rem,
+   beside it. */
 .theme-switch {
   display: inline-flex;
   flex-direction: column;
@@ -1228,10 +1239,12 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-sans);
 }
 @media (min-width: 46rem) {
-  .theme-switch { flex-direction: row; align-items: center; gap: var(--space-3); }
+  .theme-switch { flex-direction: row; align-items: center; }
 }
 .theme-switch legend {
-  float: left;          /* lets the legend take part in the layout like a label */
+  /* A floated legend is not drawn into the fieldset's edge, so it lays out as
+     an ordinary flex item, like a label. */
+  float: left;
   padding: 0;
   color: var(--color-muted);
 }
@@ -1306,7 +1319,7 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 
 @media print {
   body { border-block: 0; }
-  .tabs, .filter-side, .search, .results-head, .chips, .edition-bar, .more-button { display: none; }
+  .tabs, .filter-side, .search, .results-head, .edition-bar, .more-button { display: none; }
   .tag { background: none !important; color: inherit !important; padding: 0 !important; }
   .button { border: 0; padding: 0; text-decoration: underline; }
   .story, .row { break-inside: avoid; }

@@ -60,8 +60,9 @@ class Feed(unittest.TestCase):
 
 
 class Versions(unittest.TestCase):
-    """A browser that kept an old tokens.css beside a new site.css dropped every
-    rule that used a token the new one needed."""
+    """A browser holding an old tokens.css beside a new site.css drops every
+    rule that uses a token the old file lacks, so each asset address carries a
+    fingerprint of its content."""
 
     def site(self, root, util="export const x = 1;\n"):
         for folder in ("css", "js", "fonts"):
@@ -91,6 +92,58 @@ class Versions(unittest.TestCase):
             first = self.site(Path(one))
             second = self.site(Path(two), util="export const x = 2;\n")
             self.assertNotEqual(first["js/app.js"], second["js/app.js"])
+
+    def test_an_address_the_stamping_cannot_match_stops_the_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for folder in ("css", "js", "fonts"):
+                (root / folder).mkdir()
+            (root / "fonts" / "face.woff2").write_bytes(b"font")
+            (root / "css" / "tokens.css").write_text("@font-face { src: url('../fonts/face.woff2'); }\n")
+            (root / "js" / "app.js").write_text("import { x } from '../lib/x.js';\n"
+                                                "const note = 'Prepared from ' + `${x} stories`;\n")
+            with self.assertRaises(ValueError) as caught:
+                build_site.version_assets(root)
+            message = str(caught.exception)
+            self.assertIn("css/tokens.css: ../fonts/face.woff2", message)
+            self.assertIn("js/app.js: ../lib/x.js", message)
+            self.assertNotIn("stories", message)
+
+
+class FirstView(unittest.TestCase):
+    """The news page's preloads and inline head script, built in the order the
+    build runs them."""
+
+    def build_index(self, root):
+        for folder in ("css", "js", "fonts"):
+            (root / folder).mkdir()
+        (root / "js" / "app.js").write_text("import { x } from './util.js';\n")
+        (root / "js" / "util.js").write_text("export const x = 1;\n")
+        (root / "js" / "head.js").write_text("// the head script\n")
+        page = root / "index.html"
+        page.write_text(f"{build_site.HEAD_SCRIPT}\n{build_site.PRELOAD_MARKER} -->\n"
+                        '<script type="module" src="js/app.js"></script>\n')
+        saved = build_site.ROOT
+        build_site.ROOT = root
+        try:
+            build_site.add_preloads(page)
+            build_site.inline_head(page, {"file": "digests/2026/2026-12-10.json"})
+            stamps = build_site.version_assets(root)
+        finally:
+            build_site.ROOT = saved
+        return page.read_text(), stamps
+
+    def test_each_module_preload_matches_the_stamped_import(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page, stamps = self.build_index(Path(tmp))
+            self.assertIn(f'<link rel="modulepreload" href="js/util.js?v={stamps["js/util.js"]}">', page)
+
+    def test_the_head_script_is_inline_and_names_the_latest_edition(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page, _ = self.build_index(Path(tmp))
+            self.assertNotIn('src="js/head.js', page)
+            self.assertIn('<script data-latest="digests/2026/2026-12-10.json">\n// the head script\n</script>', page)
+            self.assertNotIn("digests/2026/2026-12-10.json\" as=\"fetch\"", page)
 
 
 class BrokenEdition(unittest.TestCase):

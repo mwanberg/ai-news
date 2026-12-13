@@ -2,7 +2,7 @@
 // right edition, and drawing the chosen view.
 
 import { SETTINGS, ACTIONS, SORTS } from './config.js';
-import { el, smoothly, formatDate, formatRange, daysSince } from './util.js';
+import { el, smoothly, formatDate, formatRange, daysSince, moveFocus } from './util.js';
 import { loadIndex, loadEdition, loadSearch } from './data.js';
 import { renderPicks } from './picks.js';
 import { renderEverything } from './everything.js';
@@ -178,13 +178,14 @@ function render() {
 
 function fail(error) {
   console.error(error);
-  page.view.replaceChildren(el('p', { class: 'notice' },
+  page.view.replaceChildren(el('p', { class: 'notice rule-top rule-light' },
     'The edition could not be loaded. Check your connection and reload the page.'));
 }
 
 // Load the edition and search index the state names, draw the view, and
 // optionally open one story (and move focus to it, when a reader followed a
 // link to it). Loads can finish out of order, so only the latest call draws.
+// Resolves true when this call's drawing is still the one on the page.
 let showing = 0;
 let drawn = false;
 async function show(storyId = null, { focusStory = false } = {}) {
@@ -196,38 +197,41 @@ async function show(storyId = null, { focusStory = false } = {}) {
 
   try {
     // A link straight to an all-editions search needs the search index before
-    // drawing; it loads alongside the edition, since neither waits on the other.
+    // drawing; it loads alongside the edition, since neither depends on the other.
     const wantsSearch = state.view === 'all' && state.scope === 'all' && !search && index.searchYears.length;
     const [loaded, searched] = await Promise.all([
       edition && edition.id === entry.id ? edition : loadEdition(entry),
-      wantsSearch ? loadSearch(index.searchYears) : search,
+      wantsSearch ? loadSearch(index.searchYears) : null,
     ]);
-    search = searched;
-    if (ticket !== showing) return;
+    if (searched) search = searched;
+    if (ticket !== showing) return false;
     edition = loaded;
   } catch (error) {
     if (ticket === showing) fail(error);
-    return;
+    return false;
   }
   // The first draw only replaces the loading note, so it appears at once;
   // later changes cross-fade.
   if (drawn) await smoothly(render);
   else render();
   drawn = true;
-  if (ticket === showing && storyId && everything) everything.reveal(storyId, { focus: focusStory });
+  if (ticket !== showing) return false;
+  if (storyId && everything) everything.reveal(storyId, { focus: focusStory });
+  return true;
 }
 
 // Change the state, record it in the address, and draw it. A new view or
-// edition starts at the top of the page, as a new page would; a story link
-// scrolls to its story instead. A redraw replaces the control the reader used
-// when it sat in the edition bar or the view, so `refocus` names where focus
-// goes next.
+// edition starts at the top of the page, as a new page would; following a
+// story link scrolls to that story instead. A redraw replaces the control the
+// reader used when it sat in the edition bar or the view, so `refocus` names
+// where focus goes next. A call that a newer one overtook leaves scroll and
+// focus to the newer one.
 async function navigate(patch, { storyId = null, refocus = null } = {}) {
   Object.assign(state, patch);
   setAddress('pushState', storyId ? '#s-' + storyId : '');
-  await show(storyId, { focusStory: Boolean(storyId) });
+  if (!(await show(storyId, { focusStory: Boolean(storyId) }))) return;
   if (!storyId) window.scrollTo(0, 0);
-  if (refocus) document.querySelector(refocus)?.focus({ preventScroll: true });
+  if (refocus) moveFocus(document.querySelector(refocus));
 }
 
 const storyInHash = () => (window.location.hash.startsWith('#s-') ? window.location.hash.slice(3) : null);
