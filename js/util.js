@@ -63,6 +63,19 @@ export function moveFocus(target, { preventScroll = true } = {}) {
   target?.focus(pointerLast ? { preventScroll, focusVisible: false } : { preventScroll });
 }
 
+// Put a short message in the page's live region (#announce in index.html),
+// which screen readers read out. The region is emptied first and filled a
+// moment later, so a message repeated word for word is still a change. A newer
+// message replaces one still waiting. On a page without the region it does nothing.
+let announcing = 0;
+export function announce(message) {
+  const region = document.getElementById('announce');
+  if (!region) return;
+  window.clearTimeout(announcing);
+  region.textContent = '';
+  announcing = window.setTimeout(() => { region.textContent = message; }, 100);
+}
+
 // ---------- Icons: 16px line drawings that take the text color ----------
 
 const ICONS = {

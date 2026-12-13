@@ -14,6 +14,7 @@
 <!-- preload hints: tools/build_site.py replaces this line with hints for every page module and the edition list, so all of them load at once rather than one after another. js/head.js, which the build puts inline above, preloads the edition. -->
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <div class="wrap">
   <header class="masthead rule-bottom">
     <p class="dateline">
@@ -25,16 +26,21 @@
   </header>
 
   <div class="bar">
-    <div id="editions"></div>
+    <nav class="edition-nav" id="editions" aria-label="Editions"></nav>
     <nav class="tabs rule-bottom" id="tabs" aria-label="Views" hidden>
       <a href="./" data-view="picks">Top picks</a>
       <a href="?view=all" data-view="all">Everything <span class="count"></span></a>
     </nav>
   </div>
 
-  <main id="view">
-    <p class="notice rule-top rule-light" id="status">Loading the latest edition.</p>
-    <noscript><p class="notice rule-top rule-light">This page needs JavaScript to load the news.</p></noscript>
+  <p class="visually-hidden" id="announce" role="status"></p>
+
+  <main id="main">
+    <div id="notice"></div>
+    <div id="view">
+      <p class="notice rule-top rule-light" id="status">Loading the latest edition.</p>
+      <noscript><p class="notice rule-top rule-light">This page needs JavaScript to load the news.</p></noscript>
+    </div>
   </main>
 
   <footer class="colophon rule-top" id="colophon" hidden></footer>

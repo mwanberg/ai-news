@@ -19,8 +19,7 @@ try {
 // the code has run and read the edition list. An address that names an
 // edition (?edition=2026-12-08, the form app.js reads and the feed's links
 // use) loads that one; otherwise the latest, whose file the build writes on
-// this script's tag as data-latest (the style guide's tag has none, and loads
-// nothing). The path repeats the layout tools/build_site.py writes,
+// this script's tag as data-latest. The path repeats the layout tools/build_site.py writes,
 // digests/<year>/<id>.json. An id with no edition behind it costs one failed
 // request; the page then shows the latest edition with a not-found notice.
 // The braces keep these names out of the global scope classic scripts share.

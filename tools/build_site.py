@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / ".claude" / "skills" / "ai-news-gather" / "scripts
 import register_format as rf  # noqa: E402
 
 SITE = ROOT / "_site"
-PAGE_FILES = ["index.html", "styleguide.html", "css", "js", "fonts"]
+PAGE_FILES = ["index.html", "css", "js", "fonts"]
 
 # Top picks: the first TOP_PICKS stories by rank. When none of them carries
 # RESERVED_TOPIC, the highest-ranked story that does, at a priority no lower
@@ -191,10 +191,9 @@ def feed(editions, site_url):
 
 
 PRELOAD_MARKER = "<!-- preload hints:"
-# Scripts left out of the modulepreload hints: the style guide's own module,
-# which the first view does not run, and the head script, which is not a module
-# and goes into each page inline.
-NOT_PRELOADED = {"styleguide.js", "head.js"}
+# Scripts left out of the modulepreload hints: the head script, which is not a
+# module and goes into the page inline.
+NOT_PRELOADED = {"head.js"}
 HEAD_SCRIPT = '<script src="js/head.js"></script>'
 
 
@@ -213,16 +212,15 @@ def add_preloads(page):
     page.write_text("".join(lines), encoding="utf-8")
 
 
-def inline_head(page, latest=None):
+def inline_head(page, latest):
     """Replace the page's head script tag with the script itself, so it runs
-    without waiting for a request. On the news page the tag carries the latest
-    edition's file, which the script preloads unless the address names another."""
+    without waiting for a request. The tag carries the latest edition's file,
+    which the script preloads unless the address names another."""
     text = page.read_text(encoding="utf-8")
     if text.count(HEAD_SCRIPT) != 1:
         raise ValueError(f"{page.name} needs exactly one {HEAD_SCRIPT}")
     script = (page.parent / "js" / "head.js").read_text(encoding="utf-8")
-    latest_attr = f' data-latest="{latest["file"]}"' if latest else ""
-    page.write_text(text.replace(HEAD_SCRIPT, f"<script{latest_attr}>\n{script}</script>"), encoding="utf-8")
+    page.write_text(text.replace(HEAD_SCRIPT, f'<script data-latest="{latest["file"]}">\n{script}</script>'), encoding="utf-8")
 
 
 def fingerprint(data):
@@ -312,7 +310,6 @@ def build():
             shutil.copy2(source, staging / name)
     add_preloads(staging / "index.html")
     inline_head(staging / "index.html", editions[0])
-    inline_head(staging / "styleguide.html")
     # After the preloads, so each modulepreload address is stamped like the
     # import it stands for.
     version_assets(staging)

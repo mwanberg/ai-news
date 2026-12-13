@@ -19,13 +19,9 @@ function summary(entry) {
 }
 
 // editions: newest first. current: the entry on show. hrefFor(id): its address.
-// notice: an optional message to show under the bar.
-export function renderEditionBar(container, { editions, current, hrefFor, notice }) {
+export function renderEditionBar(container, { editions, current, hrefFor }) {
   if (editions.length < 2) {
-    container.replaceChildren(...[
-      el('p', { class: 'edition-line' }, `Edition of ${name(current)}`),
-      notice,
-    ].filter(Boolean));
+    container.replaceChildren(el('p', { class: 'edition-line' }, `Edition of ${name(current)}`));
     return;
   }
 
@@ -35,17 +31,16 @@ export function renderEditionBar(container, { editions, current, hrefFor, notice
   const older = editions[index + 1];
 
   // Older and newer editions, as an arrow with the edition's date beside it on
-  // wider screens. With no older edition a dim arrow keeps the bar's shape; with
-  // no newer one the end of the bar is simply empty.
+  // wider screens. With no older edition a dim arrow keeps the bar's shape, out
+  // of the accessibility tree since it only holds the layout; with no newer one
+  // the end of the bar is simply empty.
   const step = (entry, label, iconName, after) => {
     if (!entry) {
-      return after ? null
-        : el('span', { class: 'step step--none', role: 'img', 'aria-label': `No ${label.toLowerCase()} edition` }, icon(iconName));
+      return after ? null : el('span', { class: 'step step--none', 'aria-hidden': 'true' }, icon(iconName));
     }
     const words = el('span', { class: 'step-label' }, formatDate(entry.range_end || entry.id, 'longNoYear') || entry.id);
     return el('a', {
-      class: 'step', href: hrefFor(entry.id), 'data-edition': entry.id,
-      'aria-label': `${label} edition, ${name(entry)}`, title: `${label} edition`,
+      class: 'step', href: hrefFor(entry.id), 'data-edition': entry.id, 'aria-label': `${label} edition, ${name(entry)}`,
     }, after ? [words, icon(iconName)] : [icon(iconName), words]);
   };
 
@@ -82,12 +77,10 @@ export function renderEditionBar(container, { editions, current, hrefFor, notice
     if (selected) selected.scrollIntoView({ block: 'center' });
   });
 
-  container.replaceChildren(...[
+  container.replaceChildren(
     el('div', { class: 'edition-bar' },
       step(older, 'Older', 'arrow-left', false),
       open,
       step(newer, 'Newer', 'arrow-right', true)),
-    notice,
-    dialog,
-  ].filter(Boolean));
+    dialog);
 }

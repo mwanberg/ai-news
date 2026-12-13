@@ -2,7 +2,7 @@
 // right edition, and drawing the chosen view.
 
 import { SETTINGS, ACTIONS, SORTS } from './config.js';
-import { el, smoothly, formatDate, formatRange, daysSince, moveFocus } from './util.js';
+import { el, smoothly, formatDate, formatRange, daysSince, moveFocus, announce, plural } from './util.js';
 import { loadIndex, loadEdition, loadSearch } from './data.js';
 import { renderPicks } from './picks.js';
 import { renderEverything } from './everything.js';
@@ -12,6 +12,7 @@ import { themeSwitch } from './components.js';
 const page = {
   editions: document.getElementById('editions'),
   tabs: document.getElementById('tabs'),
+  notice: document.getElementById('notice'),
   view: document.getElementById('view'),
   status: document.getElementById('status'),
   colophon: document.getElementById('colophon'),
@@ -107,6 +108,7 @@ const ctx = {
 
 // ---------- Drawing ----------
 
+// The note at the top of the main content about the edition on show, or null.
 function notice(current) {
   const latest = index.editions[0];
   const prepared = formatDate(edition.run.generated) || formatDate(current.range_end);
@@ -124,13 +126,17 @@ function notice(current) {
   return null;
 }
 
+let drawnView = null; // the view on the page, so a change of view can be announced
+
 function render() {
   const current = entryFor(edition.id);
   const run = edition.run;
   const total = edition.items.length;
   const all = state.view === 'all';
 
-  document.title = (all ? 'Everything | ' : '') + 'AI News You Can Use';
+  const past = current !== index.editions[0] ? ' (past edition)' : '';
+  document.title = [all && 'Everything', `Edition of ${ctx.editionLabel(current.id)}${past}`, 'AI News You Can Use']
+    .filter(Boolean).join(' | ');
 
   page.issue.textContent = issueNumber(current);
   page.day.textContent = formatDate(current.range_end || current.id, 'weekday');
@@ -139,15 +145,17 @@ function render() {
     editions: index.editions,
     current,
     hrefFor: (id) => address({ ...state, edition: editionParam(id) }),
-    notice: notice(current),
   });
+  page.notice.replaceChildren(...[notice(current)].filter(Boolean));
 
   for (const link of page.tabs.querySelectorAll('a[data-view]')) {
     link.href = ctx.viewHref(link.dataset.view);
     if (link.dataset.view === state.view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  page.tabs.querySelector('.count').textContent = total;
+  // The number shows; its unit is for screen readers.
+  page.tabs.querySelector('.count').replaceChildren(String(total),
+    el('span', { class: 'visually-hidden' }, ' ' + plural(total, 'story', 'stories')));
   page.tabs.hidden = false;
 
   if (everything) everything.cleanup();
@@ -164,6 +172,11 @@ function render() {
   } else {
     renderPicks(page.view, edition, ctx);
   }
+  if (drawnView && drawnView !== state.view) {
+    const picks = edition.items.filter((item) => item.pick).length;
+    announce(all ? `Showing Everything, ${everything.resultCount()}` : `Showing Top picks, ${picks} ${plural(picks, 'story', 'stories')}`);
+  }
+  drawnView = state.view;
 
   const covering = formatRange(run.range_start, run.range_end);
   const prepared = formatDate(run.generated);
@@ -176,10 +189,12 @@ function render() {
   page.colophon.hidden = false;
 }
 
+// Focus stays where it was, so the message is announced as well as shown.
 function fail(error) {
   console.error(error);
-  page.view.replaceChildren(el('p', { class: 'notice rule-top rule-light' },
-    'The edition could not be loaded. Check your connection and reload the page.'));
+  const message = 'The edition could not be loaded. Check your connection and reload the page.';
+  page.view.replaceChildren(el('p', { class: 'notice rule-top rule-light' }, message));
+  announce(message);
 }
 
 // Load the edition and search index the state names, draw the view, and
@@ -266,9 +281,15 @@ document.addEventListener('click', (event) => {
   }
 });
 
+// A link within the page, such as the skip link, changes only the address's
+// fragment. With no story named and the same state, the page stays as it is,
+// open rows and all.
 window.addEventListener('popstate', () => {
-  state = readState();
-  if (index) show(storyInHash());
+  const next = readState();
+  const storyId = storyInHash();
+  if (!storyId && address(next) === address(state)) return;
+  state = next;
+  if (index) show(storyId);
 });
 
 // ---------- Start ----------
@@ -278,7 +299,9 @@ async function start() {
     index = await loadIndex();
   } catch (error) {
     console.error(error);
-    page.status.textContent = 'The news could not be loaded. Check your connection and reload the page.';
+    const message = 'The news could not be loaded. Check your connection and reload the page.';
+    page.status.textContent = message;
+    announce(message);
     return;
   }
   await show(state.view === 'all' ? storyInHash() : null);

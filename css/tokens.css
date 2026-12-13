@@ -2,8 +2,7 @@
   Design tokens: the colors, type, spacing, lines, motion and layout widths
   the site uses. site.css uses these names; its few raw values are the small
   shapes drawn in CSS (check marks, chevrons), viewport-based heights, and the
-  visually hidden pattern. styleguide.html shows the colors, type sizes and
-  spacing.
+  visually hidden pattern.
 
   The look is "Blueprint": a pale cool page, near-black ink, one blueprint
   blue for everything you can click, and burnt orange for "Act now" only.
@@ -113,10 +112,10 @@
      Two kinds, with one rule: --gap-* roles for the space BETWEEN things,
      --space-* steps for the space INSIDE a component.
 
-     Gaps between things. Six roles, each a step of one scale built on a base
+     Gaps between things. Five roles, each a step of one scale built on a base
      of 16px on a phone (360px wide) and 20px on a wide screen (1280px), and
      fluid in between: tight is a half, related the base, part one and a
-     half, group two, block three, section four. Space grows in proportion to
+     half, group two, block three. Space grows in proportion to
      the headlines, so the page keeps its balance at every width, and the
      roles keep a clear ratio, so related things always sit closer than
      unrelated ones. To space two things, name how they relate and use that
@@ -126,7 +125,6 @@
   --gap-part: clamp(1.5rem, 1.3533rem + 0.6522vw, 1.875rem);     /* 24 to 30px: between the parts of one story */
   --gap-group: clamp(2rem, 1.8043rem + 0.8696vw, 2.5rem);        /* 32 to 40px: around a group, such as the masthead */
   --gap-block: clamp(3rem, 2.7065rem + 1.3043vw, 3.75rem);       /* 48 to 60px: around each Top picks story */
-  --gap-section: clamp(4rem, 3.6087rem + 1.7391vw, 5rem);        /* 64 to 80px: between whole sections, as on the style guide */
 
   /* Steps inside a component: padding in buttons and fields, the gap
      between an icon and its label, a hover shape's room. Fixed, since a
@@ -186,6 +184,12 @@
      the list) and 64rem (the dateline fits on one line). Media queries
      cannot read tokens, so those numbers are repeated in site.css and
      js/everything.js. */
+}
+
+/* People who ask their device for more contrast get the quiet lines in the
+   form control color. */
+@media (prefers-contrast: more) {
+  :root { --color-border: var(--color-control); }
 }
 
 /* People who ask their device for less motion get instant changes. */

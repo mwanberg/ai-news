@@ -53,7 +53,8 @@ a {
 /* Outranks every component's display value, so the hidden attribute always hides. */
 [hidden] { display: none !important; }
 
-.visually-hidden {
+.visually-hidden,
+.skip-link:not(:focus-visible) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -62,6 +63,24 @@ a {
   white-space: nowrap;
 }
 .nowrap { white-space: nowrap; }
+
+/* The skip link: first in the Tab order, shown over the top of the page only
+   while it has keyboard focus. */
+.skip-link {
+  position: absolute;
+  top: calc(var(--line-accent) + var(--gap-tight));
+  left: var(--gutter);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: var(--line-thin) solid var(--color-control);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-heading);
+  font: var(--weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-sans);
+}
 
 .icon { flex: none; width: 1em; height: 1em; }
 
@@ -200,26 +219,28 @@ a {
   padding-top: var(--gap-group);
   font-family: var(--font-sans);
 }
-/* The edition bar, its notice and its dialog sit straight in the bar. */
-#editions { display: contents; }
+/* The Editions nav holds the edition bar and its dialog. Phones: the bar's
+   full width, above the tabs; from 46rem, beside them. */
+.edition-nav { flex-basis: 100%; min-width: 0; }
+@media (min-width: 46rem) {
+  .edition-nav { flex-basis: auto; }
+}
 
-/* Phones: the bar's full width, the older and newer arrows on its edges and
-   the chooser centered between them, whether or not a newer edition exists.
-   From 46rem: arrow, chooser, arrow in a row at the left of the bar. */
+/* Phones: the older and newer arrows on the edges and the chooser centered
+   between them, whether or not a newer edition exists. From 46rem: arrow,
+   chooser, arrow in a row. */
 .edition-bar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: var(--space-4);
-  flex-basis: 100%;
-  min-width: 0;
   font: var(--weight-regular) var(--text-sm) / var(--leading-snug) var(--font-sans);
 }
 .edition-bar > .step:first-child { justify-self: start; }
 .edition-bar > .edition-button { grid-column: 2; }
 .edition-bar > .step:last-child:not(:first-child) { grid-column: 3; justify-self: end; }
 @media (min-width: 46rem) {
-  .edition-bar { display: flex; flex-basis: auto; }
+  .edition-bar { display: flex; }
 }
 .step {
   display: inline-flex;
@@ -230,8 +251,12 @@ a {
   color: var(--color-muted);
   text-decoration: none;
 }
-/* The dim arrow that keeps the bar's shape when there is no older edition. */
+/* The dim arrow that keeps the bar's shape when there is no older edition.
+   Forced colors would draw it in the text color, like a live arrow. */
 .step--none { color: var(--color-border); }
+@media (forced-colors: active) {
+  .step--none { color: GrayText; }
+}
 .step-label { display: none; }
 @media (hover: hover) {
   a.step:hover { color: var(--color-heading); }
@@ -277,10 +302,11 @@ a {
   white-space: nowrap;
 }
 
+/* The note about the edition on show, first in the main content: a part's
+   space below the bar, as the bar's own rows have between them. */
 .notice-bar {
-  order: 3;
-  flex-basis: 100%;
   max-width: var(--measure);
+  margin-top: var(--gap-part);
   padding: var(--space-3) var(--space-4);
   border-left: var(--line-heavy) solid var(--color-brand);
   background: var(--color-surface);
@@ -294,7 +320,6 @@ a {
    track (its .rule-bottom, unmasked) that the current tab's blue bar rests
    on. From 46rem: the two tabs at the right of the bar, with no track. */
 .tabs {
-  order: 2;
   display: flex;
   /* 100% of .bar plus the two gutters the negative margin covers. */
   flex-basis: calc(100% + 2 * var(--gutter));
@@ -312,6 +337,10 @@ a {
   border-bottom: var(--line-heavy) solid transparent;
   color: var(--color-muted);
   text-decoration: none;
+}
+/* Phones: the tabs reach the screen's edges, so their rings are drawn inside them. */
+@media (width < 46rem) {
+  .tabs a:focus-visible { outline-offset: calc(-1 * var(--line-heavy)); }
 }
 @media (min-width: 46rem) {
   .tabs { flex-basis: auto; gap: var(--space-6); border-bottom: 0; }
@@ -663,7 +692,9 @@ a {
   margin: auto;
   width: var(--space-2);
   height: var(--line-strong);
-  background: var(--toggle-bar);
+  /* Each bar is its top border: forced colors repaint a background in the
+     page color, but keep a border visible. */
+  border-top: var(--line-strong) solid var(--toggle-bar);
 }
 @media (hover: hover) {
   .more-button:hover .toggle-icon,
@@ -915,6 +946,14 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   outline: var(--line-heavy) solid var(--color-focus);
   outline-offset: calc(-1 * var(--line-heavy));
 }
+/* Forced colors repaint the filled box and its dot in the page color, which
+   would leave a checked choice looking unchecked, so it takes the selection
+   colors. */
+@media (forced-colors: active) {
+  .choice input:checked + .choice-face .choice-box { border-color: Highlight; background: Highlight; }
+  .choice input[type="checkbox"]:checked + .choice-face .choice-box::after { border-color: HighlightText; }
+  .choice input[type="radio"]:checked + .choice-face .choice-box::after { background: HighlightText; }
+}
 .choice[data-empty] .choice-face { color: var(--color-muted); }
 @media (hover: hover) {
   .choice:hover .choice-face { background: var(--color-surface); }
@@ -1062,7 +1101,11 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 /* The whole row head is the click target; the headline is its name. The layer
    sits above the icon and the meta line, which paint as layers of their own. */
 .row-toggle::after { content: ""; position: absolute; inset: 0; z-index: 1; }
-.row-toggle:focus-visible { outline: none; }
+/* The row head draws the button's ring; a browser without :has() keeps the
+   button's own. */
+@supports selector(:has(*)) {
+  .row-toggle:focus-visible { outline: none; }
+}
 .row-head:has(.row-toggle:focus-visible) {
   outline: var(--line-heavy) solid var(--color-focus);
   outline-offset: calc(-1 * var(--line-heavy));
@@ -1108,6 +1151,11 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
     display var(--motion-base) allow-discrete;
 }
 .sheet[open] { display: flex; opacity: 1; translate: 0 0; }
+/* Forced colors drop the shadow and repaint the backdrop, so a border marks
+   the sheet's edge. */
+@media (forced-colors: active) {
+  .sheet { border: var(--line-thin) solid CanvasText; }
+}
 @starting-style {
   .sheet[open] { opacity: 0; translate: 0 var(--space-5); }
 }
@@ -1299,6 +1347,14 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 .theme-option input:focus-visible + span { outline: var(--line-heavy) solid var(--color-focus); outline-offset: var(--line-thin); }
 @media (hover: hover) {
   .theme-option input:not(:checked):hover + span { color: var(--color-heading); background: var(--color-surface); }
+}
+/* Forced colors repaint the pill in the page color and every label in the
+   text color, so the current choice takes the selection colors. Its label
+   opts out of forced colors, whose page-colored plate behind text would hide
+   the words on the pill. */
+@media (forced-colors: active) {
+  .theme-thumb { background: Highlight; }
+  .theme-option input:checked + span { forced-color-adjust: none; color: HighlightText; }
 }
 
 /* While the theme changes, every color on the page morphs to the new one

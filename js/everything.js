@@ -9,9 +9,9 @@
 // - Nothing comes and goes: with no filter on, "Clear filters" is disabled, not hidden.
 
 import { SETTINGS, ACTION_ORDER, SORTS, TOPICS, actionLabel, topicLabel } from './config.js';
-import { el, icon, uid, debounce, smoothly, plural, moveFocus } from './util.js';
+import { el, icon, uid, debounce, smoothly, plural, moveFocus, announce } from './util.js';
 import { filterItems, sortItems } from './data.js';
-import { row, choice, sheet } from './components.js';
+import { row, choice, choiceGroup, sheet } from './components.js';
 
 const SIDE_BY_SIDE = '(min-width: 60rem)'; // matches the breakpoint in site.css
 
@@ -35,10 +35,20 @@ export function renderEverything(container, model, state, ctx, onChange) {
   const resetFilters = () => Object.assign(state, { q: '', topics: [], actions: [], picks: false, newOnly: false });
 
   // Every search, filter, sort or scope change goes through here: it resets the
-  // page size and updates the address. Discrete changes cross-fade; typing does not.
+  // page size, updates the address and announces the new count. Discrete
+  // changes cross-fade and announce once drawn. Typing redraws without the
+  // fade, and its count is announced only after a longer pause than the redraw
+  // waits for, so a slow typist does not hear a count after every letter.
+  const announceCount = () => { if (!lifetime.signal.aborted) announce(count.textContent); };
+  const announceTyped = debounce(announceCount, 600);
   function changed({ smooth = true } = {}) {
     shown = SETTINGS.pageSize;
-    if (smooth) smoothly(update); else update();
+    if (smooth) {
+      smoothly(update).then(announceCount);
+    } else {
+      update();
+      announceTyped();
+    }
     onChange();
   }
 
@@ -50,14 +60,7 @@ export function renderEverything(container, model, state, ctx, onChange) {
   search.addEventListener('input', () => { state.q = search.value; typed(); });
 
   // ---------- Filters ----------
-  const group = (label, attrs = {}) => {
-    const labelId = uid('label');
-    const list = el('div', { class: 'choices' });
-    const node = el('div', { class: 'filter-group', role: 'group', 'aria-labelledby': labelId, ...attrs },
-      el('span', { class: 'filter-label', id: labelId }, label), list);
-    return { node, list };
-  };
-  const groups = { topic: group('Topic'), action: group('Action'), show: group('Show') };
+  const groups = { topic: choiceGroup('Topic'), action: choiceGroup('Action'), show: choiceGroup('Show') };
 
   // Searching all editions loads their index the first time. While it loads,
   // the list stays on the scope in use; if the load fails, the choice returns
@@ -69,12 +72,14 @@ export function renderEverything(container, model, state, ctx, onChange) {
     if (state.scope === scope) return;
     if (scope === 'all' && !model.search) {
       count.textContent = 'Loading every edition';
+      announceCount();
       try {
         model.search = await model.loadSearch();
       } catch {
         if (lifetime.signal.aborted) return;
         wantedScope = state.scope;
         count.textContent = 'Every edition could not be loaded. Check your connection and try again.';
+        announceCount();
         for (const option of scopeOptions) option.input.checked = option.input.value === state.scope;
         return;
       }
@@ -91,7 +96,7 @@ export function renderEverything(container, model, state, ctx, onChange) {
     const name = uid('scope');
     // A group of native radio buttons, named by its label; the radios already
     // behave as a set, so the group needs no radiogroup role of its own.
-    scopeGroup = group('Look in');
+    scopeGroup = choiceGroup('Look in');
     scopeOptions = [
       choice('This edition', { type: 'radio', name, value: 'edition', count: false }),
       choice(`All ${model.editions.length} editions`, { type: 'radio', name, value: 'all', count: false }),
@@ -179,8 +184,22 @@ export function renderEverything(container, model, state, ctx, onChange) {
     icon('filter'), 'Filters', badge, badgeNote);
   openFilters.addEventListener('click', () => filterSheet.showModal());
 
+  // Zoom can cross the breakpoint with focus inside the form, the sheet or on
+  // the Filters button. The browser drops focus from a control the new layout
+  // hides, and moving a node drops it too, so focus goes back to the same
+  // control once it shows beside the list, and to the search box otherwise.
+  // `held` is the control focus was in, kept only while the control is hidden.
+  let held = null;
+  for (const host of [side, filterSheet, openFilters]) {
+    host.addEventListener('focusin', (event) => { held = event.target; });
+    host.addEventListener('focusout', (event) => { if (event.target.getClientRects().length) held = null; });
+  }
   const sideBySide = window.matchMedia(SIDE_BY_SIDE);
   const placeForm = () => {
+    const focused = document.activeElement === document.body ? held : document.activeElement;
+    held = null;
+    const inForm = Boolean(focused) && (form.contains(focused) || focused === clear);
+    const lost = inForm || filterSheet.contains(focused) || focused === openFilters;
     if (sideBySide.matches) {
       if (filterSheet.open) filterSheet.close();
       side.append(form);
@@ -191,12 +210,14 @@ export function renderEverything(container, model, state, ctx, onChange) {
     }
     // Small beside the filters, full height beside Show stories.
     clear.classList.toggle('button--small', sideBySide.matches);
+    if (lost) moveFocus(sideBySide.matches && inForm ? focused : search, { preventScroll: false });
   };
   sideBySide.addEventListener('change', placeForm, { signal: lifetime.signal });
   placeForm();
 
   // ---------- Results header ----------
-  const count = el('p', { class: 'result-count', role: 'status' });
+  // Announced through announceCount(), not as a live region of its own.
+  const count = el('p', { class: 'result-count' });
   const sort = el('select', null, Object.entries(SORTS).map(([value, label]) => el('option', { value }, label)));
   sort.addEventListener('change', () => { state.sort = sort.value; changed(); });
 
@@ -213,16 +234,17 @@ export function renderEverything(container, model, state, ctx, onChange) {
     if (moreWrap.hidden) moveFocus(list.children[first]?.querySelector('.row-toggle'), { preventScroll: false });
   });
 
-  // The no-results row goes away once this clears, so focus moves to the search box.
+  // The no-results row goes away once this clears, so focus moves to the search
+  // box, scrolled into view.
   const emptyClear = el('button', { class: 'button button--quiet button--small', type: 'button' }, 'Clear search and filters');
-  emptyClear.addEventListener('click', () => { resetFilters(); changed(); moveFocus(search); });
+  emptyClear.addEventListener('click', () => { resetFilters(); changed(); moveFocus(search, { preventScroll: false }); });
   const empty = el('div', { class: 'empty rule-top rule-light' }, el('p', null, 'No stories match.'), emptyClear);
 
   // Shown under a single edition's list. Searching every edition changes this
   // list rather than going anywhere, so it is a button; focus then moves to the
-  // search box.
+  // search box at the top of the list, scrolled into view.
   const widen = el('button', { class: 'button button--quiet button--small', type: 'button' }, `Search all ${model.editions.length} editions`);
-  widen.addEventListener('click', async () => { await setScope('all'); moveFocus(search); });
+  widen.addEventListener('click', async () => { await setScope('all'); moveFocus(search, { preventScroll: false }); });
   const hint = el('p', { class: 'list-end rule-top rule-light list-end--action' },
     el('span', { class: 'list-end-text' }, 'Looking for something older?'), widen);
 
@@ -250,7 +272,7 @@ export function renderEverything(container, model, state, ctx, onChange) {
     for (const entry of choices) {
       const matches = filterItems(items(), state, entry.group).filter(entry.test).length;
       entry.input.checked = entry.isOn();
-      entry.count.textContent = matches;
+      entry.setCount(matches);
       entry.node.toggleAttribute('data-empty', matches === 0 && !entry.isOn());
     }
 
@@ -312,5 +334,6 @@ export function renderEverything(container, model, state, ctx, onChange) {
     filterSheet);
   update();
 
-  return { cleanup: () => lifetime.abort(), reveal };
+  // resultCount() returns the count line's words, for app.js to announce a change of view.
+  return { cleanup: () => lifetime.abort(), reveal, resultCount: () => count.textContent };
 }

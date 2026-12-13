@@ -1,5 +1,4 @@
-// Shared components, used by the two tabs, the edition picker, the footer and
-// the style guide.
+// Shared components, used by the two tabs, the edition picker and the footer.
 //
 // Several take a `ctx` object supplied by app.js:
 //   ctx.past(item)        true when the story's edition is no longer current
@@ -10,9 +9,9 @@
 //   ctx.full(item)        loads a story's full record when only the short one is in memory
 
 import { ACTIONS, actionLabel, topicLabel } from './config.js';
-import { el, icon, uid, safeUrl, formatDate } from './util.js';
+import { el, icon, uid, safeUrl, formatDate, announce, plural } from './util.js';
 
-export function tag(action, { past = false } = {}) {
+function tag(action, { past = false } = {}) {
   return el('span', { class: 'tag', 'data-action': action }, actionLabel(action, past));
 }
 
@@ -28,7 +27,7 @@ function dateNode(item, style) {
   return shown ? el('time', { datetime: item.date }, shown) : null;
 }
 
-export function point(label, body, quiet = false) {
+function point(label, body, quiet = false) {
   return el('p', { class: quiet ? 'point point--quiet' : 'point' }, label ? el('b', null, label + ' ') : null, body);
 }
 
@@ -63,13 +62,15 @@ function collapse(content, { open = false } = {}) {
 }
 
 // The "More details" toggle for a collapse region: its label, then a plus in
-// a circle that turns into a minus.
-function moreButton(region) {
+// a circle that turns into a minus. `titleId` names the story's headline,
+// which describes the button, since every story has one with the same label.
+function moreButton(region, titleId) {
   const closedLabel = 'More details';
   const openLabel = 'Hide details';
   const label = el('span', null, closedLabel);
-  const button = el('button', { class: 'more-button', type: 'button', 'aria-expanded': 'false', 'aria-controls': region.id },
-    label, el('span', { class: 'toggle-icon', 'aria-hidden': 'true' }));
+  const button = el('button', {
+    class: 'more-button', type: 'button', 'aria-expanded': 'false', 'aria-controls': region.id, 'aria-describedby': titleId,
+  }, label, el('span', { class: 'toggle-icon', 'aria-hidden': 'true' }));
   button.addEventListener('click', () => {
     const next = !region.isOpen();
     region.set(next);
@@ -100,14 +101,15 @@ export function sheet(title, body, footer) {
 // The link out to the original story. It is the last thing in a story, so it
 // reads as the next step after the details. With no usable address it names
 // the source as plain text. Either way it is phrasing content, for a caller's
-// paragraph to hold.
-export function sourceLink(item) {
+// paragraph to hold. The headline is hidden text in the link's name, so two
+// stories from one source never share a link name; the visible words stay first.
+function sourceLink(item) {
   const url = safeUrl(item.url);
   if (!url) return el('span', { class: 'source-plain' }, el('b', null, 'Source. '), item.source);
   return el('a', { class: 'source-link', href: url, target: '_blank', rel: 'noopener noreferrer' },
     'Read it at ' + item.source,
     icon('external'),
-    el('span', { class: 'visually-hidden' }, ' (opens in a new tab)'));
+    el('span', { class: 'visually-hidden' }, `: ${item.headline} (opens in a new tab)`));
 }
 
 function followUp(ref, ctx) {
@@ -169,8 +171,9 @@ function whyWithToggle(why, button) {
 export function story(item, ctx, { number = null, lead = false } = {}) {
   const past = ctx.past(item);
   const hidden = details(item);
+  const titleId = uid('title');
   const region = hidden.length ? collapse(() => el('div', { class: 'details' }, hidden)) : null;
-  const button = region && moreButton(region);
+  const button = region && moreButton(region, titleId);
 
   return el('article', { class: 'story rule-bottom rule-light', 'data-action': item.action, 'data-lead': lead, 'data-past': past },
     el('div', { class: 'story-rail' },
@@ -183,7 +186,7 @@ export function story(item, ctx, { number = null, lead = false } = {}) {
           dateNode(item, sameYear(item) ? 'shortNoYear' : 'short'),
           seenNote(item, ctx),
         ]))),
-    el('h3', { class: 'story-title' }, item.headline),
+    el('h3', { class: 'story-title', id: titleId }, item.headline),
     el('div', { class: 'story-main' },
       (item.why || button) && whyWithToggle(item.why, button),
       region && region.node,
@@ -196,17 +199,28 @@ export function story(item, ctx, { number = null, lead = false } = {}) {
 // The headline is the toggle button and the whole row head is its click
 // target, so a closed row has one action. Listing all editions, it also names
 // its edition.
+// A slim story's details load when it first opens. The loading and failure
+// notes are announced too, while the row is open; printing also builds closed
+// rows, and those stay silent.
+const LOADING = 'Loading the details.';
+const LOAD_FAILED = 'The details could not be loaded. Check your connection and try again.';
+
 export function row(item, ctx, { open = false, allEditions = false } = {}) {
   const past = ctx.past(item);
+  let loading = false;
   const region = collapse(() => {
     const body = el('div', { class: 'row-body' });
     if (!item.slim) {
       body.append(facts(item, ctx));
     } else {
-      body.append(point(null, 'Loading the details.', true));
+      loading = true;
+      body.append(point(null, LOADING, true));
       ctx.full(item).then(
         (full) => body.replaceChildren(facts(full, ctx)),
-        () => body.replaceChildren(point(null, 'The details could not be loaded. Check your connection and try again.', true)));
+        () => {
+          body.replaceChildren(point(null, LOAD_FAILED, true));
+          if (region.isOpen()) announce(LOAD_FAILED);
+        }).finally(() => { loading = false; });
     }
     return body;
   }, { open });
@@ -233,12 +247,16 @@ export function row(item, ctx, { open = false, allEditions = false } = {}) {
     region.set(next);
     node.toggleAttribute('data-open', next);
     toggle.setAttribute('aria-expanded', String(next));
+    // A load from memory settles before this timer fires, so only a real wait is announced.
+    if (next && loading) window.setTimeout(() => { if (loading && region.isOpen()) announce(LOADING); });
   };
   toggle.addEventListener('click', () => setOpen(!region.isOpen()));
   return { node, setOpen };
 }
 
-// A real checkbox or radio button drawn as a full-width row, with an optional live count.
+// A real checkbox or radio button drawn as a full-width row, with an optional
+// live count. setCount(n) writes the count, with its unit as hidden text so
+// the choice is named "Security 10 stories"; it is null without a count.
 export function choice(label, { type = 'checkbox', name = null, value = null, checked = false, count = true } = {}) {
   const input = el('input', { type, name, value, checked });
   const counter = count ? el('span', { class: 'choice-count' }) : null;
@@ -246,7 +264,18 @@ export function choice(label, { type = 'checkbox', name = null, value = null, ch
     el('span', { class: 'choice-face' },
       el('span', { class: 'choice-box', 'aria-hidden': 'true' }),
       el('span', { class: 'choice-text' }, el('span', { class: 'choice-label' }, label), counter)));
-  return { node, input, count: counter };
+  const setCount = counter && ((n) => counter.replaceChildren(String(n),
+    el('span', { class: 'visually-hidden' }, ' ' + plural(n, 'story', 'stories'))));
+  return { node, input, setCount };
+}
+
+// A named group of choices: its label, then the list the choices go in.
+export function choiceGroup(label) {
+  const labelId = uid('label');
+  const list = el('div', { class: 'choices' });
+  const node = el('div', { class: 'filter-group', role: 'group', 'aria-labelledby': labelId },
+    el('span', { class: 'filter-label', id: labelId }, label), list);
+  return { node, list };
 }
 
 // ---------- Theme ----------
