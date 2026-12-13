@@ -13,9 +13,10 @@ html {
 /* No page scroll behind an open sheet. */
 html:has(dialog[open]) { overflow: hidden; }
 
+/* The blue bar at the top of the page closes it at the bottom too. */
 body {
   margin: 0;
-  border-top: var(--line-accent) solid var(--color-brand);
+  border-block: var(--line-accent) solid var(--color-brand);
   background: var(--color-bg);
   color: var(--color-heading);
   font: var(--weight-regular) var(--text-base) / var(--leading-body) var(--font-serif);
@@ -88,12 +89,58 @@ a {
   padding: var(--gap-group) var(--gutter) var(--gap-part);
 }
 
+/* Phones: every horizontal rule runs to the screen's edges. Each ruled part
+   reaches out over the page gutter and pads its content back in by the same
+   amount, so only the rule moves. The tabs reach out without padding back in,
+   so each tab is half the screen. From 46rem the rules end with the column. */
+.masthead, .tabs, .story, .row, .list-end--rule, .colophon, .empty, .notice {
+  margin-inline: calc(-1 * var(--gutter));
+}
+.masthead, .story, .row, .list-end--rule, .colophon, .empty, .notice {
+  padding-inline: var(--gutter);
+}
+@media (min-width: 46rem) {
+  .masthead, .tabs, .story, .row, .list-end--rule, .colophon, .empty, .notice {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+/* ---------- Dividing rules ----------
+   Dashes of a set length and spacing, which a dashed border cannot give. Each
+   ruled part keeps a transparent border for the rule's space, and its ::after
+   draws the dashes over that border through a mask, so their color morphs
+   with the theme like every other color. The rules between items (stories,
+   rows, and the end of either list) are lighter than the rules that frame
+   the page. */
+.masthead, .tabs, .story, .row, .list-end--rule, .colophon { position: relative; }
+.story, .row, .list-end--rule { --rule-color: var(--color-border); }
+.masthead::after, .tabs::after, .story::after, .row::after, .list-end--rule::after, .colophon::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: var(--line-thin);
+  background: var(--rule-color, var(--color-rule));
+  mask: repeating-linear-gradient(to right, #000 0 var(--rule-dash), transparent 0 calc(var(--rule-dash) + var(--rule-gap)));
+  pointer-events: none;
+}
+.masthead::after, .tabs::after, .story::after { bottom: calc(-1 * var(--line-thin)); }
+.row::after, .list-end--rule::after, .colophon::after { top: calc(-1 * var(--line-thin)); }
+/* Forced colors would paint the dashes in the page's own background; the
+   system text color keeps them visible, as it does for borders. */
+@media (forced-colors: active) {
+  .masthead::after, .tabs::after, .story::after, .row::after, .list-end--rule::after, .colophon::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
 /* ---------- Masthead ---------- */
 .masthead {
   /* The title's size is a share of this width. */
   container-type: inline-size;
   padding-bottom: var(--gap-group);
-  border-bottom: var(--line-heavy) solid var(--color-heading);
+  border-bottom: var(--line-thin) solid transparent;
 }
 /* Edition number, day, and who it is for. Up to 64rem: two lines on one left
    edge, the number and day together, then who it is for. Wider, where it all
@@ -235,14 +282,16 @@ a {
 .notice-bar a { font-weight: var(--weight-semibold); white-space: nowrap; }
 
 /* ---------- Tabs ----------
-   Phones: a tab bar across the full width, each tab half of it, on a hairline
-   track that the current tab's blue bar sits on. From 46rem: the two tabs at
+   Phones: a tab bar across the screen, each tab half of it, on a track in the
+   dashed track that the current tab's blue bar rests on. From 46rem: the two tabs at
    the right of the bar. */
 .tabs {
   order: 2;
   display: flex;
-  flex-basis: 100%;
-  border-bottom: var(--line-thin) solid var(--color-border);
+  /* The bar's full width plus the gutters it reaches over, so the track runs edge to edge. */
+  flex-basis: calc(100% + 2 * var(--gutter));
+  /* Space for the track, the same dashed rule as under the title (see Dividing rules). */
+  border-bottom: var(--line-thin) solid transparent;
   font: var(--weight-bold) var(--text-sm) / var(--leading-snug) var(--font-sans);
 }
 .tabs a {
@@ -253,15 +302,14 @@ a {
   gap: var(--space-2);
   /* Tap target: --space-3 above and below the label's line, the bottom space including the bar. */
   padding: var(--space-3) 0 calc(var(--space-3) - var(--line-heavy));
-  /* The current tab's bar covers the track rather than sitting on top of it. */
-  margin-bottom: calc(-1 * var(--line-thin));
   border-bottom: var(--line-heavy) solid transparent;
   color: var(--color-muted);
   text-decoration: none;
 }
 @media (min-width: 46rem) {
   .tabs { flex-basis: auto; gap: var(--space-6); border-bottom: 0; }
-  .tabs a { flex: none; margin-bottom: 0; }
+  .tabs::after { content: none; }
+  .tabs a { flex: none; }
 }
 .tabs a[aria-current="page"] {
   color: var(--color-heading);
@@ -279,6 +327,14 @@ a {
   /* A light underline previews the selection. */
   .tabs a:not([aria-current]):hover { border-bottom-color: var(--color-border); }
 }
+/* Forced colors would paint every tab's transparent bar; only the current
+   tab keeps one, and pointing at another previews it in the disabled gray. */
+@media (forced-colors: active) {
+  .tabs a:not([aria-current]) { border-bottom-color: Canvas; }
+}
+@media (forced-colors: active) and (hover: hover) {
+  .tabs a:not([aria-current]):hover { border-bottom-color: GrayText; }
+}
 
 /* ---------- The end of a list ----------
    One way onward, set the same on both tabs: under a closing rule, centered
@@ -288,7 +344,7 @@ a {
    rule. On Everything it is a question and a button that widens the search
    in place; the rows end without a rule, so it brings its own. */
 .list-end { padding-top: var(--gap-block); }
-.list-end--rule { border-top: var(--line-thin) solid var(--color-heading); }
+.list-end--rule { border-top: var(--line-thin) solid transparent; }
 .list-end a, .list-end-text { font: var(--weight-semibold) var(--text-base) / var(--leading-body) var(--font-sans); }
 .list-end--action {
   display: flex;
@@ -348,9 +404,8 @@ a {
   align-items: start;
   /* Each story is a block of its own: a full block of space each side of the rule. */
   padding-block: var(--gap-block);
-  border-bottom: var(--line-thin) solid var(--color-heading);
+  border-bottom: var(--line-thin) solid transparent;
 }
-.story[data-lead] { border-bottom-width: var(--line-heavy); }
 
 /* Phones: the label and meta beside the number, spread over its height: the
    label level with its top, the meta ending with its box, a few pixels above
@@ -944,7 +999,7 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
    starts with the story's own labels (action, Top pick). */
 .rows { margin-top: var(--gap-tight); }
 .row {
-  border-top: var(--line-thin) solid var(--color-border);
+  border-top: var(--line-thin) solid transparent;
   scroll-margin-top: var(--gap-related);
 }
 .row-head {
@@ -1151,7 +1206,7 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   gap: var(--gap-related) var(--space-5);
   margin-top: var(--gap-block);
   padding-top: var(--gap-related);
-  border-top: var(--line-thin) solid var(--color-heading);
+  border-top: var(--line-thin) solid transparent;
   font: var(--weight-regular) var(--text-xs) / var(--leading-body) var(--font-mono);
   color: var(--color-muted);
 }
@@ -1161,17 +1216,22 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
    on a filled pill that flows to the next choice (see --motion-liquid). Real
    radio buttons, so keyboards and screen readers get a named group they
    already know how to use. */
+/* Phones: the label above the switch, a tight gap apart. From 46rem: beside it. */
 .theme-switch {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-tight);
   margin: 0;
   padding: 0;
   border: 0;
   font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-sans);
 }
+@media (min-width: 46rem) {
+  .theme-switch { flex-direction: row; align-items: center; gap: var(--space-3); }
+}
 .theme-switch legend {
-  float: left;          /* lets the legend sit in the row like a label */
+  float: left;          /* lets the legend take part in the layout like a label */
   padding: 0;
   color: var(--color-muted);
 }
@@ -1245,7 +1305,7 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 }
 
 @media print {
-  body { border-top: 0; }
+  body { border-block: 0; }
   .tabs, .filter-side, .search, .results-head, .chips, .edition-bar, .more-button { display: none; }
   .tag { background: none !important; color: inherit !important; padding: 0 !important; }
   .button { border: 0; padding: 0; text-decoration: underline; }

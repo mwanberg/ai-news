@@ -59,6 +59,40 @@ class Feed(unittest.TestCase):
         self.assertEqual(rss.count("<item>"), 1)
 
 
+class Versions(unittest.TestCase):
+    """A browser that kept an old tokens.css beside a new site.css dropped every
+    rule that used a token the new one needed."""
+
+    def site(self, root, util="export const x = 1;\n"):
+        for folder in ("css", "js", "fonts"):
+            (root / folder).mkdir(exist_ok=True)
+        (root / "fonts" / "face.woff2").write_bytes(b"font")
+        (root / "css" / "tokens.css").write_text('@font-face { src: url("../fonts/face.woff2"); }\n')
+        (root / "js" / "app.js").write_text("import { x } from './util.js';\n")
+        (root / "js" / "util.js").write_text(util)
+        (root / "index.html").write_text('<link rel="stylesheet" href="css/tokens.css">\n'
+                                         '<link rel="preload" href="editions.json" as="fetch">\n'
+                                         '<script type="module" src="js/app.js"></script>\n')
+        return build_site.version_assets(root)
+
+    def test_every_asset_address_is_stamped_and_data_is_not(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            stamps = self.site(root)
+            page = (root / "index.html").read_text()
+            self.assertIn(f'css/tokens.css?v={stamps["css/tokens.css"]}', page)
+            self.assertIn(f'js/app.js?v={stamps["js/app.js"]}', page)
+            self.assertIn('href="editions.json"', page)
+            self.assertIn(f"'./util.js?v={stamps['js/util.js']}'", (root / "js" / "app.js").read_text())
+            self.assertIn(f'face.woff2?v={stamps["fonts/face.woff2"]}', (root / "css" / "tokens.css").read_text())
+
+    def test_a_changed_import_changes_its_importers_stamp(self):
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            first = self.site(Path(one))
+            second = self.site(Path(two), util="export const x = 2;\n")
+            self.assertNotEqual(first["js/app.js"], second["js/app.js"])
+
+
 class BrokenEdition(unittest.TestCase):
     def test_a_broken_edition_stops_the_build_and_keeps_the_last_site(self):
         with tempfile.TemporaryDirectory() as tmp:

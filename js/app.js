@@ -195,11 +195,14 @@ async function show(storyId = null, { focusStory = false } = {}) {
   if (missing) state.edition = null;
 
   try {
-    const loaded = edition && edition.id === entry.id ? edition : await loadEdition(entry);
-    // A link straight to an all-editions search needs the search index before drawing.
-    if (state.view === 'all' && state.scope === 'all' && !search && index.searchYears.length) {
-      search = await loadSearch(index.searchYears);
-    }
+    // A link straight to an all-editions search needs the search index before
+    // drawing; it loads alongside the edition, since neither waits on the other.
+    const wantsSearch = state.view === 'all' && state.scope === 'all' && !search && index.searchYears.length;
+    const [loaded, searched] = await Promise.all([
+      edition && edition.id === entry.id ? edition : loadEdition(entry),
+      wantsSearch ? loadSearch(index.searchYears) : search,
+    ]);
+    search = searched;
     if (ticket !== showing) return;
     edition = loaded;
   } catch (error) {
@@ -214,13 +217,16 @@ async function show(storyId = null, { focusStory = false } = {}) {
   if (ticket === showing && storyId && everything) everything.reveal(storyId, { focus: focusStory });
 }
 
-// Change the state, record it in the address, and draw it. A redraw replaces
-// the control the reader used when it sat in the edition bar or the view, so
-// `refocus` names where focus goes next.
+// Change the state, record it in the address, and draw it. A new view or
+// edition starts at the top of the page, as a new page would; a story link
+// scrolls to its story instead. A redraw replaces the control the reader used
+// when it sat in the edition bar or the view, so `refocus` names where focus
+// goes next.
 async function navigate(patch, { storyId = null, refocus = null } = {}) {
   Object.assign(state, patch);
   setAddress('pushState', storyId ? '#s-' + storyId : '');
   await show(storyId, { focusStory: Boolean(storyId) });
+  if (!storyId) window.scrollTo(0, 0);
   if (refocus) document.querySelector(refocus)?.focus({ preventScroll: true });
 }
 

@@ -14,8 +14,10 @@ these marks.
 Set SITE_URL to the public address so the feed carries full links; the GitHub
 workflow does this.
 """
+import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 from datetime import date, datetime, timezone
@@ -191,7 +193,7 @@ def feed(editions, site_url):
 PRELOAD_MARKER = "<!-- preload hints:"
 # Page modules the first view does not run: the style guide's own code, and the
 # classic script loaded in the head.
-NOT_PRELOADED = {"styleguide.js", "theme-boot.js"}
+NOT_PRELOADED = {"styleguide.js", "head.js"}
 
 
 def add_preloads(page, latest):
@@ -207,6 +209,41 @@ def add_preloads(page, latest):
         raise ValueError(f"index.html needs exactly one line starting {PRELOAD_MARKER}")
     lines[marked[0]] = "".join(hint + "\n" for hint in hints)
     page.write_text("".join(lines), encoding="utf-8")
+
+
+def fingerprint(data):
+    return hashlib.sha256(data).hexdigest()[:10]
+
+
+def version_assets(site):
+    """Stamp every address of a stylesheet, script or font in the built site
+    with a fingerprint of its content (css/site.css?v=3f2a...), so a browser
+    fetches a changed file fresh and never mixes an old file with new ones.
+
+    Fonts and stylesheets are stamped one by one. Scripts share one stamp for
+    all of them: a script's stamp has to change when anything it imports
+    changes, and one stamp over every script does that simply. Data files are
+    left as they are; the page checks them on every visit."""
+    fonts = {f"fonts/{p.name}": fingerprint(p.read_bytes()) for p in (site / "fonts").glob("*.woff2")}
+    stamps = dict(fonts)
+    for css in sorted((site / "css").glob("*.css")):
+        text = re.sub(r'url\("\.\./(fonts/[^"?]+)"\)', lambda m: f'url("../{m[1]}?v={fonts[m[1]]}")',
+                      css.read_text(encoding="utf-8"))
+        css.write_text(text, encoding="utf-8")
+        stamps[f"css/{css.name}"] = fingerprint(text.encode())
+    scripts = sorted((site / "js").glob("*.js"))
+    script_stamp = fingerprint(b"".join(p.read_bytes() for p in scripts))
+    for js in scripts:
+        stamps[f"js/{js.name}"] = script_stamp
+        text = re.sub(r"""(\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)(['"])(\./[\w.-]+\.js)\2""",
+                      lambda m: f"{m[1]}{m[2]}{m[3]}?v={script_stamp}{m[2]}", js.read_text(encoding="utf-8"))
+        js.write_text(text, encoding="utf-8")
+    for page in sorted(site.glob("*.html")):
+        text = re.sub(r'\b(href|src)="((?:css|js|fonts)/[^"?]+)"',
+                      lambda m: f'{m[1]}="{m[2]}?v={stamps[m[2]]}"' if m[2] in stamps else m[0],
+                      page.read_text(encoding="utf-8"))
+        page.write_text(text, encoding="utf-8")
+    return stamps
 
 
 def write_json(path, value):
@@ -232,6 +269,7 @@ def build():
             staging.mkdir(exist_ok=True)
             shutil.copy2(source, staging / name)
     add_preloads(staging / "index.html", editions[0])
+    version_assets(staging)
     for edition in editions:
         write_json(staging / edition["file"], edition["data"])
     years = search_index(stories)

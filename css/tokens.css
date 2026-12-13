@@ -33,7 +33,7 @@
 
 /* Light and dark: each color is one light-dark() pair, light first. The page
    follows the device unless the reader picks a theme in the footer, which
-   sets data-theme on the root (js/theme-boot.js applies it before the first
+   sets data-theme on the root (js/head.js applies it before the first
    paint). */
 :root { color-scheme: light dark; }
 :root[data-theme="light"] { color-scheme: light; }
@@ -43,10 +43,11 @@
   /* ---------- Color ---------- */
   --color-bg: light-dark(#EEF2F5, #0E141B);        /* page: pale blueprint paper */
   --color-surface: light-dark(#E1E7EE, #18212C);   /* hover washes, chips, the current edition */
-  --color-heading: light-dark(#0B0F14, #EEF2F6);   /* ink: headlines, rules, strongest text */
+  --color-heading: light-dark(#0B0F14, #EEF2F6);   /* ink: headlines, strongest text */
   --color-text: light-dark(#1C2430, #CAD3DD);      /* reading text */
   --color-muted: light-dark(#434E5F, #97A3B3);     /* meta lines, quiet notes; holds 7:1 on --color-bg in both themes */
-  --color-border: light-dark(#C5CED9, #2C3846);    /* hairlines between list rows and in forms */
+  --color-rule: var(--color-muted);                /* the dividing rules under the title and the tabs, and above the footer */
+  --color-border: light-dark(#C5CED9, #2C3846);    /* the rules between stories and list rows, and hairlines in forms */
   --color-control: light-dark(#6B7686, #7C8899);   /* form control outlines; holds the 3:1 non-text contrast floor on --color-bg in both themes */
   --color-brand: light-dark(#1E4E8C, #8DB4F2);     /* blueprint blue: links, toggles, focus, the top bar */
   --color-focus: var(--color-brand);
@@ -149,6 +150,8 @@
   --line-hover: 2px;         /* a link's underline while pointed at */
   --line-heavy: 3px;
   --line-accent: 6px;         /* the blue bar across the top of the page */
+  --rule-dash: 8px;          /* the dividing rules' dashes, in --color-rule */
+  --rule-gap: 3px;            /* the space between those dashes */
   --underline-offset: 0.22em; /* every underline, still or on hover */
   --icon-box: 1.125rem;       /* the circled plus and the checkbox */
   --icon-sm: 0.875em;         /* icons beside small text: source link, chips */

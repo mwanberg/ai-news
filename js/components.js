@@ -264,7 +264,7 @@ function tokenMs(name) {
 // on the root as data-theme, and tokens.css sets color-scheme from it;
 // "Auto" clears both. While it changes, data-theme-changing lets every color
 // on the page morph (site.css) for as long as the switch's pill travels. The
-// storage key and values are also written in theme-boot.js, which reads them
+// storage key and values are also written in head.js, which reads them
 // before the page paints.
 let changing = 0;
 function setTheme(theme) {

@@ -6,7 +6,7 @@ import { el, icon } from './util.js';
 import { tag, story, row, choice, sheet, point, themeSwitch, sourceLink } from './components.js';
 import { renderEditionBar } from './editions.js';
 
-const COLORS = ['bg', 'surface', 'heading', 'text', 'muted', 'border', 'control', 'brand', 'selection', 'act', 'on-act'];
+const COLORS = ['bg', 'surface', 'heading', 'text', 'muted', 'rule', 'border', 'control', 'brand', 'selection', 'act', 'on-act'];
 // Each size in the faces and weights it is used with.
 const TEXT_SIZES = [
   ['display', 'sans', 'heavy'], ['2xl', 'sans', 'bold'], ['xl', 'sans', 'bold'], ['lg', 'sans', 'bold'],
