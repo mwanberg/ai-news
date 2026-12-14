@@ -132,7 +132,7 @@ def search_index(stories):
     years = {}
     for appearances in stories.values():
         edition, item = appearances[-1]
-        record = {key: item[key] for key in ("id", "story", "headline", "date", "source", "topics", "action",
+        record = {key: item[key] for key in ("id", "story", "headline", "date", "url", "source", "topics", "action",
                                              "priority", "rank", "pick", "also_in", "follow_ups")}
         record["edition"] = edition["id"]
         years.setdefault(edition["id"][:4], []).append(record)

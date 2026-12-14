@@ -22,6 +22,15 @@ function meta(parts) {
   return el('ul', { class: 'meta' }, parts.filter(Boolean).map((part) => el('li', null, part)));
 }
 
+// A story's topics by name, the main one first, as one meta item, so a meta
+// line's dividers only fall between kinds of fact. Each comma is an element
+// of its own, so site.css can drop the commas where it stacks the topics.
+function topics(item) {
+  if (!item.topics.length) return null;
+  return el('span', { class: 'meta-topics' }, item.topics.map((topic, index) => el('span', null,
+    topicLabel(topic), index < item.topics.length - 1 && el('span', { class: 'meta-comma' }, ', '))));
+}
+
 function dateNode(item, style) {
   const shown = formatDate(item.date, style);
   return shown ? el('time', { datetime: item.date }, shown) : null;
@@ -96,18 +105,29 @@ export function sheet(title, body, footer) {
 
 // ---------- Story parts ----------
 
-// The link out to the original story. It is the last thing in a story, so it
-// reads as the next step after the details. With no usable address it names
-// the source as plain text. Either way it is phrasing content, for a caller's
-// paragraph to hold. The headline is hidden text in the link's name, so two
-// stories from one source never share a link name; the visible words stay first.
+// A link out to the original story, in a new tab. The headline is hidden text
+// in the link's name, so two stories from one source never share a link name;
+// the visible words stay first.
+function outLink(item, url, kind, words) {
+  return el('a', { class: kind, href: url, target: '_blank', rel: 'noopener noreferrer' },
+    words,
+    icon('external'),
+    el('span', { class: 'visually-hidden' }, `: ${item.headline} (opens in a new tab)`));
+}
+
+// The link out as the last thing in a story, so it reads as the next step
+// after the details. With no usable address it names the source as plain
+// text. Either way it is phrasing content, for a caller's paragraph to hold.
 function sourceLink(item) {
   const url = safeUrl(item.url);
   if (!url) return el('span', { class: 'source-plain' }, el('b', null, 'Source. '), item.source);
-  return el('a', { class: 'source-link', href: url, target: '_blank', rel: 'noopener noreferrer' },
-    'Read it at ' + item.source,
-    icon('external'),
-    el('span', { class: 'visually-hidden' }, `: ${item.headline} (opens in a new tab)`));
+  return outLink(item, url, 'source-link', 'Read it at ' + item.source);
+}
+
+// The source as a meta item: a link out, or its name alone with no usable address.
+function metaSource(item) {
+  const url = safeUrl(item.url);
+  return url ? outLink(item, url, 'meta-source', item.source) : item.source;
 }
 
 function followUp(ref, ctx) {
@@ -116,12 +136,11 @@ function followUp(ref, ctx) {
     ` (edition of ${ctx.editionLabel(ref.edition)}).`);
 }
 
-// "New", or which earlier editions also carried the story. Across all
-// editions "New" has no single meaning, so `showNew` turns it off there.
-function seenNote(item, ctx, { showNew = true } = {}) {
+// Which earlier editions also carried the story, if any did.
+function alsoIn(item, ctx) {
   if (item.alsoIn.length === 1) return ['Also in ', ctx.editionNumber(item.alsoIn[0])];
   if (item.alsoIn.length > 1) return `Also in ${item.alsoIn.length} earlier editions`;
-  return showNew && item.isNew ? 'New' : null;
+  return null;
 }
 
 // "What to do", or the advice as it stood for a past edition. With no real
@@ -183,10 +202,8 @@ export function story(item, ctx, { number = null, lead = false } = {}) {
       el('div', { class: 'story-label' },
         tag(item.action, { past }),
         meta([
-          item.topics[0] && topicLabel(item.topics[0]),
-          item.source,
+          topics(item),
           dateNode(item, sameYear(item) ? 'shortNoYear' : 'short'),
-          seenNote(item, ctx),
         ]))),
     el('div', { class: 'story-main' },
       (item.why || button) && whyWithToggle(item.why, button),
@@ -198,8 +215,11 @@ export function story(item, ctx, { number = null, lead = false } = {}) {
 
 // A compact story that opens in place, as shown on the Everything tab.
 // The headline is the toggle button and the whole row head is its click
-// target, so a closed row has one action. Listing all editions, it also names
-// its edition.
+// target, so a closed row has one action besides the source's link out. Above
+// the headline is the action label; below it, a meta line of topics, date and
+// source. "Top pick" and earlier editions are a second meta line that opens
+// with the row. Listing all editions, the first line also names the story's
+// edition.
 // A slim story's details load when it first opens. The loading and failure
 // notes are announced too, while the row is open; printing also builds closed
 // rows, and those stay silent.
@@ -226,26 +246,29 @@ export function row(item, ctx, { open = false, allEditions = false } = {}) {
     return body;
   }, { open });
 
-  const toggle = el('button', { class: 'row-toggle', type: 'button', 'aria-expanded': String(open), 'aria-controls': region.id }, item.headline);
+  const extra = [item.pick && 'Top pick', alsoIn(item, ctx)].filter(Boolean);
+  const more = extra.length ? collapse(() => meta(extra), { open }) : null;
+  const controls = more ? `${more.id} ${region.id}` : region.id;
+
+  const toggle = el('button', { class: 'row-toggle', type: 'button', 'aria-expanded': String(open), 'aria-controls': controls }, item.headline);
   const node = el('li', { class: 'row rule-top rule-light', id: `s-${item.id}`, 'data-action': item.action, 'data-past': past, 'data-open': open },
     el('div', { class: 'row-head' },
       el('h3', { class: 'row-title' }, toggle),
       el('span', { class: 'toggle-icon', 'aria-hidden': 'true' }),
-      // The meta of a Top picks story's rail, plus the Top pick flag and,
-      // across all editions, the edition.
+      // The action, drawn above the headline by site.css.
+      el('p', { class: 'row-kicker' }, tag(item.action, { past })),
       meta([
-        tag(item.action, { past }),
-        item.pick && el('span', { class: 'row-flag' }, 'Top pick'),
-        item.topics[0] && topicLabel(item.topics[0]),
-        item.source,
+        topics(item),
         dateNode(item, sameYear(item) ? 'shortNoYear' : 'short'),
+        metaSource(item),
         allEditions && ['In ', ctx.editionNumber(item.edition)],
-        seenNote(item, ctx, { showNew: !allEditions }),
-      ])),
+      ]),
+      more && more.node),
     region.node);
 
   const setOpen = (next) => {
     region.set(next);
+    more?.set(next);
     node.toggleAttribute('data-open', next);
     toggle.setAttribute('aria-expanded', String(next));
     // A load from memory settles before this timer fires, so only a real wait is announced.

@@ -107,8 +107,8 @@ a {
    control. z-index puts the layer above a later positioned neighbor, such as
    a ruled part, where a click on the overlap would otherwise land on the
    neighbor. */
-.button--small, a.step, .more-button, .tabs a, .colophon-facts a { position: relative; }
-.button--small::before, a.step::before, .more-button::before, .tabs a::before, .colophon-facts a::before, .theme-option::before {
+.button--small, a.step, .more-button, .tabs a, .colophon-facts a, .meta-source { position: relative; }
+.button--small::before, a.step::before, .more-button::before, .tabs a::before, .colophon-facts a::before, .theme-option::before, .meta-source::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -412,8 +412,9 @@ a {
 
 /* ---------- Action label ----------
    Bold uppercase type. "Act now" (called "Action advised" in a past edition)
-   is also filled in burnt orange, so it stands out in every list. In a meta
-   line the other levels are semibold and muted (see .meta .tag below). */
+   is also filled in burnt orange, so it stands out in every list. Above an
+   Everything headline the other levels are semibold and muted (see
+   .row-kicker below). */
 .tag {
   display: inline-block;
   color: var(--color-heading);
@@ -434,9 +435,11 @@ a {
   flex-wrap: wrap;
   row-gap: var(--space-1);
   /* Each item carries a divider on its left. The list is shifted and clipped
-     so a divider never shows at the start of a line, even after wrapping. */
+     on that side so a divider never shows at the start of a line, even after
+     wrapping. Above and below, the clip stands off by a control's height, so
+     a link's pointer target can reach past the line. */
   margin-left: calc(-1 * var(--space-2) - var(--line-thin));
-  clip-path: inset(0 0 0 calc(var(--space-2) + var(--line-thin)));
+  clip-path: inset(calc(-1 * var(--control-height)) 0 calc(-1 * var(--control-height)) calc(var(--space-2) + var(--line-thin)));
   font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-mono);
   color: var(--color-muted);
 }
@@ -445,6 +448,14 @@ a {
   padding-left: var(--space-2);
   border-left: var(--line-thin) solid var(--color-border);
 }
+/* The topics lead a story's meta line in capitals and the headline's ink,
+   apart from the plain facts after them, which stay muted. */
+.meta-topics {
+  color: var(--color-heading);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+}
+.meta-source .icon { margin-left: var(--space-1); vertical-align: var(--icon-inline-drop); }
 
 /* ---------- Story (Top picks) ----------
    Phones: one column. From 46rem a left rail holds the number, label and
@@ -537,9 +548,11 @@ a {
   /* Beside its headline, the number starts level with the headline's capitals. */
   .story-number { margin-top: var(--number-drop); }
   .story[data-lead] .story-number { margin-top: var(--number-drop-lead); }
-  /* In the narrow rail each meta item gets its own line. */
+  /* In the narrow rail each meta item gets its own line, and so does each topic. */
   .story-rail .meta { flex-direction: column; margin-left: 0; clip-path: none; }
   .story-rail .meta li { margin: 0; padding: 0; border: 0; }
+  .story-rail .meta-topics > span { display: block; }
+  .story-rail .meta-comma { display: none; }
 }
 
 @media (min-width: 60rem) {
@@ -716,8 +729,12 @@ a {
 }
 @media (hover: hover) {
   .more-button:hover .toggle-icon,
-  .row-head:hover > .toggle-icon,
   summary:hover > .toggle-icon {
+    --toggle-bar: var(--color-bg);
+    background: currentColor;
+  }
+  /* A rule of its own: a browser without :has() drops only this one. */
+  .row-head:hover:not(:has(.meta-source:hover)) > .toggle-icon {
     --toggle-bar: var(--color-bg);
     background: currentColor;
   }
@@ -1064,8 +1081,10 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 
 /* ---------- Row (Everything list) ----------
    One flat list. Every row has the same shape whatever the sort, filter or
-   scope: the headline with the open icon beside it, then one meta line that
-   starts with the story's own labels (action, Top pick). */
+   scope: the action, the headline with the open icon beside it, then one meta
+   line of topics, date and source. An open row adds a second meta line for
+   the rest. The headline comes first in the source; the grid places the
+   action above it. */
 /* The list, or the no-results row in its place, starts below the listing
    header. Phones: a block's space, the same as above the search box, so the
    header sits evenly between the tab track and the first rule. Side by side:
@@ -1079,9 +1098,9 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "title icon" "meta meta";
+  grid-template-areas: "kicker kicker" "title icon" "meta meta" "more more";
   align-items: start;
-  gap: var(--gap-tight) var(--space-4);
+  column-gap: var(--space-4);
   /* Side room for the hover shape and focus ring, taken back with the margin
      so text stays on the column edge. */
   margin-inline: calc(-1 * var(--space-2));
@@ -1095,15 +1114,17 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   margin-top: calc((var(--text-lg) * var(--leading-snug) - var(--icon-box)) / 2);
   color: var(--color-muted);
 }
-.row-head .meta { grid-area: meta; }
-/* The story's own labels lead the meta line, quietly: down a long list, only
-   "Act now" stands out, filled, so the headlines stay what the eye scans. */
-.row-flag {
-  color: var(--color-muted);
-  font: var(--weight-semibold) var(--text-xs) / var(--leading-snug) var(--font-sans);
-}
-.meta .tag:not([data-action="act"]) { color: var(--color-muted); font-weight: var(--weight-semibold); }
-.meta .tag[data-action="act"] { padding-block: var(--line-strong); }
+.row-head > .meta { grid-area: meta; margin-top: var(--gap-tight); }
+/* The second meta line sits as close as a wrapped line of the first. */
+.row-head > .collapse { grid-area: more; }
+.row-head > .collapse .meta { margin-top: var(--space-1); }
+/* The action sits above the headline, quietly: down a long list, only "Act
+   now" stands out, filled, so the headlines stay what the eye scans. Every
+   label has the filled one's height, so each headline starts the same
+   distance below its label. */
+.row-kicker { grid-area: kicker; display: flex; margin-bottom: var(--gap-tight); }
+.row-kicker .tag { padding-block: var(--line-strong); }
+.row-kicker .tag:not([data-action="act"]) { color: var(--color-muted); font-weight: var(--weight-semibold); }
 .row-title {
   grid-area: title;
   font: var(--weight-bold) var(--text-lg) / var(--leading-snug) var(--font-sans);
@@ -1118,8 +1139,12 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   text-align: left;
 }
 /* The whole row head is the click target; the headline is its name. The layer
-   sits above the icon and the meta line, which paint as layers of their own. */
+   sits above the icon, which paints as a layer of its own. */
 .row-toggle::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+/* The meta line sits above that layer and lets clicks through to it, except
+   on the source's link: a click there goes out and leaves the row as it is. */
+.row-head > .meta { position: relative; z-index: 2; pointer-events: none; }
+.row-head .meta-source { pointer-events: auto; }
 /* The row head draws the button's ring; a browser without :has() keeps the
    button's own. */
 @supports selector(:has(*)) {
@@ -1131,9 +1156,10 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 }
 @media (hover: hover) {
   /* The whole row opens in place, so the whole row shows hover, as a button
-     does: a wash, and the icon darkens and fills. */
-  .row-head:hover { background: var(--color-surface); }
-  .row-head:hover > .toggle-icon { color: var(--color-heading); }
+     does: a wash, and the icon darkens and fills. Over the source's link the
+     row stays plain, since a click there goes out. */
+  .row-head:hover:not(:has(.meta-source:hover)) { background: var(--color-surface); }
+  .row-head:hover:not(:has(.meta-source:hover)) > .toggle-icon { color: var(--color-heading); }
 }
 /* An open story ends with a block's room before the next row, the space a
    Top picks story has, so open stories stand apart from each other. */
