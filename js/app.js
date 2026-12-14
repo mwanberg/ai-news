@@ -76,8 +76,13 @@ function setAddress(method, hash = '') {
 
 const NO_FILTERS = { q: '', topics: [], actions: [], picks: false, newOnly: false, sort: 'rank' };
 const entryFor = (id) => index.editions.find((entry) => entry.id === id) || null;
-// An edition's number, oldest first: "No. 01".
-const issueNumber = (entry) => 'No. ' + String(index.editions.length - index.editions.indexOf(entry)).padStart(2, '0');
+// An edition's number, oldest first, as children for el(): "No. 01" on
+// screen, and the word "Number" in place of "No." for screen readers.
+const issueNumber = (entry) => [
+  el('span', { 'aria-hidden': 'true' }, 'No.'),
+  el('span', { class: 'visually-hidden' }, 'Number'),
+  ' ' + String(index.editions.length - index.editions.indexOf(entry)).padStart(2, '0'),
+];
 const editionParam = (id) => (id === index.editions[0].id ? null : id);
 
 // ---------- Context for the components ----------
@@ -138,7 +143,7 @@ function render() {
   document.title = [all && 'Everything', `Edition of ${ctx.editionLabel(current.id)}${past}`, 'AI News You Can Use']
     .filter(Boolean).join(' | ');
 
-  page.issue.textContent = issueNumber(current);
+  page.issue.replaceChildren(...issueNumber(current));
   page.day.textContent = formatDate(current.range_end || current.id, 'weekday');
 
   renderEditionBar(page.editions, {

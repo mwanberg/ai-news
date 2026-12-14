@@ -5,7 +5,7 @@
 //   ctx.storyHref(ref)    address of a story's permanent link
 //   ctx.viewHref(view)    address of a tab ('picks' or 'all'), keeping the edition, search and filters in use
 //   ctx.editionLabel(id)  an edition's date, for display
-//   ctx.editionNumber(id) an edition's number as the dateline shows it ("No. 01")
+//   ctx.editionNumber(id) an edition's number as the dateline shows it ("No. 01"), as children for el()
 //   ctx.full(item)        loads a story's full record when only the short one is in memory
 
 import { ACTIONS, actionLabel, topicLabel } from './config.js';
@@ -62,20 +62,18 @@ function collapse(content, { open = false } = {}) {
 }
 
 // The "More details" toggle for a collapse region: its label, then a plus in
-// a circle that turns into a minus. `titleId` names the story's headline,
-// which describes the button, since every story has one with the same label.
+// a circle that turns into a minus. The label stays the same open or closed,
+// so a screen reader announces the state once, from aria-expanded, and the
+// sign shows it on screen. `titleId` names the story's headline, which describes
+// the button, since every story has one with the same label.
 function moreButton(region, titleId) {
-  const closedLabel = 'More details';
-  const openLabel = 'Hide details';
-  const label = el('span', null, closedLabel);
   const button = el('button', {
     class: 'more-button', type: 'button', 'aria-expanded': 'false', 'aria-controls': region.id, 'aria-describedby': titleId,
-  }, label, el('span', { class: 'toggle-icon', 'aria-hidden': 'true' }));
+  }, 'More details', el('span', { class: 'toggle-icon', 'aria-hidden': 'true' }));
   button.addEventListener('click', () => {
     const next = !region.isOpen();
     region.set(next);
     button.setAttribute('aria-expanded', String(next));
-    label.textContent = next ? openLabel : closedLabel;
   });
   return button;
 }
@@ -121,7 +119,7 @@ function followUp(ref, ctx) {
 // "New", or which earlier editions also carried the story. Across all
 // editions "New" has no single meaning, so `showNew` turns it off there.
 function seenNote(item, ctx, { showNew = true } = {}) {
-  if (item.alsoIn.length === 1) return `Also in ${ctx.editionNumber(item.alsoIn[0])}`;
+  if (item.alsoIn.length === 1) return ['Also in ', ctx.editionNumber(item.alsoIn[0])];
   if (item.alsoIn.length > 1) return `Also in ${item.alsoIn.length} earlier editions`;
   return showNew && item.isNew ? 'New' : null;
 }
@@ -168,6 +166,9 @@ function whyWithToggle(why, button) {
 
 // A full story, as shown on the Top picks tab.
 // `number` is its place in the list; `lead` marks the first, larger story.
+// The headline comes first in the source, so a reader moving by heading
+// reaches it before the rail's label and meta; site.css places each part by
+// grid area.
 export function story(item, ctx, { number = null, lead = false } = {}) {
   const past = ctx.past(item);
   const hidden = details(item);
@@ -176,6 +177,7 @@ export function story(item, ctx, { number = null, lead = false } = {}) {
   const button = region && moreButton(region, titleId);
 
   return el('article', { class: 'story rule-bottom rule-light', 'data-action': item.action, 'data-lead': lead, 'data-past': past },
+    el('h3', { class: 'story-title', id: titleId }, item.headline),
     el('div', { class: 'story-rail' },
       number && el('span', { class: 'story-number', 'aria-hidden': 'true' }, String(number)),
       el('div', { class: 'story-label' },
@@ -186,7 +188,6 @@ export function story(item, ctx, { number = null, lead = false } = {}) {
           dateNode(item, sameYear(item) ? 'shortNoYear' : 'short'),
           seenNote(item, ctx),
         ]))),
-    el('h3', { class: 'story-title', id: titleId }, item.headline),
     el('div', { class: 'story-main' },
       (item.why || button) && whyWithToggle(item.why, button),
       region && region.node,
@@ -238,7 +239,7 @@ export function row(item, ctx, { open = false, allEditions = false } = {}) {
         item.topics[0] && topicLabel(item.topics[0]),
         item.source,
         dateNode(item, sameYear(item) ? 'shortNoYear' : 'short'),
-        allEditions && `In ${ctx.editionNumber(item.edition)}`,
+        allEditions && ['In ', ctx.editionNumber(item.edition)],
         seenNote(item, ctx, { showNew: !allEditions }),
       ])),
     region.node);

@@ -54,7 +54,10 @@ export function renderEverything(container, model, state, ctx, onChange) {
 
   // ---------- Search ----------
   const heading = el('h2', { class: 'visually-hidden' });
-  const search = el('input', { class: 'input', type: 'search', autocomplete: 'off', enterkeyhint: 'search' });
+  const search = el('input', { class: 'input', type: 'search', id: uid('search'), autocomplete: 'off', enterkeyhint: 'search' });
+  // Names the field for screen readers, with the same words as the placeholder,
+  // which the field shows on screen until someone types.
+  const searchLabel = el('label', { class: 'visually-hidden', for: search.id });
   // Typing waits for a pause; a pause that ends after the view is gone does nothing.
   const typed = debounce(() => { if (!lifetime.signal.aborted) changed({ smooth: false }); }, 120);
   search.addEventListener('input', () => { state.q = search.value; typed(); });
@@ -264,7 +267,7 @@ export function renderEverything(container, model, state, ctx, onChange) {
     const label = all ? 'Search all editions' : 'Search this edition';
     heading.textContent = all ? 'All stories in every edition' : 'All stories in this edition';
     search.placeholder = label;
-    search.setAttribute('aria-label', label);
+    searchLabel.textContent = label;
     if (search.value !== state.q) search.value = state.q;
     sort.value = state.sort;
     for (const option of scopeOptions) option.input.checked = option.input.value === state.scope;
@@ -325,7 +328,7 @@ export function renderEverything(container, model, state, ctx, onChange) {
       side,
       // The list column, beside the filters on wide screens.
       el('div', null,
-        el('div', { class: 'search' }, icon('search'), search),
+        el('search', { class: 'search' }, searchLabel, icon('search'), search),
         el('div', { class: 'results-head' },
           openFilters,
           el('label', { class: 'field' }, 'Sort by', el('span', { class: 'select' }, sort)),

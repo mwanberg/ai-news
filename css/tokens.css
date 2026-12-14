@@ -176,7 +176,7 @@
   --column-gap: var(--gap-group); /* between the rail, the reading column and what to do */
   --control-height: 2.75rem;  /* buttons, inputs, tabs: a comfortable tap target */
   --control-height-sm: 2.25rem;
-  --control-height-xs: 1.5rem; /* a segment of the footer's theme switch; 24px is the WCAG 2.2 minimum target size */
+  --control-height-xs: 1.5rem; /* a segment of the footer's theme switch, as drawn; its pointer target is --control-height */
   --sheet-width: 34rem;       /* the dialog panel on wide screens */
   --sheet-height: 44rem;
   /* Breakpoints: 37.5rem (the masthead goes to one line), 46rem (the rail

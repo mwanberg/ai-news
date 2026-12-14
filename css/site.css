@@ -101,6 +101,24 @@ a {
     box-shadow var(--motion-fast) var(--ease-out);
 }
 
+/* Controls drawn smaller than --control-height get a pointer target that
+   size without moving anything: a transparent layer centered on the control,
+   at least that tall and wide. Hover washes and focus rings stay on the drawn
+   control. z-index puts the layer above a later positioned neighbor, such as
+   a ruled part, where a click on the overlap would otherwise land on the
+   neighbor. */
+.button--small, a.step, .more-button, .tabs a, .colophon-facts a { position: relative; }
+.button--small::before, a.step::before, .more-button::before, .tabs a::before, .colophon-facts a::before, .theme-option::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--control-height));
+  height: max(100%, var(--control-height));
+  translate: -50% -50%;
+}
+
 /* ---------- Layout ---------- */
 .wrap {
   max-width: calc(var(--page-width) + 2 * var(--gutter));
@@ -738,7 +756,7 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 }
 .button--primary { background: var(--color-heading); color: var(--color-bg); }
 .button--wide { width: 100%; }
-/* For actions beside text or in a narrow column: Search all editions, and Clear filters in the side column. */
+/* For actions beside text or in a narrow column: Search all editions, Clear search and filters, and Clear filters in the side column. */
 .button--small { min-height: var(--control-height-sm); padding: 0 var(--space-3); }
 @media (hover: hover) {
   .button:hover { background: var(--color-heading); color: var(--color-bg); }
@@ -801,7 +819,8 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   font: var(--weight-regular) var(--text-sm) / var(--leading-snug) var(--font-sans);
 }
 .input::placeholder { color: var(--color-muted); opacity: 1; }
-.search { position: relative; }
+/* The <search> landmark; a browser that does not know the element lays it out inline. */
+.search { position: relative; display: block; }
 .search .icon {
   position: absolute;
   left: var(--space-3);
@@ -1321,7 +1340,8 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 }
 .theme-options[data-direction="right"] .theme-thumb { transition-delay: var(--motion-liquid-lag), 0s, 0s; }
 .theme-options[data-direction="left"] .theme-thumb { transition-delay: 0s, var(--motion-liquid-lag), 0s; }
-.theme-option { position: relative; z-index: 1; display: flex; }
+/* The pointer cursor shows over the whole target, which reaches past the input. */
+.theme-option { position: relative; z-index: 1; display: flex; cursor: pointer; }
 .theme-option input {
   position: absolute;
   inset: 0;
@@ -1346,7 +1366,8 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 .theme-option input:checked + span { color: var(--color-bg); }
 .theme-option input:focus-visible + span { outline: var(--line-heavy) solid var(--color-focus); outline-offset: var(--line-thin); }
 @media (hover: hover) {
-  .theme-option input:not(:checked):hover + span { color: var(--color-heading); background: var(--color-surface); }
+  /* Keyed to the label, so the wash shows wherever its target is pointed at. */
+  .theme-option:hover input:not(:checked) + span { color: var(--color-heading); background: var(--color-surface); }
 }
 /* Forced colors repaint the pill in the page color and every label in the
    text color, so the current choice takes the selection colors. Its label
