@@ -36,7 +36,14 @@ function choose(value) {
 
 const wanted = () => chosen && !plain.matches;
 
-/** Bring the masthead title in line with the reader's choice. Safe to call again at any time. */
+/**
+ * Brings the masthead title in line with the reader's choice. Safe to call
+ * again at any time.
+ *
+ * @returns {Promise<void>} Resolves once the title is drawn or left plain. A
+ *   failed script load is logged rather than passed on, and the title stays
+ *   plain.
+ */
 export async function drawTitle() {
   const drawn = heading.querySelector('circuit-title');
   if (!wanted()) {
@@ -57,13 +64,22 @@ export async function drawTitle() {
   heading.append(title);
 }
 
-/** The footer's switch for the title effect, hidden where the title stays plain. */
+let control = null;
+
+/**
+ * The footer's switch for the title effect, hidden where the title stays plain.
+ * The page has one: it is built on the first call and returned by every call.
+ *
+ * @returns {HTMLFieldSetElement}
+ */
 export function titleEffectSwitch() {
-  const control = segmented('Title effect', CHOICES, chosen ? 'on' : 'off', choose);
-  control.hidden = plain.matches;
-  plain.addEventListener('change', () => {
+  if (!control) {
+    control = segmented('Title effect', CHOICES, chosen ? 'on' : 'off', choose);
     control.hidden = plain.matches;
-    drawTitle();
-  });
+    plain.addEventListener('change', () => {
+      control.hidden = plain.matches;
+      drawTitle();
+    });
+  }
   return control;
 }

@@ -87,7 +87,17 @@ function moreButton(region, titleId) {
   return button;
 }
 
-// A modal dialog: a sheet that slides up on phones, a centered panel on wide screens.
+/**
+ * A modal dialog: a sheet that slides up on phones, a centered panel on wide
+ * screens. Its close button and a click outside it close it. It is returned
+ * unattached; the caller adds it to the page and opens it with showModal().
+ *
+ * @param {string} title - The dialog's heading and accessible name.
+ * @param {*} body - Content for the dialog's body, in any form el() takes as
+ *   children.
+ * @param {*} [footer] - Content for a footer below the body; none when falsy.
+ * @returns {HTMLDialogElement}
+ */
 export function sheet(title, body, footer) {
   const titleId = uid('sheet-title');
   const close = el('button', { class: 'icon-button icon-button--bare', type: 'button', 'aria-label': 'Close' }, icon('close'));
@@ -183,11 +193,19 @@ function whyWithToggle(why, button) {
   return el('p', { class: 'story-why' }, head, el('span', { class: 'nowrap' }, tail, ' ', button));
 }
 
-// A full story, as shown on the Top picks tab.
-// `number` is its place in the list; `lead` marks the first, larger story.
-// The headline comes first in the source, so a reader moving by heading
-// reaches it before the rail's label and meta; site.css places each part by
-// grid area.
+/**
+ * A full story, as shown on the Top picks tab. The headline comes first in the
+ * source, so a reader moving by heading reaches it before the rail's label and
+ * meta; site.css places each part by grid area.
+ *
+ * @param {Object} item - A story from loadEdition().
+ * @param {Object} ctx - The page context described at the top of this file.
+ * @param {Object} [options]
+ * @param {?number} [options.number=null] - Its place in the list; no number
+ *   shows when null.
+ * @param {boolean} [options.lead=false] - Marks the first, larger story.
+ * @returns {HTMLElement} An article element.
+ */
 export function story(item, ctx, { number = null, lead = false } = {}) {
   const past = ctx.past(item);
   const hidden = details(item);
@@ -213,19 +231,30 @@ export function story(item, ctx, { number = null, lead = false } = {}) {
     el('p', { class: 'story-source' }, sourceLink(item)));
 }
 
-// A compact story that opens in place, as shown on the Everything tab.
-// The headline is the toggle button and the whole row head is its click
-// target, so a closed row has one action besides the source's link out. Above
-// the headline is the action label; below it, a meta line of topics, date and
-// source. "Top pick" and earlier editions are a second meta line that opens
-// with the row. Listing all editions, the first line also names the story's
-// edition.
-// A slim story's details load when it first opens. The loading and failure
-// notes are announced too, while the row is open; printing also builds closed
-// rows, and those stay silent.
 const LOADING = 'Loading the details.';
 const LOAD_FAILED = 'The details could not be loaded. Check your connection and try again.';
 
+/**
+ * A compact story that opens in place, as shown on the Everything tab. The
+ * headline is the toggle button and the whole row head is its click target, so
+ * a closed row has one action besides the source's link out. Above the headline
+ * is the action label; below it, a meta line of topics, date and source. "Top
+ * pick" and earlier editions are a second meta line that opens with the row.
+ * Listing all editions, the first line also names the story's edition.
+ *
+ * A slim story's details load when it first opens. The loading and failure
+ * notes are announced too, while the row is open; printing also builds closed
+ * rows, and those stay silent.
+ *
+ * @param {Object} item - A story from loadEdition() or loadSearch().
+ * @param {Object} ctx - The page context described at the top of this file.
+ * @param {Object} [options]
+ * @param {boolean} [options.open=false] - Whether the row starts open.
+ * @param {boolean} [options.allEditions=false] - Whether the list spans all
+ *   editions, so the row names its edition.
+ * @returns {{node: HTMLLIElement, setOpen: function(boolean): void}} The row,
+ *   and a way to open or close it.
+ */
 export function row(item, ctx, { open = false, allEditions = false } = {}) {
   const past = ctx.past(item);
   let loading = false;
@@ -278,9 +307,22 @@ export function row(item, ctx, { open = false, allEditions = false } = {}) {
   return { node, setOpen };
 }
 
-// A real checkbox or radio button drawn as a full-width row, with an optional
-// live count. setCount(n) writes the count, with its unit as hidden text so
-// the choice is named "Security 10 stories"; it is null without a count.
+/**
+ * A real checkbox or radio button drawn as a full-width row, with an optional
+ * live count.
+ *
+ * @param {string} label
+ * @param {Object} [options]
+ * @param {string} [options.type=checkbox] - 'checkbox' or 'radio'.
+ * @param {?string} [options.name=null] - The input's name, shared by the radio
+ *   buttons of one set.
+ * @param {?string} [options.value=null] - The input's value.
+ * @param {boolean} [options.checked=false]
+ * @param {boolean} [options.count=true] - Whether a live count shows.
+ * @returns {{node: HTMLLabelElement, input: HTMLInputElement, setCount: (null|function(number): void)}}
+ *   `setCount(n)` writes the count, with its unit as hidden text so the choice
+ *   is named "Security 10 stories"; it is null without a count.
+ */
 export function choice(label, { type = 'checkbox', name = null, value = null, checked = false, count = true } = {}) {
   const input = el('input', { type, name, value, checked });
   const counter = count ? el('span', { class: 'choice-count' }) : null;
@@ -293,7 +335,13 @@ export function choice(label, { type = 'checkbox', name = null, value = null, ch
   return { node, input, setCount };
 }
 
-// A named group of choices: its label, then the list the choices go in.
+/**
+ * A named group of choices: its label, then the list the choices go in.
+ *
+ * @param {string} label - Names the group.
+ * @returns {{node: HTMLElement, list: HTMLElement}} The group, and the list to
+ *   append each choice's node to.
+ */
 export function choiceGroup(label) {
   const labelId = uid('label');
   const list = el('div', { class: 'choices' });
@@ -304,16 +352,21 @@ export function choiceGroup(label) {
 
 // ---------- Footer settings ----------
 
-// One setting with a few choices: a named group of radio buttons drawn as one
-// segmented control, with a pill under the current choice that flows to the
-// next one. `legend` names the group; `choices` is a list of [value, label]
-// pairs; `chosen` is the value checked at first; `onChange` gets the value
-// the reader chose. Returns the fieldset. The pill's edges are set here, from
-// the chosen label's box, and the transitions in site.css move them, leading
-// edge first.
+/**
+ * One setting with a few choices: a named group of radio buttons drawn as one
+ * segmented control, with a pill under the current choice that flows to the
+ * next one. The pill's edges are set here, from the chosen label's box, and the
+ * transitions in site.css move them, leading edge first.
+ *
+ * @param {string} legend - Names the group.
+ * @param {Array.<Array.<string>>} choices - [value, label] pairs; at least one.
+ * @param {string} chosen - The value checked at first. A value that is not one
+ *   of the choices checks the first, so one choice is always checked.
+ * @param {function(string): void} onChange - Gets the value the reader chose.
+ * @returns {HTMLFieldSetElement}
+ */
 export function segmented(legend, choices, chosen, onChange) {
   const name = uid('setting');
-  // A value that is not one of the choices shows the first, so one choice is always checked.
   let current = Math.max(0, choices.findIndex(([value]) => value === chosen));
   const thumb = el('span', { class: 'segmented-thumb', 'aria-hidden': 'true' });
   const track = el('div', { class: 'segmented-options' }, thumb);
@@ -378,7 +431,12 @@ function setTheme(theme) {
   }
 }
 
-// The footer's theme setting: Auto, Light or Dark, starting from the theme on the root.
+/**
+ * The footer's theme setting: Auto, Light or Dark, starting from the theme on
+ * the root.
+ *
+ * @returns {HTMLFieldSetElement}
+ */
 export function themeSwitch() {
   return segmented('Theme', THEMES, document.documentElement.dataset.theme || 'auto', setTheme);
 }

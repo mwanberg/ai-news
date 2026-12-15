@@ -15,10 +15,35 @@ import { row, choice, choiceGroup, sheet } from './components.js';
 
 const SIDE_BY_SIDE = '(min-width: 60rem)'; // matches the breakpoint in site.css
 
-// model: { edition, editions, search, canSearchAll, loadSearch }
-//   search is every story in every edition, or null until loadSearch() has run.
-// state: the shared page state   ctx: see components.js
-// onChange: called after every change, to update the address
+/**
+ * Draws the Everything tab into container, replacing what was there.
+ *
+ * @param {HTMLElement} container
+ * @param {Object} model
+ * @param {Object} model.edition - The edition on show, from loadEdition().
+ * @param {Object[]} model.editions - Every edition entry.
+ * @param {?Object[]} model.search - Every story in every edition, or null until
+ *   loadSearch() has run. The view stores the stories here once it loads them.
+ * @param {boolean} model.canSearchAll - Whether the search across all editions
+ *   is offered.
+ * @param {function(): Promise<Object[]>} model.loadSearch - Loads every story
+ *   in every edition.
+ * @param {Object} state - The shared page state, read and changed in place. A
+ *   scope, topic or "New" choice that cannot apply here is dropped.
+ * @param {Object} ctx - The page context; its members are listed at the top of
+ *   components.js.
+ * @param {function(): void} onChange - Called after every change, to update the
+ *   address.
+ * @returns {{cleanup: function(): void, reveal: function(string, Object=): boolean, resultCount: function(): string}}
+ *   The view's controls. `cleanup()` removes its page-wide listener and cancels
+ *   its pending work, for when the view is replaced. `reveal(id, { focus })`
+ *   opens one story and brings it into view, for permanent links, clearing any
+ *   filters that hide it; it returns false when the scope has no story with
+ *   that id. `focus: true` moves focus to the story too, for a reader who
+ *   followed a link to it; a page opened at the story's address leaves focus
+ *   alone. `resultCount()` returns the count line's words, for app.js to
+ *   announce a change of view.
+ */
 export function renderEverything(container, model, state, ctx, onChange) {
   const lifetime = new AbortController();
   const { canSearchAll } = model;
@@ -302,9 +327,6 @@ export function renderEverything(container, model, state, ctx, onChange) {
     hint.hidden = all || !canSearchAll;
   }
 
-  // Open one story and bring it into view; used by permanent links.
-  // `focus` moves focus to the story too, for a reader who followed a link to
-  // it; a page opened at the story's address leaves focus alone.
   function reveal(id, { focus = false } = {}) {
     const target = items().find((item) => item.id === id);
     if (!target) return false;
@@ -337,6 +359,5 @@ export function renderEverything(container, model, state, ctx, onChange) {
     filterSheet);
   update();
 
-  // resultCount() returns the count line's words, for app.js to announce a change of view.
   return { cleanup: () => lifetime.abort(), reveal, resultCount: () => count.textContent };
 }

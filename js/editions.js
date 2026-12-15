@@ -18,7 +18,19 @@ function summary(entry) {
   return (covers ? `Covers ${covers}. ` : '') + count + (entry.lead_headline ? `Top story: ${entry.lead_headline}` : '');
 }
 
-// editions: newest first. current: the entry on show. hrefFor(id): its address.
+/**
+ * Draws the edition bar into container, replacing what was there. With a single
+ * edition it is one line naming that edition.
+ *
+ * @param {HTMLElement} container
+ * @param {Object} options
+ * @param {Object[]} options.editions - Edition entries from loadIndex(), newest
+ *   first.
+ * @param {Object} options.current - The entry on show, matched to editions by
+ *   its id.
+ * @param {function(string): string} options.hrefFor - The address of an
+ *   edition, given its id.
+ */
 export function renderEditionBar(container, { editions, current, hrefFor }) {
   if (editions.length < 2) {
     container.replaceChildren(el('p', { class: 'edition-line' }, `Edition of ${name(current)}`));
@@ -26,9 +38,9 @@ export function renderEditionBar(container, { editions, current, hrefFor }) {
   }
 
   const latest = editions[0];
-  const index = editions.indexOf(current);
-  const newer = editions[index - 1];
-  const older = editions[index + 1];
+  const index = editions.findIndex((entry) => entry.id === current.id);
+  const newer = index > 0 ? editions[index - 1] : undefined;
+  const older = index >= 0 ? editions[index + 1] : undefined;
 
   // Older and newer editions, as an arrow with the edition's date beside it on
   // wider screens. With no older edition a dim arrow keeps the bar's shape, out
@@ -60,7 +72,7 @@ export function renderEditionBar(container, { editions, current, hrefFor }) {
     el('ul', null, entries.map((entry) => el('li', null,
       el('a', {
         class: 'edition-link', href: hrefFor(entry.id), 'data-edition': entry.id,
-        'aria-current': entry === current ? 'true' : null,
+        'aria-current': entry.id === current.id ? 'true' : null,
       },
       el('span', { class: 'edition-name' }, name(entry), entry === latest && el('span', { class: 'flag' }, 'Latest')),
       el('span', { class: 'edition-lead' }, summary(entry))))))));
@@ -68,7 +80,7 @@ export function renderEditionBar(container, { editions, current, hrefFor }) {
   const dialog = sheet('Editions', yearList);
   const open = el('button', { class: 'edition-button', type: 'button', 'aria-haspopup': 'dialog' },
     el('span', { class: 'edition-name' }, el('span', { class: 'edition-prefix' }, 'Edition of '), name(current)),
-    current === latest && el('span', { class: 'flag' }, 'Latest'),
+    current.id === latest.id && el('span', { class: 'flag' }, 'Latest'),
     icon('chevron-down'),
     el('span', { class: 'visually-hidden' }, ' (choose another edition)'));
   open.addEventListener('click', () => {

@@ -5,7 +5,7 @@ import { SETTINGS, ACTIONS, topicLabel } from './config.js';
 import { text } from './util.js';
 
 const editionCache = new Map(); // edition id -> promise of the prepared edition
-let searchLoad = null;          // promise of every story in every edition, once asked for
+let searchLoad = null;          // { key, stories }: the years asked for, and the promise of every story in them
 
 async function getJson(path) {
   // Revalidate each time: a new edition replaces editions.json at the same address.
@@ -14,7 +14,13 @@ async function getJson(path) {
   return response.json();
 }
 
-// The list of editions, newest first, and the years the search index covers.
+/**
+ * Loads the list of editions, newest first, and the years the search index
+ * covers. Entries without an id or a file are dropped.
+ *
+ * @returns {Promise<{editions: Object[], searchYears: string[]}>} Rejects when
+ *   the list cannot be fetched or read, or lists no editions.
+ */
 export async function loadIndex() {
   const list = await getJson(SETTINGS.editionsUrl);
   const editions = Array.isArray(list && list.editions) ? list.editions.filter((entry) => entry && entry.id && entry.file) : [];
@@ -22,6 +28,16 @@ export async function loadIndex() {
   return { editions, searchYears: Array.isArray(list.search_years) ? list.search_years : [] };
 }
 
+/**
+ * Loads one edition and prepares its stories. Each edition loads once per page;
+ * a failed load is dropped, so a later call loads it again.
+ *
+ * @param {Object} entry - An edition entry from loadIndex().
+ * @returns {Promise<{id: string, run: Object, newCount: ?number, items: Object[]}>}
+ *   The edition, with its run details and stories. Rejects when the edition
+ *   cannot be fetched or read.
+ * @throws {TypeError} When entry is null or undefined.
+ */
 export function loadEdition(entry) {
   if (!editionCache.has(entry.id)) {
     const loading = getJson(entry.file).then((data) => ({
@@ -36,14 +52,26 @@ export function loadEdition(entry) {
   return editionCache.get(entry.id);
 }
 
-// Every story once, at its newest appearance. Loaded only when a reader searches all editions.
+/**
+ * Loads every story once, at its newest appearance, for a reader who searches
+ * all editions. The stories are slim: they carry only the search index's short
+ * record. Calls for the same years share one load until it fails.
+ *
+ * @param {string[]} years - The years the search index covers, from
+ *   loadIndex().
+ * @returns {Promise<Object[]>} The stories. Rejects when any year's index
+ *   cannot be fetched or read.
+ */
 export function loadSearch(years) {
-  if (!searchLoad) {
-    searchLoad = Promise.all(years.map((year) => getJson(`${SETTINGS.searchUrl}/${year}.json`)))
+  const key = years.join(',');
+  if (!searchLoad || searchLoad.key !== key) {
+    const stories = Promise.all(years.map((year) => getJson(`${SETTINGS.searchUrl}/${year}.json`)))
       .then((files) => files.flatMap((file) => file.items || []).map((raw, index) => normalize(raw, index, raw.edition, true)));
-    searchLoad.catch(() => { searchLoad = null; });
+    const load = { key, stories };
+    stories.catch(() => { if (searchLoad === load) searchLoad = null; });
+    searchLoad = load;
   }
-  return searchLoad;
+  return searchLoad.stories;
 }
 
 function normalize(raw, index, edition, slim) {
@@ -77,8 +105,21 @@ function normalize(raw, index, edition, slim) {
   return item;
 }
 
-// Within a filter group any choice may match; across groups all must match.
-// `skip` leaves one group out, which is how each choice gets its live count.
+/**
+ * The stories that match the search and filters. Within a filter group any
+ * choice may match; across groups all must match.
+ *
+ * @param {Object[]} items - Stories from loadEdition() or loadSearch().
+ * @param {Object} state - The page state.
+ * @param {string} state.q - Search words, all of which must appear.
+ * @param {string[]} state.topics - Topic ids.
+ * @param {string[]} state.actions - Action ids.
+ * @param {boolean} state.picks - Top picks only.
+ * @param {boolean} state.newOnly - New stories only.
+ * @param {string} [skip] - 'topic', 'action', 'picks' or 'new': leaves that
+ *   group out, which is how each choice gets its live count.
+ * @returns {Object[]} A new array, in the order of items.
+ */
 export function filterItems(items, state, skip) {
   const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
   return items.filter((item) =>
@@ -95,6 +136,14 @@ const SORTERS = {
   newest: (a, b) => b.date.localeCompare(a.date) || newestEdition(a, b) || a.rank - b.rank,
 };
 
+/**
+ * A sorted copy of the stories. 'rank' orders by edition, newest first, then by
+ * rank; 'newest' orders by the story's date, newest first.
+ *
+ * @param {Object[]} items - Stories from loadEdition() or loadSearch().
+ * @param {string} sort - A key of SORTS; any other value sorts by rank.
+ * @returns {Object[]}
+ */
 export function sortItems(items, sort) {
   return [...items].sort(SORTERS[sort] || SORTERS.rank);
 }

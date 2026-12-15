@@ -6,6 +6,14 @@
 import { el, icon, countWord } from './util.js';
 import { story } from './components.js';
 
+/**
+ * Draws the Top picks tab into container, replacing what was there.
+ *
+ * @param {HTMLElement} container
+ * @param {Object} edition - An edition from loadEdition().
+ * @param {Object} ctx - The page context; its members are listed at the top of
+ *   components.js.
+ */
 export function renderPicks(container, edition, ctx) {
   const picks = edition.items.filter((item) => item.pick);
   container.replaceChildren(el('section', { 'aria-labelledby': 'top-picks' },
