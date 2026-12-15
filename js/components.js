@@ -311,7 +311,8 @@ export function choiceGroup(label) {
 // [value, label] pairs, and `onChange` gets the value the reader chose.
 export function segmented(legend, choices, chosen, onChange) {
   const name = uid('setting');
-  let current = choices.findIndex(([value]) => value === chosen);
+  // A value that is not one of the choices shows the first, so one choice is always checked.
+  let current = Math.max(0, choices.findIndex(([value]) => value === chosen));
   const thumb = el('span', { class: 'segmented-thumb', 'aria-hidden': 'true' });
   const track = el('div', { class: 'segmented-options' }, thumb);
 

@@ -124,7 +124,8 @@ class TileSource {
 const TILES = new Map();
 function loadTile(url, layers) {
   const key = url + '|' + JSON.stringify(layers);
-  if (!TILES.has(key)) TILES.set(key, fetch(url).then(r => { if (!r.ok) throw new Error(`couldn't load the tile (${r.status})`); return r.text(); }).then(t => new TileSource(t, layers)));
+  /* a failed load is forgotten, so the next build tries again */
+  if (!TILES.has(key)) TILES.set(key, fetch(url).then(r => { if (!r.ok) throw new Error(`couldn't load the tile (${r.status})`); return r.text(); }).then(t => new TileSource(t, layers)).catch(e => { TILES.delete(key); throw e; }));
   return TILES.get(key);
 }
 
@@ -136,7 +137,11 @@ let probe = null;
 function cssColor(v) {
   v = (v || '').trim(); if (!v) return null;
   probe = probe || mk(1, 1).getContext('2d', { willReadFrequently: true });
-  probe.clearRect(0, 0, 1, 1); probe.fillStyle = '#000'; probe.fillStyle = v; probe.fillRect(0, 0, 1, 1);
+  /* a canvas ignores a color it cannot parse and keeps the one before, so an invalid color shows as two
+     different answers after two different starting colors */
+  probe.fillStyle = '#fff'; probe.fillStyle = v; const first = probe.fillStyle;
+  probe.clearRect(0, 0, 1, 1); probe.fillStyle = '#000'; probe.fillStyle = v; if (probe.fillStyle !== first) return null;
+  probe.fillRect(0, 0, 1, 1);
   const d = probe.getImageData(0, 0, 1, 1).data; return d[3] ? [d[0], d[1], d[2]] : null;
 }
 const lum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
@@ -152,7 +157,7 @@ const num = (v, d) => { const x = parseFloat(v); return Number.isFinite(x) ? x :
 const flag = (el, name, d) => { if (!el.hasAttribute(name)) return d; const v = (el.getAttribute(name) || '').trim().toLowerCase(); return !(v === 'off' || v === 'false' || v === '0' || v === 'no'); };
 
 /* ------------------------------------------------------------------------------------------
-   Engine: one per title. All state lives in this closure, so any number of titles can share a page.
+   Engine: one per title. Each title's state lives in this closure, so any number of titles can share a page.
    ------------------------------------------------------------------------------------------ */
 function createEngine(host, cv, box) {
   const ctx = cv.getContext('2d');
@@ -194,7 +199,7 @@ function drawGlints(){
   const hi=`rgb(${LUT[765]},${LUT[766]},${LUT[767]})`,core='#fff';
   ctx.globalCompositeOperation='lighter';
   /* once a fade starts, glints burn out within about a tenth of a second instead of lingering on the nodes */
-  for(let k=glints.length-1;k>=0;k--){const g=glints[k];if(!holding&&!g.q){g.q=1;g.life=Math.max(g.life,g.d*.6)}g.life+=holding?1:1.5;const p=g.life/g.d;if(p>=1){glints.splice(k,1);continue}
+  for(let k=glints.length-1;k>=0;k--){const g=glints[k];if(!holding&&!g.q){g.q=1;g.life=Math.max(g.life,g.d*.6)}g.life+=(holding?1:1.5)*dtK;const p=g.life/g.d;if(p>=1){glints.splice(k,1);continue}
     const a=Math.sin(Math.PI*p),s=g.s*dpr*(.55+.45*a);
     ctx.save();ctx.translate(g.x*dpr,g.y*dpr);ctx.rotate(g.r);
     ctx.globalAlpha=a*.5;ctx.fillStyle=hi;star(ctx,s*1.6);
@@ -203,7 +208,7 @@ function drawGlints(){
 }
 
 /* feeding model: lines under the pointer are fed every frame. Light grows outward along the lines
-   at the growth speed, dimming with distance, and holds while fed. Lines that stop being fed fade. */
+   at the growth speed and holds while fed. Lines that stop being fed fade. */
 let LEVEL=.45;/* every lit line glows at this one brightness (the brightness option) */
 /* how fast the dark travels back toward the pointer's last position once feeding stops, in spread steps per
    second, so a small lit patch goes out sooner than a whole lit title. The fade-sweep option caps the trip */
@@ -251,7 +256,7 @@ function buildJumps(tileCss){
   const par=new Int32Array(nc).map((_,i)=>i),find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
   for(const[len,a,b,ca,cb]of[...best.values()].sort((p,q)=>p[0]-q[0])){const ra=find(ca),rb=find(cb);if(ra===rb)continue;par[ra]=rb;js.push(a,b);jt.push(b,a);for(const q of[a,b]){const rn=Math.random();NODES.push({x:(q%cols-1)*cell+cell/2,y:((q/cols|0)-1)*cell+cell/2,c:q,r:4,pr:cell*.6,rnd:rn,tau:.22+.011*16*(.45+1.6*rn**1.8)})}}
   JS=Int32Array.from(js);JT=Int32Array.from(jt);nJ=js.length;
-  /* distance along the wires to the nearest node (0 at a node, 1 from about 44px away), so wire middles fade first */
+  /* distance along the wires to the nearest node (0 at a node, 1 from 22 cells away), so wire middles fade first */
   NDn=new Float32Array(N).fill(1);VR=new Float32Array(N);
   const nq=new Int32Array(N),nd2=new Int32Array(N).fill(-1);let qa=0,qb=0;
   for(const nd of NODES)if(nd2[nd.c]<0){nd2[nd.c]=0;nq[qb++]=nd.c}
@@ -269,7 +274,24 @@ function buildJumps(tileCss){
   TAU=new Float32Array(N);
   for(let j=0;j<n;j++){const i=L[j],base=KT[i]?.3:TK[i]?.13:.1;TAU[i]=base*(1+1.6*(1-NDn[i]))*(1+.3*VR[i])}
 }
+/* not held: the dark sweeps back along the wires toward where the pointer last fed. dn is how far a
+   wire's light had traveled from there (0 at the pointer, 1 at the furthest lit wire); the furthest
+   wires start to cool at once and the nearest wait SW seconds, so the light retreats to that point
+   and goes out there last. Each wire then cools at its own rate: wire middles go sooner than the
+   parts near nodes (NDn), and each wire varies slightly in timing (VR). Nothing new lights. Cooling
+   follows the clock, not the spread's steps, so it runs once a frame */
+function cool(){
+  if(fadeSc<0){fadeSc=sc;let m=40;for(let j=0;j<n;j++){const i=L[j];B0[i]=E[i];if(E[i]>.02){const d=sc-Tm[i];if(d>m&&d<1e6)m=d}}fadeMax=m;coolT0=fadeStart;coolSc=sc;coolMax=m;SW=Math.max(.1,Math.min(opt.sweep,m/SWEEP_RATE))}
+  const ts=(now-fadeStart)/1000;let mx=0;
+  for(let j=0;j<n;j++){const i=L[j],b0=B0[i];let ne=0;
+    if(b0>.001&&E[i]>0){const dn=Math.min(1,Math.max(0,(fadeSc-Tm[i])/fadeMax)),vr=VR[i];
+      /* cools exponentially at its own rate; the glow fades as it cools and goes dark below glowing temperature (TH) */
+      const x=Math.exp(-Math.max(0,ts-(vr+1)*.03-SW*(1-dn))/(TAU[i]*(1-.55*dn)*Tb/.73));ne=x<=TH?0:b0*((x-TH)/(1-TH))**1.25}
+    E[i]=ne;Fr[i]=0;if(ne>mx)mx=ne}
+  maxE=mx;
+}
 function step(){
+  if(!holding){cool();for(const i of srcList)Src[i]=0;srcList.length=0;return}
   /* growth eases out: it starts at about twice the set speed and settles to a little over half of it */
   const spd=opt.speed*.55*(.6+1.4*Math.exp(-feedT/1.6));
   acc+=spd*dtK;let steps=0;while(acc>=1){acc-=1;steps++}
@@ -277,22 +299,8 @@ function step(){
     /* no dimming with distance: the light grows at the growth speed for as long as it's fed */
     const cw=cols,dd=Math.pow(opt.fade,1/spd);
     const OFF=[-1,1,-cw,cw,-cw-1,-cw+1,cw-1,cw+1];
-    const feeding=holding,ease=.3;
+    const ease=.3;
     for(let it=0;it<steps;it++){sc++;let mx=0;
-      if(!feeding){
-        /* not held: the dark sweeps back along the wires toward where the pointer last fed. dn is how far a
-           wire's light had traveled from there (0 at the pointer, 1 at the furthest lit wire); the furthest
-           wires start to cool at once and the nearest wait SW seconds, so the light retreats to that point
-           and goes out there last. Each wire then cools at its own rate: wire middles go sooner than the
-           parts near nodes (NDn), and each wire varies slightly in timing (VR). Nothing new lights */
-        if(fadeSc<0){fadeSc=sc;let m=40;for(let j=0;j<n;j++){const i=L[j];B0[i]=E[i];if(E[i]>.02){const d=sc-Tm[i];if(d>m&&d<1e6)m=d}}fadeMax=m;coolT0=fadeStart;coolSc=sc;coolMax=m;SW=Math.max(.1,Math.min(opt.sweep,m/SWEEP_RATE))}
-        const ts=(now-fadeStart)/1000;
-        for(let j=0;j<n;j++){const i=L[j],b0=B0[i];let ne=0;
-          if(b0>.001&&E[i]>0){const dn=Math.min(1,Math.max(0,(fadeSc-Tm[i])/fadeMax)),vr=VR[i];
-            /* cools exponentially at its own rate; the glow fades as it cools and goes dark below glowing temperature (TH) */
-            const x=Math.exp(-Math.max(0,ts-(vr+1)*.03-SW*(1-dn))/(TAU[i]*(1-.55*dn)*Tb/.73));ne=x<=TH?0:b0*((x-TH)/(1-TH))**1.25}
-          E2[i]=ne;V2[i]=V[i];Tm2[i]=Tm[i];Fr2[i]=0;if(ne>mx)mx=ne}
-        let t=E;E=E2;E2=t;t=V;V=V2;V2=t;let u=Tm;Tm=Tm2;Tm2=u;u=Fr;Fr=Fr2;Fr2=u;maxE=mx;continue}
       fadeSc=-1;
       for(let j=0;j<n;j++){const i=L[j],e=E[i],c=C[i],own=Tm[i];let bt=own,v=0;
         if(Src[i]>0){bt=sc;v=Src[i]}
@@ -389,13 +397,13 @@ function render(){
     for(const nd of NODES){const d=D[nd.c];
       /* after coming back mid-fade, a cooling node keeps cooling until the new spread actually relights its wire */
       const cooling=!holding||(nd.f&&(RG[nd.c]||E[nd.c]<.02));
-      if(!cooling){nd.f=0;nd.s=1;nd.h=0;nd.v=d>=(nd.v||0)?d:Math.max(d,nd.v*.974)}
+      if(!cooling){nd.f=0;nd.s=1;nd.h=0;nd.v=d>=(nd.v||0)?d:Math.max(d,nd.v*.974**dtK)}
       else{if(!nd.f){nd.f=1;nd.v0=Math.max(nd.v||0,E[nd.c]>.02?LEVEL:0);nd.cs=fadeStart;nd.dn=fadeSc>=0?Math.min(1,Math.max(0,(fadeSc-Tm[nd.c])/fadeMax)):undefined}
         /* a node cools like a little lump of metal: its heat falls exponentially at a rate set by its size (bigger
            pads hold heat longer). It glows a little less, shifts toward amber and shrinks slightly as it cools,
            then goes dark once it drops below glowing temperature */
-        /* nodes further along the wiring from where the pointer last fed them cool up to ~65% faster, and the nearest
-           hold a tenth of a second longer before they start cooling */
+        /* nodes further along the wiring from where the pointer last fed them cool up to 65% faster, and the nearest
+           wait the sweep time (SW) before they start cooling, as their wires do */
         if(nd.dn===undefined&&fadeSc>=0)nd.dn=Math.min(1,Math.max(0,(coolSc-Tm[nd.c])/coolMax));
         const x=Math.exp(-Math.max(0,(now-nd.cs)/1000-.03-SW*(1-(nd.dn||0)))/(nd.tau*(1-.65*(nd.dn||0))*Tb/.73));
         if(x<=TH){nd.v=0;nd.s=0}else{const g=((x-TH)/(1-TH))**.75;nd.v=Math.max(d,nd.v0*g);nd.s=.6+.4*Math.sqrt(g);nd.h=Math.min(3,Math.round((1-g)*3.4))}}
@@ -432,7 +440,7 @@ function renderLight(){
   let nchg=false;nodeMax=0;
   if(opt.nodes)for(const nd of NODES){const d=D[nd.c],pv=nd.v||0,ps=nd.s||0;
     const cooling=!holding||(nd.f&&(RG[nd.c]||E[nd.c]<.02));
-    if(!cooling){nd.f=0;nd.s=1;nd.v=d>=pv?d:Math.max(d,pv*.974)}
+    if(!cooling){nd.f=0;nd.s=1;nd.v=d>=pv?d:Math.max(d,pv*.974**dtK)}
     else{if(!nd.f){nd.f=1;nd.v0=Math.max(pv,E[nd.c]>.02?LEVEL:0);nd.cs=fadeStart;nd.dn=fadeSc>=0?Math.min(1,Math.max(0,(fadeSc-Tm[nd.c])/fadeMax)):undefined}
       if(nd.dn===undefined&&fadeSc>=0)nd.dn=Math.min(1,Math.max(0,(coolSc-Tm[nd.c])/coolMax));
       const x=Math.exp(-Math.max(0,(now-nd.cs)/1000-.03-SW*(1-(nd.dn||0)))/(nd.tau*(1-.65*(nd.dn||0))*Tb/.73));
@@ -474,9 +482,11 @@ function renderLight(){
     try { await document.fonts.load(font, text || 'A'); } catch (e) { }
     if (id !== buildId || !alive) return false;
     fontOk = document.fonts.check(font, text || 'A');
-    try { tileSrc = await loadTile(o.tile, o.layers); }
+    let source;
+    try { source = await loadTile(o.tile, o.layers); }
     catch (e) { host.dispatchEvent(new CustomEvent('circuit-error', { detail: e })); console.warn('<circuit-title>:', e.message); return false; }
     if (id !== buildId || !alive) return false;
+    tileSrc = source;
 
     /* colors: the letters take the element's CSS `color`. Dark letters glow; light letters change color */
     const letter = cssColor(cs.color) || [20, 28, 46];
@@ -504,7 +514,7 @@ function renderLight(){
     const al = cs.textAlign, rtl = cs.direction === 'rtl';
     const align = al === 'center' ? 'center' : (al === 'right' || (al === 'end' && !rtl) || (al === 'start' && rtl)) ? 'right' : 'left';
     LAY = { font, lines, pad, lh, spacing, base: (lh - (fA + fD)) / 2 + fA, align, x: align === 'center' ? pad + w / 2 : align === 'right' ? pad + w : pad };
-    box.style.height = Math.ceil(lines.length * lh) + 'px';
+    box.style.height = lines.length * lh + 'px'; /* unrounded, as the plain text's own lines are */
     W = Math.ceil(w + pad * 2); H = Math.ceil(lines.length * lh + pad * 2);
     cv.style.left = cv.style.top = -pad + 'px'; cv.style.width = W + 'px'; cv.style.height = H + 'px';
     cell = W * H > 500000 ? 3 : 2;
@@ -547,9 +557,14 @@ function renderLight(){
     Ls = new Int32Array(cols * rows).fill(-1e9);
     gcv = mk(cols, rows); gctx = gcv.getContext('2d'); gimg = gctx.createImageData(cols, rows);
     recolor();
-    h1 = mk(Math.ceil(cols / 2), Math.ceil(rows / 2)); h2 = mk(Math.ceil(cols / 4), Math.ceil(rows / 4));
-    A = mk(DW, DH); Hc = mk(DW, DH); Gw = mk(Math.ceil(DW / 2), Math.ceil(DH / 2)); tmH = mk(Gw.width, Gw.height); tmH.getContext('2d').drawImage(tm, 0, 0, DW / 2, DH / 2); Nd = mk(DW, DH);
-    B1 = mk(Math.ceil(DW / 2), Math.ceil(DH / 2)); B2 = mk(Math.ceil(DW / 4), Math.ceil(DH / 4)); B3 = mk(Math.ceil(DW / 8), Math.ceil(DH / 8));
+    A = mk(DW, DH); Nd = mk(DW, DH);
+    /* the halo's and the wire glow's layers exist only when dark letters draw them; both options rebuild */
+    h1 = h2 = Hc = Gw = tmH = B1 = B2 = B3 = null;
+    if (pal.add && o.halo) { h1 = mk(Math.ceil(cols / 2), Math.ceil(rows / 2)); h2 = mk(Math.ceil(cols / 4), Math.ceil(rows / 4)); Hc = mk(DW, DH); }
+    if (pal.add && o.wglow) {
+      Gw = mk(Math.ceil(DW / 2), Math.ceil(DH / 2)); tmH = mk(Gw.width, Gw.height); tmH.getContext('2d').drawImage(tm, 0, 0, DW / 2, DH / 2);
+      B1 = mk(Math.ceil(DW / 2), Math.ceil(DH / 2)); B2 = mk(Math.ceil(DW / 4), Math.ceil(DH / 4)); B3 = mk(Math.ceil(DW / 8), Math.ceil(DH / 8));
+    }
     Ig = new Float32Array(cols * rows); RG = new Uint8Array(cols * rows); B0 = new Float32Array(cols * rows); D = new Float32Array(cols * rows);
     Src = new Float32Array(cols * rows); V = new Float32Array(cols * rows); V2 = new Float32Array(cols * rows);
     Tm = new Int32Array(cols * rows).fill(-9); Tm2 = new Int32Array(cols * rows).fill(-9); Fr = new Uint8Array(cols * rows); Fr2 = new Uint8Array(cols * rows);
@@ -574,24 +589,25 @@ function renderLight(){
   function wake() { idle = false; if (!raf && alive && built) raf = requestAnimationFrame(frame); }
   function frame(t) {
     raf = 0;
-    /* the simulation runs on real time, so it spreads at the same speed at any frame rate */
+    /* dtK is this frame's length in 60ths of a second. The spread, the cooling and every lifetime counted
+       in frames are scaled by it, so they take the same time at any frame rate */
     dtK = lastT ? Math.min(4, Math.max(0, (t - lastT) / 16.667)) : 1; lastT = t; now = t;
     if (!built || !onScreen || document.hidden || !alive) { lastT = 0; return; }
     if (intro) {
       const p = Math.min(1, intro.t / 80), x = LAY.pad + (W - LAY.pad * 2) * p, y = H * (.5 + .18 * Math.sin(p * Math.PI * 3));
-      inject(x, y, 1, opt.radius); intro.t++; if (p >= 1) intro = null;
+      inject(x, y, 1, opt.radius); intro.t += dtK; if (p >= 1) intro = null;
     }
     glOn = opt.glints && !reduce; LEVEL = opt.level; Tb = opt.fadeSeconds;
     if (ptr.on) {
       const dx = ptr.x - ptr.px, dy = ptr.y - ptr.py, dist = Math.hypot(dx, dy), st = Math.max(1, Math.ceil(dist / (opt.radius * .4)));
       for (let s = 1; s <= st; s++) inject(ptr.px + dx * s / st, ptr.py + dy * s / st, 1, opt.radius); ptr.px = ptr.x; ptr.py = ptr.y;
     }
-    for (let k = feeders.length - 1; k >= 0; k--) { const f = feeders[k]; inject(f.x, f.y, f.s, f.r); if (--f.t <= 0) feeders.splice(k, 1); }
+    for (let k = feeders.length - 1; k >= 0; k--) { const f = feeders[k]; inject(f.x, f.y, f.s, f.r); f.t -= dtK; if (f.t <= 0) feeders.splice(k, 1); }
     const sparks = opt.sparks && !reduce;
     if (sparks && t > nextSpark) { spark(.8, 6, 20); nextSpark = t + 500 + Math.random() * 900; }
     /* the power holds while the pointer is feeding wires, plus a short pause that bridges hops between letters */
     if (srcList.length || feeders.length || intro) holdUntil = t + opt.pause;
-    holding = t < holdUntil; feedT = holding ? feedT + 1 / 60 : 0;
+    holding = t < holdUntil; feedT = holding ? feedT + dtK / 60 : 0;
     /* coming back mid-fade: within 150ms it snaps back; after that, fading wires wait for the new spread */
     if (holding && !wasHolding && fadeStart >= 0 && t - fadeStart >= 150) { for (let j = 0; j < n; j++) { const i = L[j]; if (E[i] > .02) RG[i] = 1; } anyRG = true; }
     if (!holding && wasHolding) { fadeStart = t; RG.fill(0); } if (holding) fadeStart = -1; wasHolding = holding;
@@ -604,7 +620,7 @@ function renderLight(){
 
   /* ---------------------------------------------------------------------------------------
      Input: a mouse feeds while it hovers; a finger feeds while it's down. Vertical swipes
-     still scroll the page (touch-action: pan-y)
+     still scroll the page and a pinch still zooms it (the canvas's touch-action)
      --------------------------------------------------------------------------------------- */
   const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / (r.width || W), (e.clientY - r.top) * H / (r.height || H)]; };
   const onMove = e => { const [x, y] = pos(e); if (!ptr.on) { ptr.px = x; ptr.py = y; } ptr.x = x; ptr.y = y; ptr.on = true; wake(); };
@@ -640,7 +656,7 @@ function renderLight(){
    The element
    ------------------------------------------------------------------------------------------ */
 const DEFAULT_LAYERS = { trunks: ['L_traces', 'L_pads'], chips: 'L_chips', pads: 'L_pads' };
-const REBUILD = new Set(['tile', 'tile-size', 'effect', 'trunk-layers', 'chip-layer', 'pad-layer', 'class', 'style', 'intro']);
+const REBUILD = new Set(['tile', 'tile-size', 'effect', 'halo', 'wire-glow', 'trunk-layers', 'chip-layer', 'pad-layer', 'class', 'style', 'intro']);
 
 class CircuitTitle extends HTMLElement {
   static observedAttributes = ['tile', 'tile-size', 'effect', 'speed', 'fade', 'fade-sweep', 'pause', 'brightness', 'touch-size', 'nodes', 'wire-glow', 'joins', 'glints', 'halo', 'idle-sparks', 'intro', 'trunk-layers', 'chip-layer', 'pad-layer', 'class', 'style'];
@@ -652,14 +668,15 @@ class CircuitTitle extends HTMLElement {
       :host{display:block;position:relative}
       :host([hidden]){display:none}
       .box{position:relative}
-      canvas{position:absolute;display:block;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
-      /* the real text stays in the page for screen readers, search engines and copy-paste, but is drawn by the canvas */
+      canvas{position:absolute;display:block;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent}
+      /* the real text stays in the page for screen readers and search engines, but is drawn by the canvas and cannot
+         be selected */
       .text{position:absolute;inset:0;color:transparent;overflow:hidden;pointer-events:none;user-select:none}
       :host(:not([data-ready])) .text{position:static;color:inherit}
       :host(:not([data-ready])) canvas{visibility:hidden}
     </style><div class="box" part="box"><div class="text"><slot></slot></div><canvas part="canvas" aria-hidden="true"></canvas></div>`;
     this._cv = root.querySelector('canvas'); this._box = root.querySelector('.box');
-    this._engine = null; this._key = ''; this._w = 0; this._q = 0;
+    this._engine = null; this._key = ''; this._q = 0;
   }
 
   /* the tile's SVG as text, if you'd rather not load it from a URL */
