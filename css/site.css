@@ -108,7 +108,7 @@ a {
    a ruled part, where a click on the overlap would otherwise land on the
    neighbor. */
 .button--small, a.step, .more-button, .tabs a, .colophon-facts a, .meta-source { position: relative; }
-.button--small::before, a.step::before, .more-button::before, .tabs a::before, .colophon-facts a::before, .theme-option::before, .meta-source::before {
+.button--small::before, a.step::before, .more-button::before, .tabs a::before, .colophon-facts a::before, .segmented-option::before, .meta-source::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -1301,8 +1301,9 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
 .empty > * + * { margin-top: var(--gap-tight); }
 
 /* ---------- Footer ----------
-   The edition's facts and the RSS feed on the left; the theme switch on the
-   right, or under them on phones. */
+   The edition's facts and the RSS feed on the left, a sentence to a line; the
+   reader's settings on the right, or under the facts where they do not fit
+   beside them. */
 .colophon {
   display: flex;
   flex-wrap: wrap;
@@ -1314,14 +1315,21 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   font: var(--weight-regular) var(--text-xs) / var(--leading-body) var(--font-mono);
   color: var(--color-muted);
 }
-.colophon-facts > * + * { margin-left: var(--space-4); }
+.colophon-line { display: block; }
+.colophon-line a { margin-left: var(--space-4); }
+.colophon-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--gap-related) var(--space-5);
+}
 
-/* The theme switch: three choices in one segmented control, the current one
-   on a filled pill that flows to the next choice (see --motion-liquid). Real
-   radio buttons, so keyboards and screen readers get a named group they
-   already know how to use. Phones: the label above the switch; from 46rem,
-   beside it. */
-.theme-switch {
+/* A setting: its few choices in one segmented control, the current one on a
+   filled pill that flows to the next choice (see --motion-liquid). Real radio
+   buttons, so keyboards and screen readers get a named group they already
+   know how to use. Phones: the label above the control; from 46rem, beside
+   it. */
+.segmented {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1332,25 +1340,25 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-sans);
 }
 @media (min-width: 46rem) {
-  .theme-switch { flex-direction: row; align-items: center; }
+  .segmented { flex-direction: row; align-items: center; }
 }
-.theme-switch legend {
+.segmented legend {
   /* A floated legend is not drawn into the fieldset's edge, so it lays out as
      an ordinary flex item, like a label. */
   float: left;
   padding: 0;
   color: var(--color-muted);
 }
-.theme-options {
+.segmented-options {
   position: relative;
   display: inline-flex;
   padding: var(--line-strong);
   border: var(--line-thin) solid var(--color-control);
   border-radius: var(--radius-pill);
 }
-/* The pill. Its edges are placed by themeSwitch() in components.js. Moving
+/* The pill. Its edges are placed by segmented() in components.js. Moving
    right, the right edge leads and the left lags; moving left, the reverse. */
-.theme-thumb {
+.segmented-thumb {
   position: absolute;
   inset-block: var(--line-strong);
   left: var(--thumb-left, 0);
@@ -1358,17 +1366,17 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   border-radius: var(--radius-pill);
   background: var(--color-heading);
 }
-.theme-options[data-ready] .theme-thumb {
+.segmented-options[data-ready] .segmented-thumb {
   transition:
     left var(--motion-liquid) var(--ease-liquid),
     right var(--motion-liquid) var(--ease-liquid),
     background-color var(--motion-liquid) var(--ease-liquid);
 }
-.theme-options[data-direction="right"] .theme-thumb { transition-delay: var(--motion-liquid-lag), 0s, 0s; }
-.theme-options[data-direction="left"] .theme-thumb { transition-delay: 0s, var(--motion-liquid-lag), 0s; }
+.segmented-options[data-direction="right"] .segmented-thumb { transition-delay: var(--motion-liquid-lag), 0s, 0s; }
+.segmented-options[data-direction="left"] .segmented-thumb { transition-delay: 0s, var(--motion-liquid-lag), 0s; }
 /* The pointer cursor shows over the whole target, which reaches past the input. */
-.theme-option { position: relative; z-index: 1; display: flex; cursor: pointer; }
-.theme-option input {
+.segmented-option { position: relative; z-index: 1; display: flex; cursor: pointer; }
+.segmented-option input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1377,9 +1385,12 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   opacity: 0;
   cursor: pointer;
 }
-.theme-option span {
+.segmented-option span {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  /* As wide as its pointer target, so a short label's target stays off its neighbors. */
+  min-width: var(--control-height);
   min-height: var(--control-height-xs);
   padding: 0 var(--space-3);
   border-radius: var(--radius-pill);
@@ -1389,19 +1400,19 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
     background-color var(--motion-fast) var(--ease-out),
     color var(--motion-liquid) var(--ease-liquid);
 }
-.theme-option input:checked + span { color: var(--color-bg); }
-.theme-option input:focus-visible + span { outline: var(--line-heavy) solid var(--color-focus); outline-offset: var(--line-thin); }
+.segmented-option input:checked + span { color: var(--color-bg); }
+.segmented-option input:focus-visible + span { outline: var(--line-heavy) solid var(--color-focus); outline-offset: var(--line-thin); }
 @media (hover: hover) {
   /* Keyed to the label, so the wash shows wherever its target is pointed at. */
-  .theme-option:hover input:not(:checked) + span { color: var(--color-heading); background: var(--color-surface); }
+  .segmented-option:hover input:not(:checked) + span { color: var(--color-heading); background: var(--color-surface); }
 }
 /* Forced colors repaint the pill in the page color and every label in the
    text color, so the current choice takes the selection colors. Its label
    opts out of forced colors, whose page-colored plate behind text would hide
    the words on the pill. */
 @media (forced-colors: active) {
-  .theme-thumb { background: Highlight; }
-  .theme-option input:checked + span { forced-color-adjust: none; color: HighlightText; }
+  .segmented-thumb { background: Highlight; }
+  .segmented-option input:checked + span { forced-color-adjust: none; color: HighlightText; }
 }
 
 /* While the theme changes, every color on the page morphs to the new one
@@ -1409,7 +1420,7 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
    list, so it needs !important to outrank the components' own lists, and it
    leaves out the parts that move (the pill, opening regions, sheets, and the
    plus and check marks), which keep their motion and change color at once. */
-:root[data-theme-changing] *:not(.theme-thumb, .collapse, .collapse-inner, .sheet, .toggle-icon, .choice-box),
+:root[data-theme-changing] *:not(.segmented-thumb, .collapse, .collapse-inner, .sheet, .toggle-icon, .choice-box),
 :root[data-theme-changing] *::before,
 :root[data-theme-changing] *:not(.toggle-icon, .choice-box)::after {
   transition:

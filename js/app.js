@@ -8,6 +8,7 @@ import { renderPicks } from './picks.js';
 import { renderEverything } from './everything.js';
 import { renderEditionBar } from './editions.js';
 import { themeSwitch } from './components.js';
+import { titleEffectSwitch, drawTitle } from './title-effect.js';
 
 const page = {
   editions: document.getElementById('editions'),
@@ -26,7 +27,8 @@ let search = null;     // every story in every edition, once a reader has search
 let missing = null;    // an edition id from the address that does not exist
 let everything = null; // the Everything tab's controls, while it is on show
 let state = readState();
-const themeControl = themeSwitch(); // built once; the footer is redrawn around it
+// Built once; the footer is redrawn around them.
+const settings = el('div', { class: 'colophon-settings' }, titleEffectSwitch(), themeSwitch());
 
 // ---------- State and address bar ----------
 
@@ -187,11 +189,14 @@ function render() {
   const prepared = formatDate(run.generated);
   page.colophon.replaceChildren(
     el('p', { class: 'colophon-facts' },
-      el('span', null, (covering ? `Edition covering ${covering}. ` : '') +
-        (prepared ? `Prepared ${prepared} from ` : 'Prepared from ') + `${run.item_count || total} stories checked.`),
-      el('a', { href: 'feed.xml' }, 'RSS feed')),
-    themeControl);
+      covering && el('span', { class: 'colophon-line' }, `Edition covering ${covering}.`),
+      el('span', { class: 'colophon-line' },
+        (prepared ? `Prepared ${prepared} from ` : 'Prepared from ') + `${run.item_count || total} stories checked.`,
+        el('a', { href: 'feed.xml' }, 'RSS feed'))),
+    settings);
   page.colophon.hidden = false;
+  // After the edition is drawn, so the effect's files do not compete with it for the connection.
+  drawTitle();
 }
 
 // Focus stays where it was, so the message is announced as well as shown.

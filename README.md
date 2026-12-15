@@ -36,6 +36,7 @@ The agent gathers and checks the news, publishes it as an edition, and gives you
 - **Top picks:** the first view shows the top five stories, with one place kept for your audience's main topic. Both are set at the top of `tools/build_site.py` and you can ask your agent to adjust it. You can also ask for that place to be turned off for a single edition.
 - **Start your own archive:** a fork starts with this site's editions in `digests/` and the corresponding run records in `runs/`. Delete both folders before your first run to start fresh.
 - **Wording and look:** the site's title and description are in `index.html` and at the top of `tools/build_site.py`; labels and settings are in `js/config.js`; colors (light and dark), type, and spacing are in `css/tokens.css`.
+- **Title effect:** readers can turn on a circuit-board effect for the title in the footer. It is off by default and loads nothing until someone turns it on. The component is `js/circuit-title.js` and its artwork is `img/circuit-tile.svg`; `js/title-effect.js` connects them to the page.
 
 ### One agent, or two
 

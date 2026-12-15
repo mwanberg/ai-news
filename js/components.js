@@ -302,7 +302,47 @@ export function choiceGroup(label) {
   return { node, list };
 }
 
-// ---------- Theme ----------
+// ---------- Footer settings ----------
+
+// One setting with a few choices: a named group of radio buttons drawn as one
+// segmented control, with a pill under the current choice that flows to the
+// next one. The pill's edges are set here, from the chosen label's box;
+// site.css moves them, leading edge first. `choices` is a list of
+// [value, label] pairs, and `onChange` gets the value the reader chose.
+export function segmented(legend, choices, chosen, onChange) {
+  const name = uid('setting');
+  let current = choices.findIndex(([value]) => value === chosen);
+  const thumb = el('span', { class: 'segmented-thumb', 'aria-hidden': 'true' });
+  const track = el('div', { class: 'segmented-options' }, thumb);
+
+  const place = () => {
+    const label = track.querySelector('input:checked').parentElement;
+    track.style.setProperty('--thumb-left', `${label.offsetLeft}px`);
+    track.style.setProperty('--thumb-right', `${track.clientWidth - label.offsetLeft - label.offsetWidth}px`);
+  };
+
+  choices.forEach(([value, label], index) => {
+    const input = el('input', { type: 'radio', name, value, checked: index === current });
+    input.addEventListener('change', () => {
+      if (!input.checked) return;
+      track.dataset.direction = index > current ? 'right' : 'left';
+      current = index;
+      place();
+      onChange(value);
+    });
+    track.append(el('label', { class: 'segmented-option' }, input, el('span', null, label)));
+  });
+
+  // Placed without motion whenever the control is laid out (first shown, or
+  // its text reflows), and moves smoothly from then on.
+  new ResizeObserver(() => {
+    track.removeAttribute('data-ready');
+    place();
+    requestAnimationFrame(() => track.setAttribute('data-ready', ''));
+  }).observe(track);
+
+  return el('fieldset', { class: 'segmented' }, el('legend', null, legend), track);
+}
 
 const THEMES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']];
 
@@ -335,41 +375,6 @@ function setTheme(theme) {
   }
 }
 
-// The footer's theme switch: a named group of three radio buttons drawn as
-// one segmented control, with a pill under the current choice that flows to
-// the next one. The pill's edges are set here, from the chosen label's box;
-// site.css moves them, leading edge first.
 export function themeSwitch() {
-  const name = uid('theme');
-  let current = THEMES.findIndex(([value]) => value === (document.documentElement.dataset.theme || 'auto'));
-  const thumb = el('span', { class: 'theme-thumb', 'aria-hidden': 'true' });
-  const track = el('div', { class: 'theme-options' }, thumb);
-
-  const place = () => {
-    const label = track.querySelector('input:checked').parentElement;
-    track.style.setProperty('--thumb-left', `${label.offsetLeft}px`);
-    track.style.setProperty('--thumb-right', `${track.clientWidth - label.offsetLeft - label.offsetWidth}px`);
-  };
-
-  THEMES.forEach(([value, label], index) => {
-    const input = el('input', { type: 'radio', name, value, checked: index === current });
-    input.addEventListener('change', () => {
-      if (!input.checked) return;
-      track.dataset.direction = index > current ? 'right' : 'left';
-      current = index;
-      place();
-      setTheme(value);
-    });
-    track.append(el('label', { class: 'theme-option' }, input, el('span', null, label)));
-  });
-
-  // Placed without motion whenever the switch is laid out (first shown, or
-  // its text reflows), and moves smoothly from then on.
-  new ResizeObserver(() => {
-    track.removeAttribute('data-ready');
-    place();
-    requestAnimationFrame(() => track.setAttribute('data-ready', ''));
-  }).observe(track);
-
-  return el('fieldset', { class: 'theme-switch' }, el('legend', null, 'Theme'), track);
+  return segmented('Theme', THEMES, document.documentElement.dataset.theme || 'auto', setTheme);
 }

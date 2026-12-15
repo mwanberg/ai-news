@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / ".claude" / "skills" / "ai-news-gather" / "scripts
 import register_format as rf  # noqa: E402
 
 SITE = ROOT / "_site"
-PAGE_FILES = ["index.html", "css", "js", "fonts"]
+PAGE_FILES = ["index.html", "css", "js", "fonts", "img"]
 
 # Top picks: the first TOP_PICKS stories by rank. When none of them carries
 # RESERVED_TOPIC, the highest-ranked story that does, at a priority no lower
@@ -193,8 +193,9 @@ def feed(editions, site_url):
 
 PRELOAD_MARKER = "<!-- preload hints:"
 # Scripts left out of the modulepreload hints: the head script, which is not a
-# module and goes into the page inline.
-NOT_PRELOADED = {"head.js"}
+# module and goes into the page inline, and the circuit title, which loads
+# only for a reader who turned the title effect on.
+NOT_PRELOADED = {"head.js", "circuit-title.js"}
 HEAD_SCRIPT = '<script src="js/head.js"></script>'
 
 
