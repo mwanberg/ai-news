@@ -193,9 +193,11 @@ def feed(editions, site_url):
 
 PRELOAD_MARKER = "<!-- preload hints:"
 # Scripts left out of the modulepreload hints: the head script, which is not a
-# module and goes into the page inline, and the circuit title, which loads
-# only for a reader who turned the title effect on.
-NOT_PRELOADED = {"head.js", "circuit-title.js"}
+# module and goes into the page inline, and every script whose name starts with
+# NOT_PRELOADED_PREFIX, the circuit title's modules, which load only for a
+# reader who turned the title effect on.
+NOT_PRELOADED = {"head.js"}
+NOT_PRELOADED_PREFIX = "circuit-"
 HEAD_SCRIPT = '<script src="js/head.js"></script>'
 
 
@@ -203,7 +205,8 @@ def add_preloads(page):
     """Put preload hints into the built index.html in place of its marker line:
     every module the page imports and the edition list, so they load together
     instead of one after another. The head script preloads the edition."""
-    modules = sorted(p.name for p in (ROOT / "js").glob("*.js") if p.name not in NOT_PRELOADED)
+    modules = sorted(p.name for p in (ROOT / "js").glob("*.js")
+                     if p.name not in NOT_PRELOADED and not p.name.startswith(NOT_PRELOADED_PREFIX))
     hints = [f'<link rel="modulepreload" href="js/{name}">' for name in modules]
     hints.append('<link rel="preload" href="editions.json" as="fetch" crossorigin>')
     lines = page.read_text(encoding="utf-8").splitlines(keepends=True)
