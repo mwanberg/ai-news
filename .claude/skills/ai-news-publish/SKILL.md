@@ -70,11 +70,11 @@ Give the person `http://localhost:8000/`. In a container, the port has to be for
 
 ## 6. Git
 
-Each command ends by listing the files it changed. Handle git as the `git` setting says, adding exactly those files from every command you ran. The commit message is `Add edition of <end date>`, or for an order change alone, `Reorder the edition of <end date>`. When the person runs the commands, give them in this form, from the repository root:
+Each command ends by listing the files it changed. Handle git as the `git` setting says, adding exactly those files from every command you ran. The commit message follows Conventional Commits: `feat(content): add the edition of <end date>`, or for an order change alone, `fix(content): reorder the edition of <end date>`. When the person runs the commands, give them in this form, from the repository root:
 
 ```
 git add <the changed files>
-git commit -m "Add edition of <end date>"
+git commit -m "feat(content): add the edition of <end date>"
 git push
 ```
 
@@ -94,7 +94,13 @@ When the owner says a story should lead, or be in or out of the digest, change i
 python3 tools/publish_run.py priority <story> <1, 2 or 3> [--edition <end date>]
 ```
 
-When a request fits both, use `move` and mention that the priority can change too. A story is its id or a few words from its headline; if the words match more than one story, the tool lists them with their ids. The edition is the latest unless `--edition` names another. Then preview and handle git as above.
+The top picks keep one place for the audience's main topic, so a story of that topic can take the last place from a story the owner moved into the picks. When the owner wants an edition's picks to be exactly its first stories by rank, turn the reserved place off for that edition (`on` restores it):
+
+```
+python3 tools/publish_run.py reserve off [--edition <end date>]
+```
+
+When a request fits both `move` and `priority`, use `move` and mention that the priority can change too. A story is its id or a few words from its headline; if the words match more than one story, the tool lists them with their ids. The edition is the latest unless `--edition` names another. Then preview and handle git as above.
 
 ## Packaging a skill for claude.ai
 

@@ -39,6 +39,25 @@ class SameStory(unittest.TestCase):
         self.assertNotEqual(first["story"], second["story"])
 
 
+class ReservedPlace(unittest.TestCase):
+    """The owner chose an edition's picks by rank, and the reserved topic's
+    story took the last place from one of them."""
+
+    def picks(self, run):
+        stories = [item(n, f"https://news.example/{n}") for n in range(1, build_site.TOP_PICKS + 2)]
+        stories[-1]["topics"] = [build_site.RESERVED_TOPIC]
+        only = edition("2026-12-15", *stories)
+        only["data"]["run"].update(run)
+        build_site.mark([only])
+        return [i["id"] for i in stories if i["pick"]]
+
+    def test_the_reserved_topic_takes_the_last_place(self):
+        self.assertEqual(self.picks({})[-1], f"id-{build_site.TOP_PICKS + 1}")
+
+    def test_an_edition_can_turn_the_reserved_place_off(self):
+        self.assertEqual(self.picks({"reserved_place": False})[-1], f"id-{build_site.TOP_PICKS}")
+
+
 class Feed(unittest.TestCase):
     """The second real edition repeated a top story from the first, so the feed
     sent subscribers that story twice."""

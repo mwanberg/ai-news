@@ -33,7 +33,7 @@ The agent gathers and checks the news, publishes it as an edition, and gives you
 
 - **What your readers care about:** `.claude/skills/ai-news-gather/interests.md` lists what to include and what to leave out. The current file is for Drupal developers; rewrite it for your audience.
 - **Where to look:** `.claude/skills/ai-news-gather/searches.json` lists the sites and searches the gather starts from. Every entry has a note on why it earned its place. Ask your agent to help you test new ones.
-- **Top picks:** the first view shows the top five stories, with one place kept for your audience's main topic. Both are set at the top of `tools/build_site.py` and you can ask your agent to adjust it.
+- **Top picks:** the first view shows the top five stories, with one place kept for your audience's main topic. Both are set at the top of `tools/build_site.py` and you can ask your agent to adjust it. You can also ask for that place to be turned off for a single edition.
 - **Start your own archive:** a fork starts with this site's editions in `digests/` and the corresponding run records in `runs/`. Delete both folders before your first run to start fresh.
 - **Wording and look:** the site's title and description are in `index.html` and at the top of `tools/build_site.py`; labels and settings are in `js/config.js`; colors (light and dark), type, and spacing are in `css/tokens.css`.
 

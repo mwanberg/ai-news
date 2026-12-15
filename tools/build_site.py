@@ -34,7 +34,8 @@ PAGE_FILES = ["index.html", "css", "js", "fonts"]
 
 # Top picks: the first TOP_PICKS stories by rank. When none of them carries
 # RESERVED_TOPIC, the highest-ranked story that does, at a priority no lower
-# than RESERVED_MAX_PRIORITY, takes the last place.
+# than RESERVED_MAX_PRIORITY, takes the last place. An edition whose run block
+# has "reserved_place": false keeps its first TOP_PICKS stories as they are.
 TOP_PICKS = 5
 RESERVED_TOPIC = "drupal"
 RESERVED_MAX_PRIORITY = 2
@@ -97,10 +98,10 @@ def link_stories(editions):
     return stories
 
 
-def choose_picks(items):
+def choose_picks(items, reserve=True):
     """Mark the top picks in one edition's items, which are in rank order."""
     top = items[:TOP_PICKS]
-    if top and not any(RESERVED_TOPIC in i["topics"] for i in top):
+    if reserve and top and not any(RESERVED_TOPIC in i["topics"] for i in top):
         reserved = next((i for i in items[TOP_PICKS:]
                          if RESERVED_TOPIC in i["topics"] and i["priority"] <= RESERVED_MAX_PRIORITY), None)
         if reserved:
@@ -114,7 +115,7 @@ def mark(editions):
     stories = link_stories(editions)
     for edition in editions:
         items = edition["data"]["items"]
-        choose_picks(items)
+        choose_picks(items, edition["data"]["run"].get("reserved_place", True))
         fresh = [i for i in items if stories[i["story"]][0][0] is edition]
         edition["new_count"] = len(fresh) if 0 < len(fresh) < len(items) else None
         for item in items:

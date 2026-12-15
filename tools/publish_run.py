@@ -5,6 +5,7 @@ Usage:
   python3 tools/publish_run.py add RUN_FILE [--report FILE] [--details FILE]
   python3 tools/publish_run.py priority STORY N [--edition YYYY-MM-DD]
   python3 tools/publish_run.py move STORY --above OTHER [--edition YYYY-MM-DD]
+  python3 tools/publish_run.py reserve on|off [--edition YYYY-MM-DD]
   python3 tools/publish_run.py package [gather|thumbnails]
 
 add       validates the run file, writes it as digests/<year>/<end date>.json
@@ -16,6 +17,9 @@ priority  sets one story's priority (1, 2 or 3) in an edition, the latest by
           default, re-sorts that edition by the format's rank rule, and builds.
 move      places one story directly above another in an edition, keeping its
           priority, and builds. That edition then keeps this order.
+reserve   turns the top picks' reserved place on or off for one edition, the
+          latest by default, and builds. Off, the picks are the edition's first
+          stories by rank; the rule is at the top of tools/build_site.py.
 package   writes ai-news-gather.skill (the default) or ai-news-thumbnails.skill,
           the skill as a zip for claude.ai.
 
@@ -244,6 +248,18 @@ def move(args):
     print_changed([edition_path(end)])
 
 
+def reserve(args):
+    data, end = load_edition(args)
+    if args.state == "off":
+        data["run"]["reserved_place"] = False
+    else:
+        data["run"].pop("reserved_place", None)
+    rf.write_json(str(edition_path(end)), data)
+    build_or_stop()
+    print(f"The reserved place in the top picks is {args.state} for the edition of {end}.")
+    print_changed([edition_path(end)])
+
+
 def package(args):
     skill = SKILL.parent / f"ai-news-{args.skill}"
     target = ROOT / f"{skill.name}.skill"
@@ -272,6 +288,10 @@ def main():
     moving.add_argument("--above", required=True, help="the other story's id, or words from its headline")
     moving.add_argument("--edition", help="end date of the edition (default: the latest)")
     moving.set_defaults(handler=move)
+    reserving = commands.add_parser("reserve", help="turn the top picks' reserved place on or off")
+    reserving.add_argument("state", choices=["on", "off"])
+    reserving.add_argument("--edition", help="end date of the edition (default: the latest)")
+    reserving.set_defaults(handler=reserve)
     packing = commands.add_parser("package", help="zip a skill for claude.ai")
     packing.add_argument("skill", nargs="?", choices=["gather", "thumbnails"], default="gather")
     packing.set_defaults(handler=package)
