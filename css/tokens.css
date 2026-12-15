@@ -38,6 +38,15 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
+/* The title effect's colors are registered as colors. Its script reads them
+   with getPropertyValue(), which returns an unregistered property as written,
+   and a canvas cannot parse light-dark(); a registered one arrives as the one
+   color for the theme. An unset or invalid value computes to transparent,
+   which the script treats as unset. */
+@property --circuit-line { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --circuit-glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --circuit-color { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
 :root {
   /* ---------- Color ---------- */
   --color-bg: light-dark(#EEF2F5, #0E141B);        /* page: pale blueprint paper */
@@ -58,6 +67,12 @@
      apart by their words, so blue keeps meaning "you can click this". */
   --color-act: light-dark(#B93A0C, #FF8F63);       /* burnt orange; holds 4.5:1 as text on --color-bg in both themes */
   --color-on-act: light-dark(#FFFFFF, #0E141B);    /* text on a filled Act now label; holds 4.5:1 on --color-act in both themes */
+
+  /* The title effect. js/circuit-title.js reads these four by name. */
+  --circuit-line: light-dark(#EEF3FF, #141C2E);    /* the wiring drawn inside the title's letters */
+  --circuit-line-opacity: 0.4;                     /* how strongly that wiring shows at rest */
+  --circuit-glow: #FFB627;                         /* light theme: the glow that spreads along the wiring of the dark letters */
+  --circuit-color: #1E4E8C;                        /* dark theme: the color lit wiring turns on the light letters */
 
   /* ---------- Typefaces ---------- */
   --font-sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -163,7 +178,7 @@
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* A footer setting's pill: its leading edge sets off first and the trailing
      edge follows a beat later, so the pill stretches toward the new choice
-     and draws itself in. A theme change morphs the page's colors over the
+     and then contracts onto it. A theme change morphs the page's colors over the
      same time. */
   --motion-liquid: 420ms;
   --motion-liquid-lag: 110ms;

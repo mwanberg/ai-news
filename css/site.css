@@ -217,6 +217,12 @@ a {
   letter-spacing: var(--tracking-display);
 }
 .title-line { display: block; white-space: nowrap; }
+/* The title with the title effect on. Its script reads the color just after
+   the theme changes, so the color is set here, not inherited from the
+   h1, and is left out of the theme morph at the end of this file: it changes
+   in one step, and the script reads the new color, not one partway through
+   the morph. */
+circuit-title { color: var(--color-heading); }
 @media (min-width: 37.5rem) {
   .masthead h1 { font-size: var(--text-display); line-height: var(--leading-display); }
   .title-line { display: inline; }
@@ -1419,8 +1425,9 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
    over the pill's travel time. The rule replaces each element's transition
    list, so it needs !important to outrank the components' own lists, and it
    leaves out the parts that move (the pill, opening regions, sheets, and the
-   plus and check marks), which keep their motion and change color at once. */
-:root[data-theme-changing] *:not(.segmented-thumb, .collapse, .collapse-inner, .sheet, .toggle-icon, .choice-box),
+   plus and check marks), which keep their motion and change color at once,
+   and the drawn title, whose script reads its color just after a theme change. */
+:root[data-theme-changing] *:not(.segmented-thumb, .collapse, .collapse-inner, .sheet, .toggle-icon, .choice-box, circuit-title),
 :root[data-theme-changing] *::before,
 :root[data-theme-changing] *:not(.toggle-icon, .choice-box)::after {
   transition:

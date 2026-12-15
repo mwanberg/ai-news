@@ -306,9 +306,11 @@ export function choiceGroup(label) {
 
 // One setting with a few choices: a named group of radio buttons drawn as one
 // segmented control, with a pill under the current choice that flows to the
-// next one. The pill's edges are set here, from the chosen label's box;
-// site.css moves them, leading edge first. `choices` is a list of
-// [value, label] pairs, and `onChange` gets the value the reader chose.
+// next one. `legend` names the group; `choices` is a list of [value, label]
+// pairs; `chosen` is the value checked at first; `onChange` gets the value
+// the reader chose. Returns the fieldset. The pill's edges are set here, from
+// the chosen label's box, and the transitions in site.css move them, leading
+// edge first.
 export function segmented(legend, choices, chosen, onChange) {
   const name = uid('setting');
   // A value that is not one of the choices shows the first, so one choice is always checked.
@@ -376,6 +378,7 @@ function setTheme(theme) {
   }
 }
 
+// The footer's theme setting: Auto, Light or Dark, starting from the theme on the root.
 export function themeSwitch() {
   return segmented('Theme', THEMES, document.documentElement.dataset.theme || 'auto', setTheme);
 }

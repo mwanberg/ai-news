@@ -32,7 +32,7 @@ On one agent with web access, the gather hands over to the publish skill in the 
 | `css/tokens.css` | Every design value: the colors as light and dark pairs, the type scale, the spacing roles (`--gap-*`) and steps (`--space-*`), motion, and the layout widths. `css/site.css` uses tokens only |
 | `js/head.js` | Runs in the page's head, before the first paint, put there inline by the build: applies the reader's saved theme (the footer's theme switch saves it), and starts loading the edition the page will show, the one named in the address or else the latest |
 | `js/title-effect.js` | The title effect, a reader's choice in the footer, off by default: it puts the masthead's words inside a `<circuit-title>` and takes them out again. Reduced motion and forced colors keep the title plain and hide the switch |
-| `js/circuit-title.js`, `img/circuit-tile.svg` | The `<circuit-title>` element and its artwork. They load only when a reader turns the title effect on, so the build leaves the script out of the preload hints |
+| `js/circuit-title.js`, `img/circuit-tile.svg` | The `<circuit-title>` element and its artwork. They load only when a reader turns the title effect on, so the build leaves the script out of the preload hints. The element's wiring colors are the `--circuit-*` tokens in `css/tokens.css`, and its letters take the `circuit-title` color in `css/site.css` |
 | `fonts/` | The three typefaces (Schibsted Grotesk, Source Serif 4, IBM Plex Mono), served with the site, and their licenses |
 
 ## The page

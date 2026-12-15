@@ -9,7 +9,8 @@
  *   <script type="module" src="circuit-title.js"></script>
  *   <h1><circuit-title tile="circuit-tile.svg">Wired up</circuit-title></h1>
  *
- * The element reads its font, color and alignment from CSS, and four custom properties:
+ * The element takes its font and color from CSS, its line breaks and alignment from where the
+ * browser lays out its text, and four custom properties:
  * --circuit-glow, --circuit-color, --circuit-line and --circuit-line-opacity. Its attributes
  * and their defaults are in _options() near the end of this file.
  *
@@ -124,7 +125,7 @@ class TileSource {
 const TILES = new Map();
 function loadTile(url, layers) {
   const key = url + '|' + JSON.stringify(layers);
-  /* a failed load is forgotten, so the next build tries again */
+  /* a failed load is dropped from the cache, so the next build fetches the tile again */
   if (!TILES.has(key)) TILES.set(key, fetch(url).then(r => { if (!r.ok) throw new Error(`couldn't load the tile (${r.status})`); return r.text(); }).then(t => new TileSource(t, layers)).catch(e => { TILES.delete(key); throw e; }));
   return TILES.get(key);
 }
@@ -146,10 +147,20 @@ function cssColor(v) {
 }
 const lum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
 const css = c => `rgb(${c.map(Math.round).join(',')})`;
-function wrap(m, words, max) {
-  const out = []; let line = '';
-  for (const w of words) { const t = line ? line + ' ' + w : w; if (line && m.measureText(t).width > max) { out.push(line); line = w; } else line = t; }
-  out.push(line); return out;
+/* the words under `host` where the browser laid them out: each word's text, the left and top of its box in
+   the viewport, and the number of the line it sits on. Reading the layout, not redoing it, keeps the drawn
+   letters on the page's own line breaks, alignment and direction */
+function laidOutWords(host) {
+  const range = document.createRange(), words = [];
+  const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+  let line = -1, top = -Infinity;
+  for (let node; (node = walker.nextNode());) for (const m of node.data.matchAll(/\S+/g)) {
+    range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
+    const r = range.getClientRects()[0]; if (!r) continue;
+    if (r.top - top > r.height / 2) { line++; top = r.top; }
+    words.push({ text: m[0], left: r.left, top: r.top, line });
+  }
+  return words;
 }
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
@@ -157,7 +168,7 @@ const num = (v, d) => { const x = parseFloat(v); return Number.isFinite(x) ? x :
 const flag = (el, name, d) => { if (!el.hasAttribute(name)) return d; const v = (el.getAttribute(name) || '').trim().toLowerCase(); return !(v === 'off' || v === 'false' || v === '0' || v === 'no'); };
 
 /* ------------------------------------------------------------------------------------------
-   Engine: one per title. Each title's state lives in this closure, so any number of titles can share a page.
+   Engine: one per title. Each title's state is in this closure, so any number of titles can share a page.
    ------------------------------------------------------------------------------------------ */
 function createEngine(host, cv, box) {
   const ctx = cv.getContext('2d');
@@ -168,9 +179,9 @@ function createEngine(host, cv, box) {
   const TH = .25; /* below this share of its heat, a wire is too cool to glow */
   const LUT = new Uint8Array(768), glints = [], srcList = [], feeders = [], ptr = { on: false, x: 0, y: 0, px: 0, py: 0 };
   const drawTxt = c => {
-    c.font = LAY.font; c.textAlign = LAY.align; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff';
+    c.font = LAY.font; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff';
     if ('letterSpacing' in c) c.letterSpacing = LAY.spacing;
-    LAY.lines.forEach((l, i) => c.fillText(l, LAY.x, LAY.pad + LAY.base + i * LAY.lh));
+    for (const w of LAY.words) c.fillText(w.text, w.x, w.y);
   };
 
 /* light letters: the --circuit-color for wires and nodes, and a slightly softer tint of it for the offshoots
@@ -296,7 +307,6 @@ function step(){
   const spd=opt.speed*.55*(.6+1.4*Math.exp(-feedT/1.6));
   acc+=spd*dtK;let steps=0;while(acc>=1){acc-=1;steps++}
   if(steps){
-    /* no dimming with distance: the light grows at the growth speed for as long as it's fed */
     const cw=cols,dd=Math.pow(opt.fade,1/spd);
     const OFF=[-1,1,-cw,cw,-cw-1,-cw+1,cw-1,cw+1];
     const ease=.3;
@@ -361,7 +371,7 @@ function render(){
   forceDraw=false;
   gctx.putImageData(gimg,0,0);
   const DW=cv.width,DH=cv.height,o=-cell*dpr,f=cell*dpr;
-  if(opt.halo){
+  if(opt.halo&&Hc){
   const x1=h1.getContext('2d'),x2=h2.getContext('2d');
   x1.clearRect(0,0,h1.width,h1.height);x1.drawImage(gcv,0,0,cols/2,rows/2);
   x2.clearRect(0,0,h2.width,h2.height);x2.drawImage(h1,0,0,h1.width/2,h1.height/2);
@@ -372,10 +382,10 @@ function render(){
   const ax=A.getContext('2d');ax.globalCompositeOperation='source-over';ax.clearRect(0,0,DW,DH);
   ax.drawImage(gcv,o,o,cols*f,rows*f);ax.globalCompositeOperation='destination-in';ax.drawImage(litMask,0,0);
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.clearRect(0,0,DW,DH);ctx.drawImage(base,0,0);
-  if(opt.halo){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1;ctx.drawImage(Hc,0,0)}ctx.globalCompositeOperation='lighter';
+  if(opt.halo&&Hc){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1;ctx.drawImage(Hc,0,0)}ctx.globalCompositeOperation='lighter';
   /* wire glow: the lit lines, softened by halving them down twice and three times, then laid back
      around the lines so each wire has a gentle glow a few pixels wide */
-  if(opt.wglow){
+  if(opt.wglow&&Gw){
     const c1=B1.getContext('2d'),c2=B2.getContext('2d'),c3=B3.getContext('2d'),gw=Gw.getContext('2d');
     c1.clearRect(0,0,B1.width,B1.height);c1.drawImage(A,0,0,DW/2,DH/2);
     c2.clearRect(0,0,B2.width,B2.height);c2.drawImage(B1,0,0,B1.width/2,B1.height/2);
@@ -402,7 +412,7 @@ function render(){
         /* a node cools like a little lump of metal: its heat falls exponentially at a rate set by its size (bigger
            pads hold heat longer). It glows a little less, shifts toward amber and shrinks slightly as it cools,
            then goes dark once it drops below glowing temperature */
-        /* nodes further along the wiring from where the pointer last fed them cool up to 65% faster, and the nearest
+        /* nodes further along the wiring from where the pointer last fed them cool on a time constant up to 65% shorter, and the nearest
            wait the sweep time (SW) before they start cooling, as their wires do */
         if(nd.dn===undefined&&fadeSc>=0)nd.dn=Math.min(1,Math.max(0,(coolSc-Tm[nd.c])/coolMax));
         const x=Math.exp(-Math.max(0,(now-nd.cs)/1000-.03-SW*(1-(nd.dn||0)))/(nd.tau*(1-.65*(nd.dn||0))*Tb/.73));
@@ -466,8 +476,8 @@ function renderLight(){
 }
 
   /* ---------------------------------------------------------------------------------------
-     Build: lay out the text in the host's own font, draw the letters and their wiring, and
-     sample the wiring into the grid the power spreads through
+     Build: place each word where the browser laid it out, in the host's own font, draw the letters
+     and their wiring, and sample the wiring into the grid the power spreads through
      --------------------------------------------------------------------------------------- */
   async function build(o) {
     const id = ++buildId;
@@ -475,10 +485,9 @@ function renderLight(){
     const cs = getComputedStyle(host);
     const size = parseFloat(cs.fontSize) || 64;
     const font = `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;
-    let text = (host.textContent || '').replace(/\s+/g, ' ').trim();
-    if (cs.textTransform === 'uppercase') text = text.toUpperCase();
-    else if (cs.textTransform === 'lowercase') text = text.toLowerCase();
-    else if (cs.textTransform === 'capitalize') text = text.replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+    const cased = cs.textTransform === 'uppercase' ? t => t.toUpperCase() : cs.textTransform === 'lowercase' ? t => t.toLowerCase()
+      : cs.textTransform === 'capitalize' ? t => t.charAt(0).toUpperCase() + t.slice(1) : t => t;
+    const text = cased((host.textContent || '').replace(/\s+/g, ' ').trim());
     try { await document.fonts.load(font, text || 'A'); } catch (e) { }
     if (id !== buildId || !alive) return false;
     fontOk = document.fonts.check(font, text || 'A');
@@ -500,22 +509,26 @@ function renderLight(){
       color: cssColor(prop('--circuit-color')) || [30, 78, 140]
     };
 
-    /* layout: words wrap to the element's width, one CSS line-height per line, aligned by text-align */
+    /* layout: each word is drawn where the browser laid it out, read here, after the waits above, so it is
+       this moment's layout */
     dpr = Math.min(devicePixelRatio || 1, 2);
     const w = Math.max(20, host.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
     const mc = mk(1, 1).getContext('2d'); mc.font = font;
     const spacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
-    if ('letterSpacing' in mc) mc.letterSpacing = spacing;
-    const lines = text ? wrap(mc, text.split(' '), w) : [''];
+    const laidOut = laidOutWords(host);
+    const lineCount = laidOut.length ? laidOut[laidOut.length - 1].line + 1 : 1;
     const m = mc.measureText('Hg');
     const fA = m.fontBoundingBoxAscent || m.actualBoundingBoxAscent || size * .8, fD = m.fontBoundingBoxDescent || m.actualBoundingBoxDescent || size * .2;
     const lh = cs.lineHeight === 'normal' ? (fA + fD) * 1.05 : parseFloat(cs.lineHeight) || size * 1.1;
     const pad = Math.ceil(size * .12) + 4; /* room around the text box for overhanging letters */
-    const al = cs.textAlign, rtl = cs.direction === 'rtl';
-    const align = al === 'center' ? 'center' : (al === 'right' || (al === 'end' && !rtl) || (al === 'start' && rtl)) ? 'right' : 'left';
-    LAY = { font, lines, pad, lh, spacing, base: (lh - (fA + fD)) / 2 + fA, align, x: align === 'center' ? pad + w / 2 : align === 'right' ? pad + w : pad };
-    box.style.height = lines.length * lh + 'px'; /* unrounded, as the plain text's own lines are */
-    W = Math.ceil(w + pad * 2); H = Math.ceil(lines.length * lh + pad * 2);
+    /* each word goes on the canvas where its box is on the page: its left edge, and a baseline one ascent
+       below its top. Both are snapped to whole device pixels, as the browser snaps the page's own text and
+       the canvas's box, so the drawn letters land on the plain ones */
+    const at = box.getBoundingClientRect(), snap = v => Math.round(v * dpr) / dpr;
+    const words = laidOut.map(word => ({ text: cased(word.text), x: snap(word.left) - snap(at.left - pad), y: snap(word.top + fA) - snap(at.top - pad) }));
+    LAY = { font, words, pad, spacing };
+    box.style.height = lineCount * lh + 'px'; /* unrounded, as the plain text's own lines are */
+    W = Math.ceil(w + pad * 2); H = Math.ceil(lineCount * lh + pad * 2);
     cv.style.left = cv.style.top = -pad + 'px'; cv.style.width = W + 'px'; cv.style.height = H + 'px';
     cell = W * H > 500000 ? 3 : 2;
     const tileCss = o.tileSize, L_ = o.layers;
@@ -558,7 +571,8 @@ function renderLight(){
     gcv = mk(cols, rows); gctx = gcv.getContext('2d'); gimg = gctx.createImageData(cols, rows);
     recolor();
     A = mk(DW, DH); Nd = mk(DW, DH);
-    /* the halo's and the wire glow's layers exist only when dark letters draw them; both options rebuild */
+    /* the halo and wire-glow layers are made only for dark letters with that option on; changing either
+       option rebuilds, and until that build finishes render() skips a layer that is not there */
     h1 = h2 = Hc = Gw = tmH = B1 = B2 = B3 = null;
     if (pal.add && o.halo) { h1 = mk(Math.ceil(cols / 2), Math.ceil(rows / 2)); h2 = mk(Math.ceil(cols / 4), Math.ceil(rows / 4)); Hc = mk(DW, DH); }
     if (pal.add && o.wglow) {
@@ -589,8 +603,9 @@ function renderLight(){
   function wake() { idle = false; if (!raf && alive && built) raf = requestAnimationFrame(frame); }
   function frame(t) {
     raf = 0;
-    /* dtK is this frame's length in 60ths of a second. The spread, the cooling and every lifetime counted
-       in frames are scaled by it, so they take the same time at any frame rate */
+    /* dtK is this frame's length in 60ths of a second, capped at 4. The spread and every lifetime counted
+       in frames are scaled by it, so they take the same time at any frame rate; cooling reads the clock
+       directly */
     dtK = lastT ? Math.min(4, Math.max(0, (t - lastT) / 16.667)) : 1; lastT = t; now = t;
     if (!built || !onScreen || document.hidden || !alive) { lastT = 0; return; }
     if (intro) {
@@ -703,7 +718,7 @@ class CircuitTitle extends HTMLElement {
       halo: flag(this, 'halo', false), sparks: flag(this, 'idle-sparks', false), intro: flag(this, 'intro', false)
     };
   }
-  /* everything in the computed style that changes the drawing */
+  /* the computed style, text and width the drawing most often depends on; after any other change, call refresh() */
   _styleKey() {
     const cs = getComputedStyle(this), p = k => cs.getPropertyValue(k);
     return [cs.color, cs.fontFamily, cs.fontSize, cs.fontWeight, cs.fontStyle, cs.lineHeight, cs.letterSpacing, cs.textAlign, cs.textTransform, cs.direction,
