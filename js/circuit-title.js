@@ -1,12 +1,6 @@
-// <circuit-title>: a page title whose letters are filled with circuit-board
-// line art. Resting a pointer or finger on the words feeds power into the
-// wires: on dark letters it spreads as a glow (trunks first, then branches,
-// arcing across hidden joins) and cools back down when the pointer leaves; on
-// light letters the wires change color instead.
-//
-// The component is this module and the four it imports, circuit-tile.js,
-// circuit-scene.js, circuit-sim.js and circuit-render.js, served from one
-// folder. Importing this module defines the element:
+// <circuit-title>: a page title whose letters are filled with circuit wiring
+// that lights under a pointer or finger. Dark letters glow; light letters
+// change color. Serve this module and the four it imports from one folder.
 //
 //   <script type="module" src="circuit-title.js"></script>
 //   <h1><circuit-title tile="circuit-tile.svg">Wired up</circuit-title></h1>
@@ -15,69 +9,58 @@
 // LICENSE.
 
 import { loadTile, registerTileText } from './circuit-tile.js';
-import { createScene, fontOf, numberOr } from './circuit-scene.js';
-import { addRandomFeeder, createFade, createSimState, darken, feedAt, isAtRest, stepSimulation, updatePower } from './circuit-sim.js';
+import { createScene, drawingRatio, fontOf, numberOr } from './circuit-scene.js';
+import { addRandomFeeder, catchUpAtRest, createFade, createSimState, darken, feedAt, frameScaleBetween, isAtRest, isSteady, stepSimulation, updatePower } from './circuit-sim.js';
 import { render } from './circuit-render.js';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const darkScheme = matchMedia('(prefers-color-scheme: dark)');
 
-// A 60 Hz frame, in milliseconds.
-const FRAME_MS = 16.667;
-// A frame longer than this many 60ths of a second advances the simulation as
-// if it were this long.
-const MAX_FRAME_SCALE = 4;
-// The intro sweeps across the title in this many 60ths of a second.
+// The intro's length, in 60ths of a second.
 const INTRO_FRAMES = 80;
-// Pointer moves are fed along their path at most this share of the touch
-// radius apart.
+// The most space between feeds along a pointer's path, as a share of the touch
+// radius.
 const FEED_SPACING = 0.4;
 
 // Attribute defaults, in the attributes' own units.
 const DEFAULT_BRIGHTNESS = 0.45;
 const DEFAULT_SPEED = 49.5;
-// The speed attribute divided by this is the spread's base rate, in steps per
-// 60th of a second.
+// The speed attribute over this is the spread's base rate, in steps per 60th
+// of a second.
 const SPEED_SCALE = 66;
-// The fade attribute's default, in seconds: the time a value multiplied by
-// 0.95 every 60th of a second takes to fall to 5%, times 0.75.
+// In seconds: how long 0.95 per 60th of a second takes to decay to 5%, times
+// 0.75.
 const DEFAULT_FADE_SECONDS = Math.log(0.05) / Math.log(0.95) / 60 * 0.75;
 const DEFAULT_LAYERS = { trunks: ['L_traces', 'L_pads'], chips: 'L_chips', pads: 'L_pads' };
 
-// Attributes whose change needs a new scene; the other observed attributes
-// change only options the next frame reads.
+// Changes that can need a new scene; the others apply from the next frame.
 const REBUILD = new Set(['tile', 'tile-size', 'effect', 'halo', 'wire-glow', 'trunk-layers', 'chip-layer', 'pad-layer', 'class', 'style', 'intro']);
 
 /**
  * Ids of the tile's layer groups.
  *
  * @typedef {object} LayerIds
- * @property {string[]} trunks - The groups whose lines are trunks.
- * @property {string} chips - The group whose thick strokes are chip outlines.
- * @property {string} pads - The group whose circles are pads.
+ * @property {string[]} trunks
+ * @property {string} chips - Its thick strokes are chip outlines.
+ * @property {string} pads - Its circles are pads.
  */
 
 /**
- * The element's options, read from its attributes.
+ * The element's attributes, parsed; CircuitTitle documents them.
  *
  * @typedef {object} Options
- * @property {string} tile - The tile's address, or a key from
- *   registerTileText().
+ * @property {string} tile - An address, or a key from registerTileText().
  * @property {LayerIds} layers
- * @property {number} tileSize - CSS px across one tile.
- * @property {string} effect - `glow`, `color` or `auto`.
- * @property {number} speed - The spread's base rate, in steps per 60th of a
- *   second.
- * @property {number} fadeSeconds - Seconds that scale the cooling.
- * @property {number} fadePerFrame - The brightness kept per 60th of a second
- *   where the spread lets a wire decay: 5% remains after fadeSeconds / 0.75
- *   seconds.
- * @property {number} pause - Milliseconds the power stays on after feeding
- *   stops.
- * @property {number} sweep - The most seconds the dark takes to travel back to
- *   the pointer's last position.
- * @property {number} level - The lit level, 0.05 to 1.
- * @property {number} radius - CSS px fed around the pointer.
+ * @property {number} tileSize
+ * @property {string} effect
+ * @property {number} speed - Spread steps per 60th of a second.
+ * @property {number} fadeSeconds - The `fade` attribute.
+ * @property {number} fadePerFrame - What a decaying wire keeps of its
+ *   brightness per 60th of a second.
+ * @property {number} pause
+ * @property {number} sweep - The `fade-sweep` attribute.
+ * @property {number} level - The `brightness` attribute.
+ * @property {number} radius - The `touch-size` attribute.
  * @property {boolean} nodes
  * @property {boolean} wireGlow
  * @property {boolean} joins
@@ -88,48 +71,41 @@ const REBUILD = new Set(['tile', 'tile-size', 'effect', 'halo', 'wire-glow', 'tr
  */
 
 /**
- * Values each frame shares with the simulation and the drawing.
+ * What each frame shares with the simulation and the drawing.
  *
  * @typedef {object} FrameState
  * @property {number} now - The frame time, in milliseconds.
- * @property {number} frameScale - This frame's length in 60ths of a second, at
- *   most MAX_FRAME_SCALE. The spread and every lifetime counted in frames are
- *   scaled by it.
- * @property {number} level - The lit level. With `fadeSeconds` and
- *   `glintsOn`, copied from the options each frame after the intro's feed, so
- *   that feed uses the previous frame's level.
- * @property {number} fadeSeconds - Seconds that scale the cooling.
- * @property {boolean} glintsOn - Whether glints are on and motion is not
- *   reduced.
- * @property {boolean} reduceMotion - Whether the reader asks for reduced
- *   motion.
- * @property {boolean} redraw - Set when the next frame has to draw even if
- *   nothing in it moved.
+ * @property {number} frameScale - The frame's length in 60ths of a second.
+ * @property {number} level
+ * @property {number} fadeSeconds
+ * @property {boolean} glintsOn
+ * @property {boolean} reduceMotion
+ * @property {boolean} redraw - Makes the next frame draw even if nothing
+ *   moved.
  */
 
 /**
- * One title's engine.
- *
  * @typedef {object} Engine
- * @property {function(Options): Promise<boolean>} build - Builds a scene with
- *   these options and swaps it in. Resolves true when it did, and false when
- *   the tile could not be loaded, a newer build replaced it, or the engine was
- *   destroyed.
- * @property {function(Options)} setOptions - Uses these options from the next
- *   frame, with no rebuild.
- * @property {boolean} fontOk - Whether the font was available at the last
- *   build's check; true before any.
+ * @property {function(Options): Promise<boolean>} build - Resolves true once
+ *   the new scene shows, and false when the tile fails or the build is
+ *   replaced or stopped. Rejects when a stage throws.
+ * @property {function(): boolean} cancel - Stops a build under way; returns
+ *   whether there was one.
+ * @property {function(Options)} setOptions - Applies from the next frame, with
+ *   no rebuild.
+ * @property {boolean} fontOk - Whether the last build had the font; true
+ *   before any.
  * @property {function(number, number, number=)} pulse - Feeds a point, in CSS
- *   px from the content box's corner, for a number of 60ths of a second
- *   (default 24). Does nothing before the first scene.
- * @property {function(number=)} sparkle - Feeds a number of random spots
- *   (default 6). Does nothing before the first scene.
- * @property {function()} destroy - Stops the loop and removes every listener
- *   and observer the engine added.
+ *   px from the content box's corner, for a number of 60ths of a second.
+ * @property {function(number=)} sparkle - Feeds a number of random spots.
+ * @property {function()} destroy
  */
 
-// An attribute flag: absent gives the default, and any value but off, false,
-// 0 or no is on.
+// Lets the browser handle input and draw before the caller continues.
+const nextTurn = () => (globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((resolve) => setTimeout(resolve, 0)));
+
+// Absent gives the fallback; off, false, 0 and no are off; any other value is
+// on.
 const flag = (element, name, fallback) => {
   if (!element.hasAttribute(name)) return fallback;
   const value = (element.getAttribute(name) || '').trim().toLowerCase();
@@ -137,21 +113,19 @@ const flag = (element, name, fallback) => {
 };
 
 /**
- * Runs one title: builds its scenes, runs the frame loop and takes pointer
- * input. Any number of titles can share a page, each with its own engine.
+ * Runs one title: its builds, frame loop and pointer input.
  *
- * @param {HTMLElement} host - The <circuit-title> element.
- * @param {HTMLCanvasElement} canvas - The canvas in its shadow root.
+ * @param {HTMLElement} host
+ * @param {HTMLCanvasElement} canvas
  * @param {HTMLElement} box - The canvas's positioned parent.
- * @param {function(): boolean} claimIntro - Returns true the first time it is
- *   called for this element, so the intro plays once per element.
+ * @param {function(): boolean} claimIntro - Returns true on its first call
+ *   only.
  * @returns {Engine}
  */
 function createEngine(host, canvas, box, claimIntro) {
   const context = canvas.getContext('2d');
   let options = {};
-  // The scene and the simulation on it, replaced together at the end of each
-  // build; null until the first build finishes.
+  // Replaced together by each build; null before the first.
   let scene = null;
   let sim = null;
   const fade = createFade();
@@ -171,22 +145,29 @@ function createEngine(host, canvas, box, claimIntro) {
   let lastTime = 0;
   let onScreen = true;
   let idle = false;
+  // Under a resting pointer: the simulation is steady (see isSteady()) or
+  // dark.
+  let settled = false;
+  // What catchUpAtRest() needs, while the loop is stopped under a resting
+  // pointer.
+  let rest = null;
   let frameRequest = 0;
   let alive = true;
   let fontOk = true;
   let buildId = 0;
+  let building = false;
 
   const feed = (x, y, strength, radius) => {
-    feedAt(scene, sim, frameState, x, y, strength, radius);
     idle = false;
+    return feedAt(scene, sim, frameState, x, y, strength, radius);
   };
 
+  // Returns true when nothing drawn still changes on its own.
   function draw() {
-    render(context, scene, sim, fade, options, frameState);
+    return render(context, scene, sim, fade, options, frameState);
   }
 
-  // Places the canvas for a finished scene, swaps it in with a fresh
-  // simulation, and draws it at rest.
+  // Swaps in a finished scene, at rest.
   function show(next, buildOptions) {
     box.style.height = next.boxHeight + 'px';
     canvas.style.left = canvas.style.top = -next.pad + 'px';
@@ -199,6 +180,12 @@ function createEngine(host, canvas, box, claimIntro) {
     fade.active = false;
     fade.startBrightness = new Float32Array(next.cellCount);
     idle = false;
+    settled = false;
+    // The new simulation has nothing to catch up.
+    if (rest) {
+      rest = null;
+      lastTime = 0;
+    }
     frameState.redraw = true;
     if (buildOptions.intro && !frameState.reduceMotion && claimIntro()) intro = { frames: 0 };
     context.globalCompositeOperation = 'source-over';
@@ -209,46 +196,65 @@ function createEngine(host, canvas, box, claimIntro) {
     wake();
   }
 
-  // Builds a scene from the element's current layout, style and options, after
-  // waiting for the font and the tile. Frames go on drawing the previous scene
-  // until show() swaps in the new one. A build that a newer one has replaced,
-  // or that finishes after the element left the page, returns false and
-  // changes nothing, even when its tile failed to load.
+  // The options apply at once, to the old scene's frames too. A build that is
+  // replaced, stopped or off the page reports nothing, not even a failed tile.
   async function build(nextOptions) {
     const id = ++buildId;
-    options = nextOptions;
-    const style = getComputedStyle(host);
-    const font = fontOf(style);
-    const text = font.cased((host.textContent || '').replace(/\s+/g, ' ').trim());
+    building = true;
+    const current = () => id === buildId && alive;
     try {
-      await document.fonts.load(font.shorthand, text || 'A');
-    } catch {
-      /* The build goes ahead with the faces the browser has; fontOk below is false if this font is not among them. */
+      options = nextOptions;
+      const style = getComputedStyle(host);
+      const font = fontOf(style);
+      const text = font.cased((host.textContent || '').replace(/\s+/g, ' ').trim());
+      try {
+        await document.fonts.load(font.shorthand, text || 'A');
+      } catch {
+        /* Builds with a fallback face, and fontOk is false. */
+      }
+      if (!current()) return false;
+      fontOk = document.fonts.check(font.shorthand, text || 'A');
+      let tile;
+      try {
+        tile = await loadTile(nextOptions.tile, nextOptions.layers);
+      } catch (error) {
+        if (!current()) return false;
+        host.dispatchEvent(new CustomEvent('circuit-error', { detail: error }));
+        console.warn('<circuit-title>:', error.message);
+        return false;
+      }
+      if (!current()) return false;
+      const stages = createScene({ host, box, style, font, tile, options: nextOptions });
+      let stage = stages.next();
+      while (!stage.done) {
+        await nextTurn();
+        if (!current()) return false;
+        stage = stages.next();
+      }
+      show(stage.value, nextOptions);
+      return true;
+    } finally {
+      if (id === buildId) building = false;
     }
-    if (id !== buildId || !alive) return false;
-    fontOk = document.fonts.check(font.shorthand, text || 'A');
-    let tile;
-    try {
-      tile = await loadTile(nextOptions.tile, nextOptions.layers);
-    } catch (error) {
-      if (id !== buildId || !alive) return false;
-      host.dispatchEvent(new CustomEvent('circuit-error', { detail: error }));
-      console.warn('<circuit-title>:', error.message);
-      return false;
-    }
-    if (id !== buildId || !alive) return false;
-    show(createScene({ host, box, style, font, tile, options: nextOptions }), nextOptions);
+  }
+
+  function cancel() {
+    if (!building) return false;
+    buildId++;
+    building = false;
     return true;
   }
 
   function setOptions(nextOptions) {
     options = nextOptions;
+    // Worked out under the old options.
+    settled = false;
     frameState.redraw = true;
     wake();
   }
 
-  // The loop runs only while something is lit, moving or about to happen,
-  // and while the title is on screen in a visible tab.
+  // The loop runs only while something changes and the title is visible. After
+  // a stop under a resting pointer, its next frame catches up.
   function wake() {
     idle = false;
     if (!frameRequest && alive && scene) frameRequest = requestAnimationFrame(onFrame);
@@ -256,13 +262,22 @@ function createEngine(host, canvas, box, claimIntro) {
 
   function onFrame(time) {
     frameRequest = 0;
-    frameState.frameScale = lastTime ? Math.min(MAX_FRAME_SCALE, Math.max(0, (time - lastTime) / FRAME_MS)) : 1;
-    lastTime = time;
-    frameState.now = time;
     if (!scene || !onScreen || document.hidden || !alive) {
       lastTime = 0;
       return;
     }
+    if (rest) {
+      lastTime = catchUpAtRest(scene, sim, rest.options, rest.feeding, rest.time, time);
+      rest = null;
+    }
+    frameState.frameScale = frameScaleBetween(lastTime, time);
+    lastTime = time;
+    frameState.now = time;
+    frameState.glintsOn = options.glints && !frameState.reduceMotion;
+    frameState.level = options.level;
+    frameState.fadeSeconds = options.fadeSeconds;
+    // Read before the feeding below, which can end the intro or a feeder.
+    const otherFeeding = intro !== null || sim.feeders.length > 0;
     if (intro) {
       const progress = Math.min(1, intro.frames / INTRO_FRAMES);
       const x = scene.pad + (scene.width - scene.pad * 2) * progress;
@@ -271,14 +286,16 @@ function createEngine(host, canvas, box, claimIntro) {
       intro.frames += frameState.frameScale;
       if (progress >= 1) intro = null;
     }
-    frameState.glintsOn = options.glints && !frameState.reduceMotion;
-    frameState.level = options.level;
-    frameState.fadeSeconds = options.fadeSeconds;
+    let moved = false;
+    let fedChange = false;
     if (pointer.on) {
       const dx = pointer.x - pointer.lastX;
       const dy = pointer.y - pointer.lastY;
+      moved = dx !== 0 || dy !== 0;
       const stops = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (options.radius * FEED_SPACING)));
-      for (let s = 1; s <= stops; s++) feed(pointer.lastX + dx * s / stops, pointer.lastY + dy * s / stops, 1, options.radius);
+      for (let s = 1; s <= stops; s++) {
+        if (feed(pointer.lastX + dx * s / stops, pointer.lastY + dy * s / stops, 1, options.radius)) fedChange = true;
+      }
       pointer.lastX = pointer.x;
       pointer.lastY = pointer.y;
     }
@@ -294,7 +311,8 @@ function createEngine(host, canvas, box, claimIntro) {
       addRandomFeeder(scene, sim, 0.8, 6, 20);
       nextSpark = time + 500 + Math.random() * 900;
     }
-    updatePower(scene, sim, time, frameState.frameScale, sim.fedCells.length > 0 || feeders.length > 0 || intro !== null, options.pause);
+    const feeding = sim.fedThisFrame || feeders.length > 0 || intro !== null;
+    updatePower(scene, sim, time, frameState.frameScale, feeding, options.pause);
     if (isAtRest(sim) && !pointer.on && !intro) {
       if (!idle) {
         darken(sim);
@@ -306,22 +324,32 @@ function createEngine(host, canvas, box, claimIntro) {
         return;
       }
     } else {
+      const stepsBefore = sim.stepCount;
       stepSimulation(scene, sim, fade, options, frameState);
-      draw();
+      const still = draw();
+      if (pointer.on && !moved && !otherFeeding && !idleSparks) {
+        if (sim.powered) settled = feeding && !fedChange && (sim.stepCount === stepsBefore ? settled : isSteady(scene, sim));
+        else settled = isAtRest(sim) && sim.maxBrightness === 0;
+        if (settled && still) {
+          rest = { time, options, feeding };
+          return;
+        }
+      } else {
+        settled = false;
+      }
     }
     frameRequest = requestAnimationFrame(onFrame);
   }
 
-  // Pointer position in CSS px from the canvas's top left corner.
+  // In CSS px from the canvas's top left corner.
   const toCanvas = (event) => {
     const rect = canvas.getBoundingClientRect();
     const width = scene ? scene.width : 0;
     const height = scene ? scene.height : 0;
     return [(event.clientX - rect.left) * width / (rect.width || width), (event.clientY - rect.top) * height / (rect.height || height)];
   };
-  // A mouse feeds while it hovers, a finger while it is down. Vertical swipes
-  // still scroll the page and a pinch still zooms it, by the canvas's
-  // touch-action.
+  // The canvas's touch-action keeps vertical swipes scrolling and pinches
+  // zooming.
   const onMove = (event) => {
     const [x, y] = toCanvas(event);
     if (!pointer.on) {
@@ -340,11 +368,14 @@ function createEngine(host, canvas, box, claimIntro) {
     pointer.on = true;
     wake();
   };
+  // Restarts a stopped loop, for the hold and the fade.
   const onLeave = () => {
+    if (!pointer.on) return;
     pointer.on = false;
+    wake();
   };
   const onUp = (event) => {
-    if (event.pointerType !== 'mouse') pointer.on = false;
+    if (event.pointerType !== 'mouse') onLeave();
   };
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
@@ -371,6 +402,7 @@ function createEngine(host, canvas, box, claimIntro) {
 
   return {
     build,
+    cancel,
     setOptions,
     get fontOk() {
       return fontOk;
@@ -402,68 +434,59 @@ function createEngine(host, canvas, box, claimIntro) {
 }
 
 /**
- * The <circuit-title> element. It takes its font and color from CSS, and its
- * line breaks and alignment from where the browser lays out its text, which
- * stays in the page for screen readers and shows whenever the canvas is not
- * ready.
+ * The <circuit-title> element. Its font, color, line breaks and alignment are
+ * the page's own. The real text stays in the page for screen readers, and
+ * shows until the canvas is ready.
  *
- * Attributes, all optional but `tile` (or the tileSvg property):
- * - `tile`: the address of the circuit SVG.
+ * Attributes, of which only `tile` (or the tileSvg property) is required:
+ * - `tile`: the circuit SVG's address.
  * - `tile-size`: CSS px across one tile, at least 60; default 360.
- * - `effect`: `glow`, `color`, or `auto` (the default: glow on dark letters,
- *   color change on light ones).
- * - `speed`: how fast the light spreads; default 49.5.
- * - `fade`: seconds that scale the cooling, at least 0.05; default
- *   DEFAULT_FADE_SECONDS, 0.73 to two places.
+ * - `effect`: `glow`, `color` or `auto` (the default: glow on dark letters,
+ *   color on light ones).
+ * - `speed`: how fast the light spreads, at least 3.3; default 49.5.
+ * - `fade`: seconds that scale the cooling, at least 0.05; default about 0.73.
  * - `fade-sweep`: the most seconds the dark takes to travel back to the
- *   pointer's last position; default 1.2.
+ *   pointer's last position, at least 0.1; default 1.2.
  * - `pause`: milliseconds the power stays on after feeding stops; default 400.
  * - `brightness`: the lit level, 0.05 to 1; default 0.45.
- * - `touch-size`: the radius fed around the pointer, in CSS px, at least 2;
- *   default 10.
- * - `nodes`, `wire-glow`, `joins`, `glints`: on unless set to off, false, 0
- *   or no. `halo`, `idle-sparks`, `intro`: off unless present with another
- *   value.
- * - `trunk-layers`, `chip-layer`, `pad-layer`: ids of the tile's layer
- *   groups; defaults `L_traces L_pads`, `L_chips`, `L_pads`, the ids in the
- *   tile that ships with the component, circuit-tile.svg.
+ * - `touch-size`: CSS px fed around the pointer, at least 2; default 10.
+ * - `nodes`, `joins`, `wire-glow`, `glints`: on by default; off, false, 0 or
+ *   no turns one off. The last two are for the glow look only.
+ * - `halo` (glow look only), `idle-sparks`, `intro`: off by default.
+ * - `trunk-layers`, `chip-layer`, `pad-layer`: ids of the tile's layer groups;
+ *   defaults `L_traces L_pads`, `L_chips`, `L_pads`.
  *
- * CSS custom properties: `--circuit-glow` (the glow look's color),
- * `--circuit-color` (the color-change look's color), `--circuit-line` (the
- * resting wires' color) and `--circuit-line-opacity` (default 0.4). A color
- * property that is not set falls back to a built-in color: amber for the
- * glow, navy for the color change, and for the resting wires a pale line on
- * dark letters or a dark line on light ones.
+ * Reduced motion turns off the intro, glints, idle sparks and flicker.
  *
- * Events: `circuit-ready` after each scene is drawn, and `circuit-error`,
- * with the error as its detail, when the tile cannot be loaded. The element
- * has a `data-ready` attribute from its first drawn scene until it leaves the
- * page. Shadow parts: `box` and `canvas`.
+ * CSS custom properties: `--circuit-glow` (the glow look), `--circuit-color`
+ * (the color look), `--circuit-line` (resting wires) and
+ * `--circuit-line-opacity` (default 0.4). An unset or invalid color falls back
+ * to a built-in one.
+ *
+ * Events: `circuit-ready` after each new scene, and `circuit-error`, with the
+ * error as its detail, when the tile or a build fails. `data-ready` is set
+ * just after the first `circuit-ready`. Shadow parts: `box` and `canvas`.
  */
 class CircuitTitle extends HTMLElement {
   static observedAttributes = ['tile', 'tile-size', 'effect', 'speed', 'fade', 'fade-sweep', 'pause', 'brightness', 'touch-size', 'nodes', 'wire-glow', 'joins', 'glints', 'halo', 'idle-sparks', 'intro', 'trunk-layers', 'chip-layer', 'pad-layer', 'class', 'style'];
 
-  // The canvas in the shadow root, and its positioned parent.
   #canvas;
   #box;
-  // The engine while the element is on the page; null otherwise.
+  // Null while the element is off the page.
   #engine = null;
-  // The style key recorded the last time a rebuild was due. It is stored even
-  // when no tile is set, where no build starts.
   #lastStyleKey = '';
   #rebuildTimer = 0;
-  // The timer for the warning that no tile is set.
+  // Makes the next rebuild go ahead whatever the style key.
+  #buildStopped = false;
   #tileHintTimer = 0;
-  // Set once the intro has played, so it plays once per element.
   #introPlayed = false;
-  // The tileSvg property's text, or null.
   #tileText = null;
-  // The observers and listeners that start rebuilds, set while the element is
-  // on the page.
   #resizeObserver = null;
   #themeObserver = null;
   #textObserver = null;
   #restyle = null;
+  #pixelRatio = null;
+  #onPixelRatio = null;
   #onFontsLoaded = null;
 
   constructor() {
@@ -474,7 +497,7 @@ class CircuitTitle extends HTMLElement {
       :host([hidden]){display:none}
       .box{position:relative}
       canvas{position:absolute;display:block;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent}
-      /* The real text stays in the page for screen readers and search engines; the canvas draws it, and it cannot be selected. */
+      /* The real text, for screen readers and search engines, under the drawn letters. */
       .text{position:absolute;inset:0;color:transparent;overflow:hidden;pointer-events:none;user-select:none}
       :host(:not([data-ready])) .text{position:static;color:inherit}
       :host(:not([data-ready])) canvas{visibility:hidden}
@@ -484,8 +507,8 @@ class CircuitTitle extends HTMLElement {
   }
 
   /**
-   * The tile's SVG source, used in place of the `tile` address so no fetch is
-   * made. Setting it rebuilds the title.
+   * The tile's SVG source, used instead of fetching `tile`. Setting it
+   * rebuilds the title.
    *
    * @type {?string}
    */
@@ -532,8 +555,8 @@ class CircuitTitle extends HTMLElement {
     };
   }
 
-  // The computed style, text and width the drawing most often depends on.
-  // Changes outside it are not watched; refresh() rebuilds for them.
+  // What a scene is drawn from. An observed change that leaves this the same
+  // does not rebuild.
   #styleKey() {
     const style = getComputedStyle(this);
     const property = (name) => style.getPropertyValue(name);
@@ -542,23 +565,37 @@ class CircuitTitle extends HTMLElement {
       property('--circuit-line'), property('--circuit-line-opacity'), property('--circuit-glow'), property('--circuit-color'),
       (this.textContent || '').replace(/\s+/g, ' ').trim(),
       this.clientWidth,
+      drawingRatio(),
     ].join('|');
   }
 
-  // Rebuilds after a short settle, unless the style key is unchanged and the
-  // font was right; `force` rebuilds at once whatever the key.
+  // A query matches one ratio, so each change needs a new query.
+  #watchPixelRatio() {
+    this.#pixelRatio?.removeEventListener('change', this.#onPixelRatio);
+    this.#pixelRatio = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    this.#pixelRatio.addEventListener('change', this.#onPixelRatio);
+  }
+
+  // Rebuilds after a short settle if the style key changed or the font was
+  // missing; `force` rebuilds at once. A build under way read the page before
+  // this change, so it stops.
   #schedule(force) {
     clearTimeout(this.#rebuildTimer);
+    if (this.#engine?.cancel()) this.#buildStopped = true;
     this.#rebuildTimer = setTimeout(() => {
       if (!this.isConnected || !this.#engine) return;
       const key = this.#styleKey();
-      if (!force && key === this.#lastStyleKey && this.#engine.fontOk) return;
+      if (!force && !this.#buildStopped && key === this.#lastStyleKey && this.#engine.fontOk) return;
+      this.#buildStopped = false;
       this.#lastStyleKey = key;
       const options = this.#options();
       if (this.#tileText) options.tile = registerTileText(this.#tileText, options.layers);
       if (!options.tile) return;
       this.#engine.build(options).then((ok) => {
         if (ok) this.setAttribute('data-ready', '');
+      }, (error) => {
+        this.dispatchEvent(new CustomEvent('circuit-error', { detail: error }));
+        console.warn('<circuit-title>:', error.message);
       });
     }, force ? 0 : 60);
   }
@@ -582,8 +619,7 @@ class CircuitTitle extends HTMLElement {
       }
     });
     this.#resizeObserver.observe(this);
-    // Theme switches: the color scheme, or a class or attribute on <html> or
-    // <body>.
+    // Theme switches: the color scheme, or an attribute on <html> or <body>.
     this.#restyle = () => this.#schedule();
     darkScheme.addEventListener('change', this.#restyle);
     this.#themeObserver = new MutationObserver(this.#restyle);
@@ -596,6 +632,12 @@ class CircuitTitle extends HTMLElement {
       if (this.#engine && !this.#engine.fontOk) this.#schedule(true);
     };
     document.fonts.addEventListener('loadingdone', this.#onFontsLoaded);
+    // A move to another screen, or a zoom.
+    this.#onPixelRatio = () => {
+      this.#watchPixelRatio();
+      this.#schedule();
+    };
+    this.#watchPixelRatio();
   }
 
   disconnectedCallback() {
@@ -608,6 +650,8 @@ class CircuitTitle extends HTMLElement {
     this.#textObserver?.disconnect();
     darkScheme.removeEventListener('change', this.#restyle);
     document.fonts.removeEventListener('loadingdone', this.#onFontsLoaded);
+    this.#pixelRatio?.removeEventListener('change', this.#onPixelRatio);
+    this.#pixelRatio = null;
     this.removeAttribute('data-ready');
   }
 
@@ -618,20 +662,18 @@ class CircuitTitle extends HTMLElement {
   }
 
   /**
-   * Lights the wires at a point for 24 60ths of a second, as if touched
-   * briefly. Does nothing before the first scene is drawn.
+   * Lights the wires at a point, as if touched briefly. Does nothing before
+   * the first scene.
    *
-   * @param {number} x - CSS px from the left edge of the element's content
-   *   box.
-   * @param {number} y - CSS px from the top edge of the element's content box.
+   * @param {number} x - CSS px from the content box's left edge.
+   * @param {number} y - CSS px from the content box's top edge.
    */
   pulse(x, y) {
     this.#engine?.pulse(x, y);
   }
 
   /**
-   * Lights random spots on the wiring. Does nothing before the first scene is
-   * drawn.
+   * Lights random spots on the wiring. Does nothing before the first scene.
    *
    * @param {number} [count=6]
    */
@@ -639,7 +681,7 @@ class CircuitTitle extends HTMLElement {
     this.#engine?.sparkle(count);
   }
 
-  /** Rebuilds the title, for a change it does not watch, such as a font loaded another way. */
+  /** Rebuilds after a change it does not observe, such as a new stylesheet. */
   refresh() {
     this.#schedule(true);
   }

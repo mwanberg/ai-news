@@ -1,13 +1,10 @@
-// One build of a <circuit-title>, as data: where the words go, the colors,
-// the canvas layers, the grid of cells the power spreads through, which cells
-// are trunks and chip outlines, the hidden joins between islands of wiring,
-// the nodes, and how long each wire takes to cool. A scene is complete when
-// createScene() returns. After that its values and arrays stay as they are;
-// only its drawing layers are drawn on, every frame.
+// One build of a <circuit-title>, as data: the words, colors, canvas layers,
+// wiring grid, joins, nodes and cooling times. Once createScene() returns it,
+// only its drawing layers change.
 
 import { createCanvas, DESIGN_SIZE } from './circuit-tile.js';
 
-// Colors used when the element's CSS gives none, as [r, g, b].
+// For colors the CSS leaves unset or invalid, as [r, g, b].
 const FALLBACK_LETTER = [20, 28, 46];
 const FALLBACK_LINE_ON_DARK = [238, 243, 255];
 const FALLBACK_LINE_ON_LIGHT = [20, 28, 46];
@@ -15,46 +12,34 @@ const FALLBACK_GLOW = [255, 182, 39];
 const FALLBACK_COLOR = [30, 78, 140];
 const FALLBACK_LINE_OPACITY = 0.4;
 
-// A title whose area in square CSS px is above this gets 3px grid cells
-// instead of 2px, which keeps the cell count down.
+// Above this many square CSS px, grid cells are 3px instead of 2px, which
+// keeps the cell count down.
 const LARGE_TITLE_AREA = 500000;
 
-// A grid cell conducts when the tile covers more of it than this share, and
-// conducts fully from a quarter covered up.
+// A cell conducts above this share of coverage, and fully from a quarter up.
 const MIN_COVERAGE = 0.05;
-// A conducting cell counts as a trunk or a chip outline when its layer covers
-// more than this, out of 255.
+// Out of 255: a cell above this in a layer counts as that layer's.
 const MASK_ALPHA = 12;
-// Chip outlines are the chip layer's strokes whose stroke-width attribute is
-// at least this, for a tile DESIGN_SIZE wide. The attribute is compared as
-// written, in the units of the element it is on.
+// In design units: chip-layer strokes at least this wide are chip outlines.
 const CHIP_OUTLINE_STROKE = 5.3;
 
-// Joins from a pad reach this far, in design units, and start this far
-// outside the pad's edge, but never closer than JOIN_MIN_CELLS to its center.
+// Joins from a pad, in design units: how far they reach, and their gap from
+// the pad's edge. They start at least JOIN_MIN_CELLS from its center.
 const JOIN_REACH = 48;
 const JOIN_GAP = 5;
 const JOIN_MIN_CELLS = 1.5;
 
-// A wire this many cells or more along the wiring from a node is as far from
-// one as it gets, for cooling.
+// Beyond this many cells from a node, distance no longer affects cooling.
 const NODE_DISTANCE_CELLS = 22;
-// The cooling variation's noise has one value per this many cells each way.
+// Cells per value of the cooling variation's noise.
 const NOISE_CELLS = 20;
 
-/**
- * The color the canvas draws for a CSS color.
- *
- * @param {CanvasRenderingContext2D} probe - A 1 by 1 context to draw on.
- * @param {string} value - Any CSS color.
- * @returns {?number[]} [r, g, b], or null when the value is empty, invalid
- *   or fully transparent.
- */
+// As [r, g, b], or null when the value is empty, invalid or fully transparent.
 function cssColor(probe, value) {
   const color = (value || '').trim();
   if (!color) return null;
-  // A canvas ignores a color it cannot parse and keeps the one before, so an
-  // invalid color reads back differently after two different starting colors.
+  // An invalid color leaves fillStyle unchanged, so it reads back differently
+  // after two different starting colors.
   probe.fillStyle = '#fff';
   probe.fillStyle = color;
   const first = probe.fillStyle;
@@ -67,6 +52,7 @@ function cssColor(probe, value) {
   return pixel[3] ? [pixel[0], pixel[1], pixel[2]] : null;
 }
 
+// Luma of the sRGB values, not WCAG relative luminance.
 const luminance = (rgb) => (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
 const cssRgb = (rgb) => `rgb(${rgb.map(Math.round).join(',')})`;
 const lerp = (from, to, share) => from + (to - from) * share;
@@ -75,16 +61,16 @@ const lerp = (from, to, share) => from + (to - from) * share;
  * The smoothstep curve.
  *
  * @param {number} t - From 0 to 1.
- * @returns {number} From 0 at 0 to 1 at 1, with zero slope at both ends.
+ * @returns {number}
  */
 export const smoothstep = (t) => t * t * (3 - 2 * t);
 
 /**
- * A number from text, such as an attribute or a custom property.
+ * Parses a number from text.
  *
  * @param {?string} value
- * @param {number} fallback - Returned when the value does not start with a
- *   finite number.
+ * @param {number} fallback - For text that does not start with a finite
+ *   number.
  * @returns {number}
  */
 export function numberOr(value, fallback) {
@@ -93,18 +79,15 @@ export function numberOr(value, fallback) {
 }
 
 /**
- * The font the element's text is drawn in, and its text-transform.
- *
  * @typedef {object} Font
- * @property {string} shorthand - A CSS font shorthand, for a canvas's `font`
- *   and for document.fonts.
- * @property {number} size - The font size in CSS px.
+ * @property {string} shorthand - CSS font shorthand.
+ * @property {number} size - In CSS px.
  * @property {function(string): string} cased - Applies the element's
- *   text-transform to a string.
+ *   text-transform to one word.
  */
 
 /**
- * The font the element's text is drawn in, and its text-transform.
+ * The font an element's text is drawn in.
  *
  * @param {CSSStyleDeclaration} style - The element's computed style.
  * @returns {Font}
@@ -120,10 +103,9 @@ export function fontOf(style) {
   return { shorthand, size, cased };
 }
 
-// The words under `host` where the browser laid them out: each word's text,
-// the left and top of its box in the viewport, and the number of its line.
-// Reading the layout, rather than redoing it, keeps the drawn letters on the
-// page's own line breaks, alignment and direction.
+// Each word, with its box's place in the viewport and its line number. Read
+// from the page's layout, so the drawn letters keep its line breaks, alignment
+// and direction.
 function laidOutWords(host) {
   const range = document.createRange();
   const words = [];
@@ -146,13 +128,17 @@ function laidOutWords(host) {
   return words;
 }
 
-// Where each word goes on the canvas, and the canvas's size. Each word is
-// placed where its box is on the page: its left edge, and a baseline one
-// ascent below its top. Both are snapped to whole device pixels, as the
-// browser snaps the page's own text and the canvas's box, so the drawn letters
-// land on the plain ones.
+/**
+ * The device pixel ratio a scene is drawn at, at most 2.
+ *
+ * @returns {number}
+ */
+export const drawingRatio = () => Math.min(devicePixelRatio || 1, 2);
+
+// Places each word on its box in the page, snapped to whole device pixels as
+// the browser snaps its own text, so the drawn letters land on the plain ones.
 function layoutWords(host, box, style, font, fontSize, cased) {
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const dpr = drawingRatio();
   const textWidth = Math.max(20, host.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0));
   const measure = createCanvas(1, 1).getContext('2d');
   measure.font = font;
@@ -163,7 +149,7 @@ function layoutWords(host, box, style, font, fontSize, cased) {
   const ascent = metrics.fontBoundingBoxAscent || metrics.actualBoundingBoxAscent || fontSize * 0.8;
   const descent = metrics.fontBoundingBoxDescent || metrics.actualBoundingBoxDescent || fontSize * 0.2;
   const lineHeight = style.lineHeight === 'normal' ? (ascent + descent) * 1.05 : parseFloat(style.lineHeight) || fontSize * 1.1;
-  // Room around the text box for letters that overhang it.
+  // Room for letters that overhang the text box.
   const pad = Math.ceil(fontSize * 0.12) + 4;
   const origin = box.getBoundingClientRect();
   const snap = (value) => Math.round(value * dpr) / dpr;
@@ -189,8 +175,6 @@ function layoutWords(host, box, style, font, fontSize, cased) {
   };
 }
 
-// Draws the words in white, in the layout's font, at the layout's places in
-// the context's current coordinates.
 function drawLetters(context, layout) {
   context.font = layout.font;
   context.textAlign = 'left';
@@ -200,8 +184,6 @@ function drawLetters(context, layout) {
   for (const word of layout.words) context.fillText(word.text, word.x, word.y);
 }
 
-// The colors from the element's CSS, and which look it gets: dark letters
-// glow, light letters change color, unless the effect option names one.
 function readPalette(style, options) {
   const probe = createCanvas(1, 1).getContext('2d', { willReadFrequently: true });
   const property = (name) => style.getPropertyValue(name);
@@ -218,10 +200,6 @@ function readPalette(style, options) {
   };
 }
 
-// The glow look's colors. The ramp runs from deep and dark for faint power to
-// bright and pale for hot power, as 256 [r, g, b] triples. A cooling wire
-// leans toward the ember color. Node sprites come at four heats, from hot (0)
-// to ember (3), each as a soft glow and a small solid core.
 function glowColors(glow) {
   const ramp = new Uint8Array(768);
   const low = glow.map((value) => value * 0.55);
@@ -262,9 +240,8 @@ function glowColors(glow) {
   return { ramp, ember, glint: `rgb(${hottest[0]},${hottest[1]},${hottest[2]})`, nodeSprites, coreSprites };
 }
 
-// The color look's colors: the --circuit-color for trunks and nodes, and a
-// tint of it toward the letter color for the branches (chip interiors and
-// components), so the branches read as quieter than the trunks.
+// Branches are tinted toward the letter color, so they read as quieter than
+// the trunks.
 function changeColors(color, letter) {
   return {
     trunk: color,
@@ -278,8 +255,7 @@ const layer = (width, height) => {
   return { canvas, context: canvas.getContext('2d') };
 };
 
-// A grid-sized context with the letters drawn in, cell (1, 1) at the canvas's
-// top left corner, for sampling the wiring inside the letters.
+// The letters at grid size, with cell (1, 1) at the canvas's top left corner.
 function letterGrid(layout, cell, cols, rows) {
   const context = createCanvas(cols, rows).getContext('2d', { willReadFrequently: true });
   context.save();
@@ -290,16 +266,14 @@ function letterGrid(layout, cell, cols, rows) {
   return context;
 }
 
-// The full-size layers: the letters as a mask, the wiring cut to the letters,
-// and the resting title (letters with their faint lines), plus the drawing
-// layers each frame uses. The halo and wire-glow layers exist only for the
-// glow look with that option on.
-function buildLayers(layout, palette, lineBitmap, tileSize, options, cols, rows) {
+// Pauses between layers.
+function* buildLayers(layout, palette, lineBitmap, tileSize, options, cols, rows) {
   const { dpr, deviceWidth, deviceHeight } = layout;
   const textMask = layer(deviceWidth, deviceHeight);
   textMask.context.scale(dpr, dpr);
   drawLetters(textMask.context, layout);
 
+  yield;
   const lineMask = layer(deviceWidth, deviceHeight);
   lineMask.context.drawImage(textMask.canvas, 0, 0);
   lineMask.context.globalCompositeOperation = 'source-in';
@@ -309,12 +283,14 @@ function buildLayers(layout, palette, lineBitmap, tileSize, options, cols, rows)
   lineMask.context.fillStyle = linePattern;
   lineMask.context.fillRect(0, 0, deviceWidth, deviceHeight);
 
+  yield;
   const tint = layer(deviceWidth, deviceHeight);
   tint.context.drawImage(lineMask.canvas, 0, 0);
   tint.context.globalCompositeOperation = 'source-in';
   tint.context.fillStyle = cssRgb(palette.line);
   tint.context.fillRect(0, 0, deviceWidth, deviceHeight);
 
+  yield;
   const base = layer(deviceWidth, deviceHeight);
   base.context.drawImage(textMask.canvas, 0, 0);
   base.context.globalCompositeOperation = 'source-in';
@@ -324,6 +300,7 @@ function buildLayers(layout, palette, lineBitmap, tileSize, options, cols, rows)
   base.context.globalAlpha = palette.lineOpacity;
   base.context.drawImage(tint.canvas, 0, 0);
 
+  yield;
   const grid = layer(cols, rows);
   const layers = {
     textMask,
@@ -357,8 +334,7 @@ function buildLayers(layout, palette, lineBitmap, tileSize, options, cols, rows)
   return layers;
 }
 
-// Which grid cells conduct, and how well: one cell per `cell` CSS px, with a
-// border of one dead cell all round so every live cell has eight neighbors.
+// The border of dead cells gives every live cell eight neighbors.
 function sampleWiring(layout, gridBitmap, tileSize, cell, cols, rows) {
   const context = letterGrid(layout, cell, cols, rows);
   context.globalCompositeOperation = 'source-in';
@@ -383,8 +359,7 @@ function sampleWiring(layout, gridBitmap, tileSize, cell, cols, rows) {
   return { conductance, lineCells: Int32Array.from(lineCells) };
 }
 
-// Trunks are the cells on the routed traces and their pads, and on the chips'
-// thick outlines. Everything else, such as chip interiors and components, is
+// Trunks are the trunk layers and the chips' thick outlines. The rest is
 // detail that fills in from them.
 function markTrunks(layout, trunkBitmap, chipBitmap, tileSize, grid) {
   const { cell, cols, rows, conductance, lineCells } = grid;
@@ -419,15 +394,11 @@ function markTrunks(layout, trunkBitmap, chipBitmap, tileSize, grid) {
   return { isTrunk, isChipOutline, trunkCells: Int32Array.from(trunkCells) };
 }
 
-// How long a node holds its heat once the power is cut, in seconds at the
-// reference fade: bigger pads hold heat longer, and each node varies by its
-// random draw.
+// In seconds at the reference fade; bigger pads hold heat longer.
 const nodeCoolTime = (radius, random) => 0.22 + 0.011 * radius * radius * (0.45 + 1.6 * random ** 1.8);
 
-// Nodes and joins at the pads: each pad inside the letters becomes a node on
-// its nearest conducting cell, with a join from that cell to the nearest other
-// line in each of eight directions. Returns the joins' start and end cells, in
-// matching order, and the nodes.
+// Makes each pad inside the letters a node on its nearest wire, joined to the
+// nearest wire in each of eight directions.
 function joinPads(tile, tileSize, layout, grid) {
   const { cell, cols, rows, conductance } = grid;
   const joinFrom = [];
@@ -492,8 +463,8 @@ function joinPads(tile, tileSize, layout, grid) {
   return { joinFrom, joinTo, nodes };
 }
 
-// Every separate island of wiring, as an island number per cell (-1 off the
-// wiring), and the island count.
+// Numbers the islands of connected wiring, per cell; -1 is empty or weakly
+// conducting.
 function findIslands(grid) {
   const { cols, rows, conductance, lineCells, neighbors } = grid;
   const island = new Int32Array(cols * rows).fill(-1);
@@ -519,11 +490,9 @@ function findIslands(grid) {
   return { island, count };
 }
 
-// Hidden joins between islands, so the light can reach the whole title: every
-// island is linked to its nearest neighbor through the gaps (a minimum
-// spanning tree, the gaps measured by a breadth-first search out from every
-// island at once). Each join gets a node at both ends. Returns the joins' start
-// and end cells, in matching order, and the nodes.
+// Links the islands so the light can reach the whole title: a minimum spanning
+// tree, with the gaps measured by a breadth-first search out from every island
+// at once.
 function joinIslands(grid, island, islandCount) {
   const { cell, cols, rows, lineCells } = grid;
   const joinFrom = [];
@@ -559,7 +528,7 @@ function joinIslands(grid, island, islandCount) {
       queue[tail++] = q;
     }
   }
-  // The shortest gap between each pair of islands that meet, keyed by the pair.
+  // The shortest gap between each pair of islands that meet.
   const shortest = new Map();
   const rightAndDown = [1, cols];
   for (let y = 1; y < rows - 1; y++) {
@@ -601,8 +570,7 @@ function joinIslands(grid, island, islandCount) {
   return { joinFrom, joinTo, nodes };
 }
 
-// Distance along the wiring to the nearest node, as a share: 0 at a node, 1
-// from NODE_DISTANCE_CELLS cells away and for wiring no node reaches.
+// Along the wiring: 0 at a node, 1 from NODE_DISTANCE_CELLS away.
 function measureNodeDistance(grid, nodes) {
   const { cols, rows, conductance, lineCells, neighbors } = grid;
   const share = new Float32Array(cols * rows).fill(1);
@@ -640,8 +608,8 @@ const hash = (a, b) => {
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 };
 
-// A slight variation per cell, from -1 to 1: smooth value noise over the
-// title mixed with a fixed value per island.
+// From -1 to 1: smooth noise across the title, mixed with a fixed value per
+// island.
 function measureVariation(grid, island) {
   const { cols, rows, lineCells } = grid;
   const variation = new Float32Array(cols * rows);
@@ -660,12 +628,9 @@ function measureVariation(grid, island) {
   return variation;
 }
 
-// How long each wire cell holds its heat once the power is cut, in seconds at
-// the reference fade. Detail (chip interiors and components) cools fastest,
-// traces slower, thick chip outlines slowest. Wire at a node holds its heat
-// 2.6 times as long as wire NODE_DISTANCE_CELLS or more from one, so wire
-// middles go dark first, and the variation moves each cell by up to 30% either
-// way.
+// In seconds at the reference fade. Detail cools fastest and chip outlines
+// slowest. Wire near a node holds its heat longer, so wire middles go dark
+// first.
 function measureCoolTime(grid, nodeDistance, variation) {
   const { cols, rows, lineCells, isTrunk, isChipOutline } = grid;
   const coolTime = new Float32Array(cols * rows);
@@ -678,153 +643,151 @@ function measureCoolTime(grid, nodeDistance, variation) {
 }
 
 /**
- * A canvas and its 2D context.
- *
  * @typedef {object} Layer
  * @property {HTMLCanvasElement} canvas
  * @property {CanvasRenderingContext2D} context
  */
 
 /**
- * A scene's canvases. All but `grid`, `halo.half`, `halo.quarter` and the
- * wire glow's are the size of the title's canvas, in device pixels.
+ * A scene's canvases, the size of the title's canvas unless noted.
  *
  * @typedef {object} Layers
  * @property {Layer} textMask - The letters in white.
  * @property {Layer} lineMask - The wiring cut to the letters.
- * @property {Layer} base - The resting title: letters with their faint lines.
+ * @property {Layer} base - The resting title.
  * @property {{canvas: HTMLCanvasElement, context: CanvasRenderingContext2D,
- *   image: ImageData}} grid - One pixel per grid cell. render() writes the
- *   wires' colors to `image` every frame, and puts it on the canvas on a
- *   redraw.
+ *   image: ImageData}} grid - One pixel per grid cell.
  * @property {Layer} lit - The frame's lit wires.
  * @property {Layer} nodes - The frame's nodes.
- * @property {?{half: Layer, quarter: Layer, out: Layer}} halo - The halo's
- *   canvases, or null unless the glow look has the `halo` option on.
- * @property {?{half: Layer, quarter: Layer, eighth: Layer, out: Layer,
- *   mask: Layer}} wireGlow - The wire glow's canvases, at half size and
- *   below, or null unless the glow look has the `wire-glow` option on.
+ * @property {?{half: Layer, quarter: Layer, out: Layer}} halo - Grid size and
+ *   below, but for `out`. Null unless the glow look has `halo` on.
+ * @property {?{half: Layer, quarter: Layer, eighth: Layer, out: Layer, mask:
+ *   Layer}} wireGlow - Half size and below. Null unless the glow look has
+ *   `wire-glow` on.
  */
 
 /**
- * The glow look's colors.
- *
  * @typedef {object} GlowColors
  * @property {Uint8Array} ramp - 256 [r, g, b] triples, from faint power to
  *   hot.
- * @property {number[]} ember - The [r, g, b] a cooling wire leans toward.
- * @property {string} glint - The CSS color of a glint's outer star.
+ * @property {number[]} ember - What branches and dimmed wires lean toward, as
+ *   [r, g, b].
+ * @property {string} glint - A CSS color.
  * @property {HTMLCanvasElement[]} nodeSprites - A node's soft glow at four
  *   heats, from hot (0) to ember (3).
- * @property {HTMLCanvasElement[]} coreSprites - A cooling node's solid core,
- *   at the same four heats.
+ * @property {HTMLCanvasElement[]} coreSprites - A cooling node's core, at the
+ *   same heats.
  */
 
 /**
- * The color-change look's colors.
- *
  * @typedef {object} ChangeColors
- * @property {number[]} trunk - The [r, g, b] of a lit trunk.
- * @property {number[]} branch - The [r, g, b] of a lit branch.
- * @property {string} node - The CSS color of a lit node.
+ * @property {number[]} trunk - [r, g, b].
+ * @property {number[]} branch - [r, g, b].
+ * @property {string} node - A CSS color.
  */
 
 /**
- * A node: a pad, or one end of a join between islands.
+ * A pad, or one end of a join between islands.
  *
  * @typedef {object} SceneNode
- * @property {number} x - CSS px from the canvas's left edge.
- * @property {number} y - CSS px from the canvas's top edge.
- * @property {number} cell - The grid cell it sits on.
- * @property {number} radius - The glow look's node radius, in CSS px.
- * @property {number} padRadius - The pad's radius, in CSS px.
- * @property {number} coolTime - Seconds it holds its heat at the reference
- *   fade.
+ * @property {number} x - CSS px on the canvas.
+ * @property {number} y - CSS px on the canvas.
+ * @property {number} cell - The grid cell it is on.
+ * @property {number} radius - For the glow look, in CSS px.
+ * @property {number} padRadius - For the color look, in CSS px.
+ * @property {number} coolTime - Seconds at the reference fade.
  */
 
 /**
- * One build of the title. Its typed arrays are indexed by grid cell,
- * y * cols + x, with a border of one dead cell all round.
+ * One build of the title. Per-cell arrays are indexed y * cols + x, with a
+ * border of one dead cell all around. Sizes are in CSS px unless noted.
  *
  * @typedef {object} Scene
- * @property {string} font - The canvas font the letters are drawn in.
- * @property {string} spacing - The letter spacing, as CSS.
- * @property {{text: string, x: number, y: number}[]} words - Each word and
- *   its baseline's start, in CSS px on the canvas.
- * @property {number} pad - CSS px of room around the text box.
+ * @property {string} font - CSS font shorthand.
+ * @property {string} spacing - CSS letter-spacing.
+ * @property {{text: string, x: number, y: number}[]} words - Placed by
+ *   baseline start.
+ * @property {number} pad - Room around the text box.
  * @property {number} dpr - Device pixels per CSS px.
- * @property {number} width - The canvas's width in CSS px.
- * @property {number} height - The canvas's height in CSS px.
- * @property {number} boxHeight - The text's height in CSS px.
- * @property {number} deviceWidth - The canvas's width in device pixels.
- * @property {number} deviceHeight - The canvas's height in device pixels.
- * @property {string} look - Which look draws it: `glow` or `color`.
- * @property {GlowColors|ChangeColors} colors - The look's colors.
+ * @property {number} width
+ * @property {number} height
+ * @property {number} boxHeight - The text's height.
+ * @property {number} deviceWidth - In device pixels.
+ * @property {number} deviceHeight - In device pixels.
+ * @property {string} look - `glow` or `color`.
+ * @property {GlowColors|ChangeColors} colors
  * @property {Layers} layers
- * @property {number} cell - CSS px per grid cell.
- * @property {number} cols - Grid columns.
- * @property {number} rows - Grid rows.
- * @property {number} cellCount - cols * rows.
- * @property {Int32Array} neighbors - The eight neighbors of a cell, as index
- *   offsets.
- * @property {Float32Array} conductance - How well each cell conducts, 0 to 1.
+ * @property {number} cell - The size of a grid cell.
+ * @property {number} cols
+ * @property {number} rows
+ * @property {number} cellCount
+ * @property {Int32Array} neighbors - Index offsets of a cell's eight
+ *   neighbors.
+ * @property {Float32Array} conductance - Per cell, 0 to 1.
  * @property {Int32Array} lineCells - The cells that conduct.
- * @property {Uint8Array} isTrunk - Set on trunk cells.
- * @property {Uint8Array} isChipOutline - Set on chip outline cells.
- * @property {Int32Array} trunkCells - The trunk cells.
+ * @property {Uint8Array} isTrunk - Per cell.
+ * @property {Uint8Array} isChipOutline - Per cell.
+ * @property {Int32Array} trunkCells
  * @property {Int32Array} joinFrom - Each hidden join's start cell.
  * @property {Int32Array} joinTo - Each hidden join's end cell, in the same
  *   order.
  * @property {SceneNode[]} nodes
- * @property {Float32Array} nodeDistance - Distance along the wiring to the
- *   nearest node, as a share from 0 to 1.
- * @property {Float32Array} variation - A slight variation per cell, -1 to 1.
- * @property {Float32Array} coolTime - Seconds each wire cell holds its heat
- *   at the reference fade.
+ * @property {Float32Array} nodeDistance - From measureNodeDistance().
+ * @property {Float32Array} variation - From measureVariation().
+ * @property {Float32Array} coolTime - From measureCoolTime().
  */
 
 /**
- * Builds one scene of the title from the element's current layout and style.
- * Reads the page's layout and draws only to canvases it creates, so the
- * element's canvas and the current scene are untouched until the engine swaps
- * this one in.
+ * Builds a scene a stage at a time, so the caller can let the browser run
+ * between stages. The page's layout and style are read before the first pause,
+ * so later changes to them need a new build. The element's own canvas is not
+ * touched.
  *
  * @param {object} input
  * @param {HTMLElement} input.host - The <circuit-title> element.
- * @param {HTMLElement} input.box - The shadow box the canvas is placed in.
+ * @param {HTMLElement} input.box - The canvas's positioned parent.
  * @param {CSSStyleDeclaration} input.style - The host's computed style.
- * @param {Font} input.font - From fontOf(), read when the build started.
- * @param {TileSource} input.tile - The loaded tile, from loadTile().
- * @param {Options} input.options - The element's options.
- * @returns {Scene}
+ * @param {Font} input.font
+ * @param {TileSource} input.tile
+ * @param {Options} input.options
+ * @returns {Generator<void, Scene>}
  */
-export function createScene({ host, box, style, font, tile, options }) {
+export function* createScene({ host, box, style, font, tile, options }) {
   const palette = readPalette(style, options);
   const layout = layoutWords(host, box, style, font.shorthand, font.size, font.cased);
   const cell = layout.width * layout.height > LARGE_TITLE_AREA ? 3 : 2;
   const tileSize = options.tileSize;
   const layerIds = options.layers;
-  const lineBitmap = tile.bitmap(tileSize * layout.dpr);
-  const gridBitmap = tile.bitmap(tileSize / cell);
-  const trunkBitmap = tile.bitmap(tileSize / cell, layerIds.trunks);
-  const chipBitmap = tile.bitmap(tileSize / cell, [layerIds.chips], CHIP_OUTLINE_STROKE * tile.size / DESIGN_SIZE);
+  const lineBitmap = yield* tile.bitmap(tileSize * layout.dpr);
+  const gridBitmap = yield* tile.bitmap(tileSize / cell);
+  const trunkBitmap = yield* tile.bitmap(tileSize / cell, layerIds.trunks);
+  const chipBitmap = yield* tile.bitmap(tileSize / cell, [layerIds.chips], CHIP_OUTLINE_STROKE * tile.size / DESIGN_SIZE);
   const cols = Math.ceil(layout.width / cell) + 2;
   const rows = Math.ceil(layout.height / cell) + 2;
+  yield;
   const colors = palette.look === 'glow' ? glowColors(palette.glow) : changeColors(palette.color, palette.letter);
-  const layers = buildLayers(layout, palette, lineBitmap, tileSize, options, cols, rows);
+  const layers = yield* buildLayers(layout, palette, lineBitmap, tileSize, options, cols, rows);
 
-  // The eight neighbors of a cell, as index offsets: sideways first, then
-  // diagonals.
+  // Sideways first, then diagonals.
   const neighbors = Int32Array.of(-1, 1, -cols, cols, -cols - 1, -cols + 1, cols - 1, cols + 1);
+  yield;
   const grid = { cell, cols, rows, neighbors, ...sampleWiring(layout, gridBitmap, tileSize, cell, cols, rows) };
+  yield;
   Object.assign(grid, markTrunks(layout, trunkBitmap, chipBitmap, tileSize, grid));
 
+  yield;
   const padJoins = joinPads(tile, tileSize, layout, grid);
+  yield;
   const { island, count } = findIslands(grid);
+  yield;
   const islandJoins = joinIslands(grid, island, count);
   const nodes = padJoins.nodes.concat(islandJoins.nodes);
+  yield;
   const nodeDistance = measureNodeDistance(grid, nodes);
+  yield;
   const variation = measureVariation(grid, island);
+  const coolTime = measureCoolTime(grid, nodeDistance, variation);
+  yield;
 
   return {
     ...layout,
@@ -838,6 +801,6 @@ export function createScene({ host, box, style, font, tile, options }) {
     nodes,
     nodeDistance,
     variation,
-    coolTime: measureCoolTime(grid, nodeDistance, variation),
+    coolTime,
   };
 }

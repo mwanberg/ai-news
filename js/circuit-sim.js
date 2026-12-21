@@ -1,188 +1,171 @@
-// The simulation of power in a <circuit-title> scene: feeding cells under the
-// pointer, the spread outward along the wires, the hidden joins arcing
-// across, and the cooling once the power is cut.
+// The power in a <circuit-title> scene: feeding under the pointer, the spread
+// along the wires and joins, and the cooling once the power is cut.
 //
-// Every cell carries a brightness, a signal strength, and the spread step at
-// which its light left the pointer. Each spread step reads the current arrays
-// and writes the next ones, then swaps them. Only cells refreshed in the last
-// step pass light on, so the spread stops as soon as feeding stops.
+// A spread step reads the current arrays, writes the `next` ones and swaps
+// them. Only cells refreshed in the last step pass light on.
+
+// A 60 Hz frame.
+const FRAME_MS = 16.667;
+// Longer frames count as this many 60ths of a second.
+const MAX_FRAME_SCALE = 4;
+// The spread's easing has settled by this long, so longer rests replay no more
+// than this.
+const MAX_CATCH_UP_SECONDS = 20;
 
 // A wire below this brightness is dark.
 const DARK_BELOW = 0.02;
+/** A wire at or below this brightness is not drawn. */
+export const DRAWN_ABOVE = 0.002;
 // The loop can stop once the brightest wire is below this.
 const REST_BELOW = 0.004;
-// The source step of a cell no light has reached: below every real step, so
-// the first light to arrive is newer.
+// Below every real step, so the first light to arrive is newer.
 const NO_SOURCE_STEP = -9;
-// The lit step of a cell that has never lit: far enough back that every delay
-// counted from it has passed.
+// Leaves lightStep() with the source step.
+const NEVER_FED_STEP = NO_SOURCE_STEP;
+// So far back that every delay counted from it has passed.
 const NEVER_LIT_STEP = -1e9;
-// A signal at or below this does not pass to a neighbor.
+// Signals at or below this do not pass on.
 const MIN_SIGNAL = 0.03;
-// A dark detail cell next to a trunk lights only once the trunk has been lit
-// this many steps, so branches start a beat after the trunk passes.
+// Steps a trunk is lit before its branches light.
 const BRANCH_DELAY_STEPS = 6;
-// A hidden join arcs across once its source has been lit this many steps.
+// Steps a join's source is lit before the join arcs.
 const JOIN_DELAY_STEPS = 8;
-// Shares of the gap to the lit level closed in one go: by a cell the spread
-// reaches, by a fed cell, and by an already lit wire each step.
+const LONGEST_DELAY_STEPS = Math.max(BRANCH_DELAY_STEPS, JOIN_DELAY_STEPS);
+// Shares of the gap to the lit level closed at once: by a cell the spread
+// reaches, by a fed cell, and by a lit wire each step.
 const SPREAD_EASE = 0.3;
 const FEED_EASE = 0.5;
 const LIT_EASE = 0.12;
-// Glints: the chance that a newly lit cell sparks one, and the most at once
-// from the spread and from the joins.
+// The chance that a newly lit cell sparks a glint, and the glint counts at
+// which the spread and the joins add no more.
 const GLINT_CHANCE = 0.003;
 const MAX_SPREAD_GLINTS = 20;
 const MAX_JOIN_GLINTS = 24;
 
-// Cooling. A wire or node cools exponentially after its delay, and glows
-// while its heat is above GLOW_HEAT, a share of its starting heat.
+// A wire or node glows while its heat is above this share of its starting
+// heat.
 const GLOW_HEAT = 0.25;
-// The fade length the cooling times are given for; a different fade scales
-// every cooling time in proportion.
+// The fade the cooling times are given for; other fades scale them in
+// proportion.
 const REFERENCE_FADE_SECONDS = 0.73;
-// A node starts cooling this long after the fade's sweep delay; a wire from 0
-// to twice this long, by its variation from -1 to 1.
+// A node's delay after the sweep; a wire's is from 0 to twice this.
 const COOL_JITTER_SECONDS = 0.03;
-// The furthest wires and nodes from the pointer cool on a time constant this
-// share shorter than the nearest.
+// How much shorter the time constant is at the furthest wires and nodes than
+// at the nearest.
 const WIRE_SOONER = 0.55;
 const NODE_SOONER = 0.65;
-// The curve from heat to glow: an exponent above 1 dims a wire early in its
-// cooling, and one below 1 keeps a node bright until late.
+// From heat to glow: above 1 dims early, below 1 stays bright until late.
 const WIRE_GLOW_EXPONENT = 1.25;
 const NODE_GLOW_EXPONENT = 0.75;
-// A wire at or below this brightness when a fade starts stays dark through it.
+// Wires at or below this when a fade starts stay dark.
 const COOL_FROM_ABOVE = 0.001;
-// While powered, a node's brightness falls by this factor per 60th of a
-// second toward its wire's.
+// What a powered node keeps of its brightness per 60th of a second.
 const NODE_DIM_PER_FRAME = 0.974;
 
-// The fade's sweep: the dark travels back toward the pointer's last position
-// at this many spread steps a second, so a small lit patch goes out sooner
-// than a whole lit title. The sweep option caps the trip, and it never takes
-// less than MIN_SWEEP_SECONDS.
+// The dark travels back this many spread steps a second, so a small lit patch
+// goes out sooner than a whole title.
 const SWEEP_RATE = 90;
 const MIN_SWEEP_SECONDS = 0.1;
-// The least distance, in spread steps, a fade measures from the pointer to its
-// furthest lit wire.
+// The least distance a fade measures, in spread steps.
 const MIN_FADE_DISTANCE = 40;
-// A wire this many spread steps or more from the pointer is left out of the
-// fade's furthest distance.
-const MAX_FADE_DISTANCE = 1e6;
-// Power coming back within this many milliseconds of a fade's start snaps the
-// light back; later, wires still lit keep cooling until the spread reaches
-// them.
+// Power back within this long relights everything at once; after it, lit wires
+// keep cooling until the spread reaches them.
 const SNAP_BACK_MS = 150;
 
 /**
- * The state the simulation changes as it runs, for one scene. Its typed
- * arrays are indexed by grid cell, as the scene's are. The four pairs of
- * double buffers (`brightness`, `signal`, `sourceStep`, `fresh` and their
- * `next` partners) are read and written by a spread step, which then swaps
- * each pair.
+ * What the simulation changes as it runs. Per-cell arrays are indexed as the
+ * scene's are, and a spread step swaps each `next` array with its partner.
  *
  * @typedef {object} SimState
- * @property {Float32Array} brightness - Each cell's brightness.
+ * @property {Float32Array} brightness
  * @property {Float32Array} nextBrightness
- * @property {Float32Array} signal - The signal strength each cell passes on.
+ * @property {Float32Array} signal - The strength each cell passes on.
  * @property {Float32Array} nextSignal
- * @property {Int32Array} sourceStep - The spread step at which a cell's light
- *   left the pointer.
+ * @property {Int32Array} sourceStep - The step each cell's light left the
+ *   pointer.
  * @property {Int32Array} nextSourceStep
- * @property {Uint8Array} fresh - Set on a cell the last spread step reached;
- *   only these pass light on.
+ * @property {Uint8Array} fresh - Cells the last step reached.
  * @property {Uint8Array} nextFresh
- * @property {Float32Array} fed - Set on cells fed since the last
- *   stepSimulation(), which clears them.
+ * @property {Float32Array} fed - Cells fed since the last step.
  * @property {number[]} fedCells - The cells set in `fed`.
- * @property {Float32Array} litAt - The frame time each cell last lit.
- * @property {Int32Array} litStep - The spread step at which each cell last
- *   lit.
- * @property {Uint8Array} stillCooling - Set on lit wires that keep cooling
- *   after the power comes back, until the spread reaches them.
- * @property {boolean} anyStillCooling - Whether any cell may be set in
- *   `stillCooling`.
- * @property {Float32Array} shown - The brightness each cell was last drawn at,
- *   after its rise and flicker.
- * @property {number} stepCount - Spread steps taken so far.
- * @property {number} stepCredit - Fractional spread steps carried to the next
+ * @property {boolean} fedThisFrame
+ * @property {Int32Array} fedStep - The step each cell was last fed.
+ * @property {Float64Array} litAt - The frame time each cell last lit; a
+ *   double, because frame times grow for as long as the page is open.
+ * @property {Int32Array} litStep - The step each cell last lit.
+ * @property {Uint8Array} stillCooling - Lit wires that keep cooling after the
+ *   power returns.
+ * @property {boolean} anyStillCooling - Whether `stillCooling` may have any.
+ * @property {Float32Array} shown - The brightness drawn, after rise and
+ *   flicker.
+ * @property {Int32Array} reached - Work list of cell and neighbor pairs, each
+ *   cell at most once per pass.
+ * @property {number} stepCount
+ * @property {number} stepCredit - The part of a step carried to the next
  *   frame.
- * @property {number} maxBrightness - The brightest wire after the last step,
- *   raised to a feed's strength by feedAt().
- * @property {number} maxNodeBrightness - The brightest node at the last
- *   update of the nodes.
- * @property {boolean} powered - Whether the power is on this frame.
- * @property {boolean} wasPowered - Whether it was on last frame.
- * @property {number} poweredUntil - The frame time the power goes off unless
- *   something feeds again.
- * @property {number} poweredSeconds - Seconds of power so far, for easing the
- *   spread; 0 while unpowered.
- * @property {number} fadeStart - The frame time the power was last cut, or -1
- *   while powered and before the first cut.
- * @property {Feeder[]} feeders - Points fed for a number of frames.
- * @property {Glint[]} glints - Sparkles drawn by the glow look.
- * @property {NodeState[]} nodes - Each node's glow, in the order of
- *   scene.nodes.
+ * @property {number} maxBrightness - The brightest wire, or a stronger feed.
+ * @property {number} maxNodeBrightness
+ * @property {boolean} powered
+ * @property {boolean} wasPowered - Last frame's `powered`.
+ * @property {number} poweredUntil - A frame time.
+ * @property {number} poweredSeconds - Since the power came on.
+ * @property {number} fadeStart - The frame time of the last power cut; -1
+ *   while powered or before one.
+ * @property {Feeder[]} feeders
+ * @property {Glint[]} glints
+ * @property {NodeState[]} nodes - In the order of scene.nodes.
  */
 
 /**
- * A point fed for a number of frames, from pulse(), sparkle() or idle sparks.
+ * A point fed for a while, from pulse(), sparkle() or idle sparks.
  *
  * @typedef {object} Feeder
- * @property {number} x - CSS px from the canvas's left edge.
- * @property {number} y - CSS px from the canvas's top edge.
+ * @property {number} x - CSS px on the canvas.
+ * @property {number} y - CSS px on the canvas.
  * @property {number} strength - As for feedAt().
  * @property {number} radius - CSS px.
  * @property {number} framesLeft - In 60ths of a second.
  */
 
 /**
- * A sparkle drawn by the glow look.
+ * A sparkle in the glow look.
  *
  * @typedef {object} Glint
- * @property {number} x - CSS px from the canvas's left edge.
- * @property {number} y - CSS px from the canvas's top edge.
+ * @property {number} x - CSS px on the canvas.
+ * @property {number} y - CSS px on the canvas.
  * @property {number} size - CSS px.
  * @property {number} angle - Radians.
  * @property {number} age - In 60ths of a second.
  * @property {number} lifetime - In 60ths of a second.
- * @property {boolean} burning - Set once the power is cut, when its age jumps
- *   ahead.
+ * @property {boolean} burning - Whether a power cut has sped it up.
  */
 
 /**
- * One node's glow.
- *
  * @typedef {object} NodeState
  * @property {number} brightness
- * @property {number} size - A share of the node's full radius.
- * @property {number} heat - The node's sprite, from hot (0) to ember (3).
- * @property {boolean} cooling - Whether the node is cooling.
- * @property {number} startBrightness - Its brightness when it started cooling.
- * @property {number} coolStart - The frame time it started cooling.
- * @property {number} distance - Its share of the fade's distance from the
- *   pointer, or -1 until known.
+ * @property {number} size - A share of the full radius.
+ * @property {number} heat - A sprite index, from hot (0) to ember (3).
+ * @property {boolean} cooling
+ * @property {number} startBrightness - When it started cooling.
+ * @property {number} coolStart - The frame time of the power cut.
+ * @property {number} distance - From fadeDistance(), or -1 until known.
  */
 
 /**
- * The record a fade takes when it starts. One per engine, kept across
- * rebuilds; a rebuild clears `active` and replaces `startBrightness`.
+ * What a fade records when it starts. One per engine, kept across rebuilds.
  *
  * @typedef {object} Fade
- * @property {boolean} active - Cleared by every spread step and set when a
- *   fade starts.
+ * @property {boolean} active
  * @property {number} step - The spread step at the start.
- * @property {number} maxDistance - The furthest lit wire's distance from the
- *   pointer, in spread steps.
- * @property {number} startTime - The frame time the power was cut.
+ * @property {number} maxDistance - From the pointer to the furthest lit wire,
+ *   in spread steps.
+ * @property {number} startTime - The frame time of the power cut.
  * @property {number} sweepSeconds - How long the dark takes to travel back.
- * @property {?Float32Array} startBrightness - Each cell's brightness at the
- *   start.
+ * @property {?Float32Array} startBrightness - Per cell.
  */
 
 /**
- * A fresh simulation state for a scene, dark and unpowered.
+ * A dark, unpowered simulation of a scene.
  *
  * @param {Scene} scene
  * @returns {SimState}
@@ -201,11 +184,14 @@ export function createSimState(scene) {
 
     fed: new Float32Array(size),
     fedCells: [],
-    litAt: new Float32Array(size),
+    fedThisFrame: false,
+    fedStep: new Int32Array(size).fill(NEVER_FED_STEP),
+    litAt: new Float64Array(size),
     litStep: new Int32Array(size).fill(NEVER_LIT_STEP),
     stillCooling: new Uint8Array(size),
     anyStillCooling: false,
     shown: new Float32Array(size),
+    reached: new Int32Array(scene.lineCells.length * 2),
 
     stepCount: 0,
     stepCredit: 0,
@@ -232,7 +218,7 @@ export function createSimState(scene) {
 }
 
 /**
- * The engine's fade record, before any fade.
+ * The record before any fade.
  *
  * @returns {Fade}
  */
@@ -240,14 +226,16 @@ export function createFade() {
   return { active: false, step: 0, maxDistance: MIN_FADE_DISTANCE, startTime: 0, sweepSeconds: MIN_SWEEP_SECONDS, startBrightness: null };
 }
 
-// How far a cell's light had traveled from the pointer when the fade
-// started, from 0 at the pointer to 1 at the furthest lit wire.
+// From 0 at the pointer to 1 at the furthest lit wire.
 const fadeDistance = (fadeStep, maxDistance, sourceStep) => Math.min(1, Math.max(0, (fadeStep - sourceStep) / maxDistance));
 
-// The cooling rule for wires and nodes: the share of its glow a wire or node
-// keeps, elapsedSeconds after its cooling started. The furthest from the
-// pointer (distance 1) start at once and the nearest wait sweepSeconds, so the
-// light retreats toward the pointer and goes out there last.
+// The power can go off before a step takes in the last feeding, so a cell's
+// source step can be out of date.
+const lightStep = (sourceStep, fedStep, i) => (sourceStep[i] > fedStep[i] ? sourceStep[i] : fedStep[i]);
+
+// The share of its glow a wire or node keeps. The furthest from the pointer
+// (distance 1) cool at once and the nearest wait sweepSeconds, so the light
+// retreats toward the pointer.
 function coolingGlow(elapsedSeconds, jitterSeconds, sweepSeconds, distance, coolTime, sooner, fadeSeconds, exponent) {
   const heat = Math.exp(-Math.max(0, elapsedSeconds - jitterSeconds - sweepSeconds * (1 - distance)) / (coolTime * (1 - sooner * distance) * fadeSeconds / REFERENCE_FADE_SECONDS));
   return heat <= GLOW_HEAT ? 0 : ((heat - GLOW_HEAT) / (1 - GLOW_HEAT)) ** exponent;
@@ -264,22 +252,22 @@ const glintAt = (x, y, sizeSpread, life, lifeSpread) => ({
 });
 
 /**
- * Feeds the cells within a radius of a point: they light at once and pass
- * light on in the next spread step.
+ * Feeds the cells within a radius of a point: dark ones light at once, and
+ * dimmer ones ease toward the lit level.
  *
  * @param {Scene} scene
  * @param {SimState} sim
- * @param {FrameState} frameState - Read for the frame's time and the lit
- *   level.
- * @param {number} x - CSS px from the canvas's left edge.
- * @param {number} y - CSS px from the canvas's top edge.
- * @param {number} strength - Raises the frame's peak brightness to at least
- *   this, which keeps the loop running.
+ * @param {FrameState} frameState
+ * @param {number} x - CSS px on the canvas.
+ * @param {number} y - CSS px on the canvas.
+ * @param {number} strength - Raises sim.maxBrightness to at least this, which
+ *   keeps the loop running.
  * @param {number} radius - CSS px.
+ * @returns {boolean} Whether any cell brightened or stopped cooling.
  */
 export function feedAt(scene, sim, frameState, x, y, strength, radius) {
   const { cell, cols, rows, conductance } = scene;
-  const { brightness, fed, fedCells, litAt, litStep, stillCooling } = sim;
+  const { brightness, fed, fedCells, fedStep, litAt, litStep, stillCooling } = sim;
   const { now, level } = frameState;
   const stepCount = sim.stepCount;
   const gx = x / cell + 1;
@@ -289,6 +277,7 @@ export function feedAt(scene, sim, frameState, x, y, strength, radius) {
   const bottom = Math.min(rows - 2, Math.ceil(gy + reach));
   const left = Math.max(1, Math.floor(gx - reach));
   const right = Math.min(cols - 2, Math.ceil(gx + reach));
+  let changed = false;
   for (let row = top; row <= bottom; row++) {
     for (let col = left; col <= right; col++) {
       const i = row * cols + col;
@@ -296,28 +285,33 @@ export function feedAt(scene, sim, frameState, x, y, strength, radius) {
       if (Math.hypot(col - gx, row - gy) > reach) continue;
       if (!fed[i]) fedCells.push(i);
       fed[i] = 1;
+      sim.fedThisFrame = true;
+      fedStep[i] = stepCount;
+      if (stillCooling[i]) changed = true;
       stillCooling[i] = 0;
-      if (brightness[i] < DARK_BELOW) {
+      const before = brightness[i];
+      if (before < DARK_BELOW) {
         brightness[i] = level;
         litAt[i] = now;
         litStep[i] = stepCount;
-      } else if (brightness[i] < level) {
-        brightness[i] += (level - brightness[i]) * FEED_EASE;
+      } else if (before < level) {
+        brightness[i] += (level - before) * FEED_EASE;
       }
+      if (brightness[i] !== before) changed = true;
     }
   }
   if (strength > sim.maxBrightness) sim.maxBrightness = strength;
+  return changed;
 }
 
 /**
- * Adds a feeder at a random wire cell. Draws one Math.random() value when the
- * scene has any wire.
+ * Adds a feeder at a random wire cell.
  *
  * @param {Scene} scene
  * @param {SimState} sim
  * @param {number} strength - As for feedAt().
  * @param {number} radius - CSS px.
- * @param {number} frames - How long it feeds, in 60ths of a second.
+ * @param {number} frames - In 60ths of a second.
  */
 export function addRandomFeeder(scene, sim, strength, radius, frames) {
   const { lineCells, cols, cell } = scene;
@@ -327,14 +321,13 @@ export function addRandomFeeder(scene, sim, strength, radius, frames) {
 }
 
 /**
- * Turns the power on or off for this frame. Power stays on while anything
- * feeds and for `pause` milliseconds after, which bridges a pointer's hops
- * between letters.
+ * Turns the power on or off for this frame. It stays on for a pause after
+ * feeding stops, which bridges a pointer's hops between letters.
  *
  * @param {Scene} scene
  * @param {SimState} sim
  * @param {number} time - The frame time, in milliseconds.
- * @param {number} frameScale - The frame's length in 60ths of a second.
+ * @param {number} frameScale
  * @param {boolean} feeding - Whether anything fed this frame.
  * @param {number} pause - Milliseconds.
  */
@@ -346,7 +339,7 @@ export function updatePower(scene, sim, time, frameScale, feeding, pause) {
     const { lineCells } = scene;
     for (let j = 0; j < lineCells.length; j++) {
       const i = lineCells[j];
-      if (sim.brightness[i] > DARK_BELOW) sim.stillCooling[i] = 1;
+      if (sim.brightness[i] > DARK_BELOW && !sim.fed[i]) sim.stillCooling[i] = 1;
     }
     sim.anyStillCooling = true;
   }
@@ -359,8 +352,7 @@ export function updatePower(scene, sim, time, frameScale, feeding, pause) {
 }
 
 /**
- * Whether the simulation has nothing left to animate: no wire or node lit, no
- * power, no glint and no feeder.
+ * Whether nothing is left to animate.
  *
  * @param {SimState} sim
  * @returns {boolean}
@@ -380,9 +372,8 @@ export function darken(sim) {
 }
 
 /**
- * Advances the simulation by one frame: while powered, as many spread steps
- * as the frame's length and the speed give; otherwise, the cooling. Clears
- * the frame's fed cells.
+ * Advances the simulation by one frame: spread steps while powered, cooling
+ * otherwise.
  *
  * @param {Scene} scene
  * @param {SimState} sim
@@ -391,36 +382,130 @@ export function darken(sim) {
  * @param {FrameState} frameState
  */
 export function stepSimulation(scene, sim, fade, options, frameState) {
+  let fedTaken = true;
   if (sim.powered) {
-    // The spread eases out: its rate starts at 1.1 times the speed option and
-    // falls toward 0.33 times it, with a time constant of 1.6 seconds of power.
-    const rate = options.speed * 0.55 * (0.6 + 1.4 * Math.exp(-sim.poweredSeconds / 1.6));
-    sim.stepCredit += rate * frameState.frameScale;
-    let steps = 0;
-    while (sim.stepCredit >= 1) {
-      sim.stepCredit -= 1;
-      steps++;
-    }
+    const rate = spreadRate(sim, options);
+    const steps = takeSteps(sim, rate, frameState.frameScale);
     if (steps) {
-      // Brightness kept per step, so that a frame of steps keeps fadePerFrame.
-      const decay = Math.pow(options.fadePerFrame, 1 / rate);
+      const decay = stepDecay(options, rate);
       for (let k = 0; k < steps; k++) spreadStep(scene, sim, fade, options, frameState, decay);
     }
+    fedTaken = steps > 0;
   } else {
     cool(scene, sim, fade, options, frameState);
   }
-  for (const i of sim.fedCells) sim.fed[i] = 0;
-  sim.fedCells.length = 0;
+  if (fedTaken) {
+    for (const i of sim.fedCells) sim.fed[i] = 0;
+    sim.fedCells.length = 0;
+  }
+  sim.fedThisFrame = false;
 }
 
-// One spread step. Each wire cell takes the light that left the pointer most
-// recently among itself, its feeding and its fresh neighbors, and lights if it
-// was dark. Then the joins arc across, the buffers swap, and two quick passes
-// carry the light further along the trunks and through wires still cooling
-// from before.
+// In steps per 60th of a second, easing out from 1.1 to 0.33 times the speed
+// option.
+const spreadRate = (sim, options) => options.speed * 0.55 * (0.6 + 1.4 * Math.exp(-sim.poweredSeconds / 1.6));
+
+// Per step, so that a frame of steps keeps fadePerFrame.
+const stepDecay = (options, rate) => Math.pow(options.fadePerFrame, 1 / rate);
+
+// The whole steps due; the rest carries over.
+function takeSteps(sim, rate, frameScale) {
+  sim.stepCredit += rate * frameScale;
+  let steps = 0;
+  while (sim.stepCredit >= 1) {
+    sim.stepCredit -= 1;
+    steps++;
+  }
+  return steps;
+}
+
+/**
+ * A frame's length in 60ths of a second, at most MAX_FRAME_SCALE.
+ *
+ * @param {number} lastTime - In milliseconds; 0 for the first frame since the
+ *   loop started, which counts as 1.
+ * @param {number} time - In milliseconds.
+ * @returns {number}
+ */
+export function frameScaleBetween(lastTime, time) {
+  return lastTime ? Math.min(MAX_FRAME_SCALE, Math.max(0, (time - lastTime) / FRAME_MS)) : 1;
+}
+
+/**
+ * Whether more steps with the same feeding would change only what
+ * catchUpAtRest() advances. Call it right after stepSimulation(), on a frame
+ * that took a step.
+ *
+ * @param {Scene} scene
+ * @param {SimState} sim
+ * @returns {boolean}
+ */
+export function isSteady(scene, sim) {
+  if (sim.anyStillCooling) return false;
+  const { lineCells } = scene;
+  // After the swap, the `next` arrays are the state before the step.
+  const { brightness, signal, sourceStep, fresh, litStep } = sim;
+  const { nextBrightness: brightnessBefore, nextSignal: signalBefore, nextSourceStep: sourceStepBefore, nextFresh: freshBefore } = sim;
+  const step = sim.stepCount;
+  for (let j = 0; j < lineCells.length; j++) {
+    const i = lineCells[j];
+    if (step - litStep[i] < LONGEST_DELAY_STEPS) return false;
+    if (fresh[i] !== freshBefore[i] || signal[i] !== signalBefore[i] || sourceStep[i] !== sourceStepBefore[i] + fresh[i]) return false;
+    if (brightness[i] !== brightnessBefore[i] && (fresh[i] || brightnessBefore[i] > DRAWN_ABOVE)) return false;
+  }
+  return true;
+}
+
+/**
+ * Advances a simulation at rest by the frames the loop skipped: the power, the
+ * step count, refreshed wires' source steps, and the dimming of faint wires.
+ * The later source steps then outrank the fed steps in lightStep(), so those
+ * can stay.
+ *
+ * @param {Scene} scene
+ * @param {SimState} sim - Steady (see isSteady()), or unpowered and dark.
+ * @param {Options} options - Those the skipped frames would have used.
+ * @param {boolean} feeding - Whether the resting pointer was feeding.
+ * @param {number} lastTime - The last frame run, in milliseconds.
+ * @param {number} time - The frame about to run, in milliseconds.
+ * @returns {number} The time of the last skipped frame, or lastTime.
+ */
+export function catchUpAtRest(scene, sim, options, feeding, lastTime, time) {
+  const from = Math.max(lastTime, time - MAX_CATCH_UP_SECONDS * 1000);
+  const skipped = Math.round((time - from) / FRAME_MS) - 1;
+  let previous = from;
+  let steps = 0;
+  let decay = 1;
+  for (let k = 1; k <= skipped; k++) {
+    const frameTime = from + (time - from) * k / (skipped + 1);
+    const frameScale = frameScaleBetween(previous, frameTime);
+    updatePower(scene, sim, frameTime, frameScale, feeding, options.pause);
+    if (sim.powered) {
+      const rate = spreadRate(sim, options);
+      const taken = takeSteps(sim, rate, frameScale);
+      if (taken) decay *= stepDecay(options, rate) ** taken;
+      steps += taken;
+    }
+    previous = frameTime;
+  }
+  if (steps) {
+    const { lineCells } = scene;
+    const { brightness, sourceStep, fresh } = sim;
+    sim.stepCount += steps;
+    for (let j = 0; j < lineCells.length; j++) {
+      const i = lineCells[j];
+      if (fresh[i]) sourceStep[i] += steps;
+      else if (brightness[i] <= DARK_BELOW) brightness[i] *= decay;
+    }
+  }
+  return previous;
+}
+
+// Each wire takes the most recent light among itself, its feeding and its
+// fresh neighbors.
 function spreadStep(scene, sim, fade, options, frameState, decay) {
   const { cell, cols, conductance, lineCells, isTrunk, trunkCells, neighbors, variation, coolTime } = scene;
-  const { fed, litAt, litStep, stillCooling, glints } = sim;
+  const { fed, fedStep, litAt, litStep, stillCooling, glints } = sim;
   const { now, level, glintsOn, fadeSeconds } = frameState;
   const brightness = sim.brightness;
   const nextBrightness = sim.nextBrightness;
@@ -431,7 +516,7 @@ function spreadStep(scene, sim, fade, options, frameState, decay) {
   const fresh = sim.fresh;
   const nextFresh = sim.nextFresh;
   const { startBrightness, step: fadeStep, maxDistance, sweepSeconds } = fade;
-  // Seconds since the last fade started, for wires still cooling from it.
+  // For wires still cooling from the last fade.
   const coolingSeconds = (now - fade.startTime) / 1000;
   const step = ++sim.stepCount;
   let maxBrightness = 0;
@@ -485,13 +570,12 @@ function spreadStep(scene, sim, fade, options, frameState, decay) {
       nextSourceStep[i] = own;
       nextFresh[i] = 0;
       if (stillCooling[i]) {
-        const glow = coolingGlow(coolingSeconds, (variation[i] + 1) * COOL_JITTER_SECONDS, sweepSeconds, fadeDistance(fadeStep, maxDistance, own), coolTime[i], WIRE_SOONER, fadeSeconds, WIRE_GLOW_EXPONENT);
+        const glow = coolingGlow(coolingSeconds, (variation[i] + 1) * COOL_JITTER_SECONDS, sweepSeconds, fadeDistance(fadeStep, maxDistance, lightStep(sourceStep, fedStep, i)), coolTime[i], WIRE_SOONER, fadeSeconds, WIRE_GLOW_EXPONENT);
         next = Math.min(lit, startBrightness[i] * glow);
         if (next < DARK_BELOW) stillCooling[i] = 0;
         else anyStillCooling = true;
       } else {
-        // A lit wire eases up to the lit level and decays above it; a dark one
-        // decays.
+        // Lit wires settle to the lit level; dark ones decay.
         next = lit > DARK_BELOW ? (lit < level ? lit + (level - lit) * LIT_EASE : Math.max(level, lit * decay)) : lit * decay;
       }
     }
@@ -516,9 +600,7 @@ function spreadStep(scene, sim, fade, options, frameState, decay) {
   if (sim.anyStillCooling) carryThroughCooling(sim, lineCells, neighbors, now, level, step);
 }
 
-// The hidden joins of one spread step, between its pass over the wires and the
-// swap: a join whose source has been lit JOIN_DELAY_STEPS carries that light
-// to its far end. Returns the step's brightest wire, raised by any join.
+// Runs before the swap. Returns the step's brightest wire.
 function arcJoins(scene, sim, frameState, step, maxBrightness) {
   const { cell, cols, joinFrom, joinTo } = scene;
   const { brightness, nextBrightness, signal, nextSignal, sourceStep, nextSourceStep, fresh, nextFresh, litAt, litStep, stillCooling, glints } = sim;
@@ -555,23 +637,24 @@ function arcJoins(scene, sim, frameState, step, maxBrightness) {
   return brightest;
 }
 
-// Trunks carry the spread fast: two extra cells per step along the traces.
+// Trunks carry the spread two extra cells per step.
 function carryAlongTrunks(sim, trunkCells, isTrunk, neighbors, now, level, step) {
-  const { brightness, signal, sourceStep, fresh, litAt, litStep, stillCooling } = sim;
+  const { brightness, signal, sourceStep, fresh, litAt, litStep, stillCooling, reached } = sim;
   for (let pass = 0; pass < 2; pass++) {
-    const reached = [];
+    let count = 0;
     for (const i of trunkCells) {
       if (fresh[i] || brightness[i] >= DARK_BELOW) continue;
       for (let k = 0; k < 8; k++) {
         const neighbor = i + neighbors[k];
         if (isTrunk[neighbor] && fresh[neighbor] && brightness[neighbor] >= DARK_BELOW) {
-          reached.push(i, neighbor);
+          reached[count++] = i;
+          reached[count++] = neighbor;
           break;
         }
       }
     }
-    if (!reached.length) break;
-    for (let q = 0; q < reached.length; q += 2) {
+    if (!count) break;
+    for (let q = 0; q < count; q += 2) {
       const i = reached[q];
       const neighbor = reached[q + 1];
       sourceStep[i] = sourceStep[neighbor];
@@ -585,13 +668,13 @@ function carryAlongTrunks(sim, trunkCells, isTrunk, neighbors, now, level, step)
   }
 }
 
-// Wires still cooling from before carry the new spread fast too: two extra
-// cells per step through them.
+// Wires still cooling from an earlier fade also carry the spread two extra
+// cells per step.
 function carryThroughCooling(sim, lineCells, neighbors, now, level, step) {
-  const { brightness, signal, sourceStep, fresh, litAt, litStep, stillCooling } = sim;
+  const { brightness, signal, sourceStep, fresh, litAt, litStep, stillCooling, reached } = sim;
   let anyStillCooling = false;
   for (let pass = 0; pass < 2; pass++) {
-    const reached = [];
+    let count = 0;
     for (let j = 0; j < lineCells.length; j++) {
       const i = lineCells[j];
       if (!stillCooling[i] || fresh[i]) continue;
@@ -599,12 +682,13 @@ function carryThroughCooling(sim, lineCells, neighbors, now, level, step) {
       for (let k = 0; k < 8; k++) {
         const neighbor = i + neighbors[k];
         if (fresh[neighbor] && sourceStep[neighbor] > sourceStep[i]) {
-          reached.push(i, neighbor);
+          reached[count++] = i;
+          reached[count++] = neighbor;
           break;
         }
       }
     }
-    for (let q = 0; q < reached.length; q += 2) {
+    for (let q = 0; q < count; q += 2) {
       const i = reached[q];
       const neighbor = reached[q + 1];
       const lit = brightness[i];
@@ -624,14 +708,11 @@ function carryThroughCooling(sim, lineCells, neighbors, now, level, step) {
   sim.anyStillCooling = anyStillCooling;
 }
 
-// Unpowered: the dark sweeps back along the wires toward where the pointer
-// last fed, and each wire cools at its own rate: wire middles sooner than
-// wire near nodes, and each wire a little earlier or later by its variation.
-// Nothing new lights. Cooling follows the clock, not the spread's steps, so it
-// runs once a frame.
+// Runs once a frame, since cooling follows the clock and not the spread's
+// steps.
 function cool(scene, sim, fade, options, frameState) {
   const { lineCells, coolTime, variation } = scene;
-  const { brightness, sourceStep, fresh } = sim;
+  const { brightness, fresh, sourceStep, fedStep } = sim;
   if (!fade.active) startFade(scene, sim, fade, options);
   const { startBrightness, step: fadeStep, maxDistance, sweepSeconds } = fade;
   const fadeSeconds = frameState.fadeSeconds;
@@ -642,7 +723,7 @@ function cool(scene, sim, fade, options, frameState) {
     const start = startBrightness[i];
     let next = 0;
     if (start > COOL_FROM_ABOVE && brightness[i] > 0) {
-      next = start * coolingGlow(elapsedSeconds, (variation[i] + 1) * COOL_JITTER_SECONDS, sweepSeconds, fadeDistance(fadeStep, maxDistance, sourceStep[i]), coolTime[i], WIRE_SOONER, fadeSeconds, WIRE_GLOW_EXPONENT);
+      next = start * coolingGlow(elapsedSeconds, (variation[i] + 1) * COOL_JITTER_SECONDS, sweepSeconds, fadeDistance(fadeStep, maxDistance, lightStep(sourceStep, fedStep, i)), coolTime[i], WIRE_SOONER, fadeSeconds, WIRE_GLOW_EXPONENT);
     }
     brightness[i] = next;
     fresh[i] = 0;
@@ -653,14 +734,14 @@ function cool(scene, sim, fade, options, frameState) {
 
 function startFade(scene, sim, fade, options) {
   const { lineCells } = scene;
-  const { brightness, sourceStep } = sim;
+  const { brightness, sourceStep, fedStep } = sim;
   let furthest = MIN_FADE_DISTANCE;
   for (let j = 0; j < lineCells.length; j++) {
     const i = lineCells[j];
     fade.startBrightness[i] = brightness[i];
     if (brightness[i] > DARK_BELOW) {
-      const distance = sim.stepCount - sourceStep[i];
-      if (distance > furthest && distance < MAX_FADE_DISTANCE) furthest = distance;
+      const distance = sim.stepCount - lightStep(sourceStep, fedStep, i);
+      if (distance > furthest) furthest = distance;
     }
   }
   fade.active = true;
@@ -671,15 +752,12 @@ function startFade(scene, sim, fade, options) {
 }
 
 /**
- * Updates one node's glow for this frame. While powered, a node follows its
- * wire, dimming slowly when the wire dims. Unpowered, or still cooling from an
- * earlier cut while its wire is still cooling or dark, it cools by the same
- * rule as the wires, on its own time constant: it stays bright, shifts toward
- * ember and shrinks slightly as it cools, then goes dark.
+ * Updates one node for this frame. Powered, it follows its wire but dims
+ * slowly; otherwise it cools as the wires do, until its wire is lit again.
  *
- * @param {SceneNode} node - From scene.nodes.
+ * @param {SceneNode} node
  * @param {NodeState} state - The node's entry in sim.nodes.
- * @param {number} shown - Its wire cell's drawn brightness this frame.
+ * @param {number} shown - Its wire's drawn brightness.
  * @param {SimState} sim
  * @param {Fade} fade
  * @param {FrameState} frameState
@@ -700,7 +778,7 @@ export function updateNodeHeat(node, state, shown, sim, fade, frameState) {
     state.coolStart = sim.fadeStart;
     state.distance = -1;
   }
-  if (state.distance < 0 && fade.active) state.distance = fadeDistance(fade.step, fade.maxDistance, sim.sourceStep[cell]);
+  if (state.distance < 0 && fade.active) state.distance = fadeDistance(fade.step, fade.maxDistance, lightStep(sim.sourceStep, sim.fedStep, cell));
   const distance = state.distance < 0 ? 0 : state.distance;
   const glow = coolingGlow((frameState.now - state.coolStart) / 1000, COOL_JITTER_SECONDS, fade.sweepSeconds, distance, node.coolTime, NODE_SOONER, frameState.fadeSeconds, NODE_GLOW_EXPONENT);
   if (glow === 0) {

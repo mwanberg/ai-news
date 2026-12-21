@@ -1,63 +1,44 @@
-// Draws one frame of a <circuit-title> scene from the simulation's state, in
-// one of two looks. Dark letters get the glow look: light added along the
-// wires, with a halo, a wire glow, glowing nodes and glints. Light letters get
-// the color-change look: the lit wires and nodes turn the --circuit-color,
-// following the same spread and timing, with nothing added around them.
-//
-// Drawing also advances the parts of the simulation that depend on the drawn
-// frame: each wire's drawn brightness on every call of render(), and the
-// nodes' heat and the glints' ages on every call that draws. The glow look
-// skips the drawing, and those two with it, on a frame where nothing changed.
+// Draws one frame of a <circuit-title> scene, in the glow look (light added
+// along the wires) or the color-change look (the wires recolored).
 
 import { smoothstep } from './circuit-scene.js';
-import { updateNodeHeat } from './circuit-sim.js';
+import { DRAWN_ABOVE, updateNodeHeat } from './circuit-sim.js';
 
-// A wire eases in over this many milliseconds after it lights.
+// How long a wire eases in after it lights.
 const RISE_MS = 320;
-// In the glow look, a wire flickers as it strikes: its brightness is scaled
-// by each of these in turn, FLICKER_STEP_MS apiece.
+// In the glow look, a striking wire's brightness is scaled by each in turn.
 const FLICKER = [0.25, 1, 0.4, 0.95, 0.55, 1];
 const FLICKER_STEP_MS = 36;
 const FLICKER_MS = FLICKER.length * FLICKER_STEP_MS;
-// A wire whose drawn brightness changes by more than this, or in the
-// color-change look a node whose brightness or size does, redraws the canvas.
-// A wire below it is not drawn.
+// A bigger change in a wire, or in a color-change node, redraws the canvas.
 const MIN_CHANGE = 0.002;
-// Nodes below this brightness are not drawn.
+// Dimmer nodes are not drawn.
 const NODE_MIN = 0.02;
 
-// The share of a wire's rise done `age` milliseconds after it lit.
+// `age` is the milliseconds since the wire lit.
 function riseShare(age) {
   if (age >= RISE_MS) return 1;
   return smoothstep(age < 0 ? 0 : age / RISE_MS);
 }
 
 /**
- * Draws a frame onto the title's canvas. Writes every wire's drawn brightness
- * to sim.shown, then redraws the canvas unless nothing visible moved and
- * frameState.redraw is false, and clears frameState.redraw when it redraws.
+ * Draws a frame, unless nothing visible moved and frameState.redraw is false.
+ * Also updates sim.shown, the glints, the nodes and sim.maxNodeBrightness.
  *
- * It also changes the simulation. In the glow look, a redraw ages the glints
- * and removes the spent ones, and, with the `nodes` option on and nodes in
- * the scene, updates each node's heat and sim.maxNodeBrightness. In the
- * color-change look, every frame empties sim.glints and resets
- * sim.maxNodeBrightness, and with the `nodes` option on updates each node's
- * heat and sim.maxNodeBrightness. isAtRest() reads sim.maxNodeBrightness.
- *
- * @param {CanvasRenderingContext2D} context - The 2D context of the title's
- *   canvas.
+ * @param {CanvasRenderingContext2D} context - The title canvas's.
  * @param {Scene} scene
  * @param {SimState} sim
  * @param {Fade} fade
  * @param {Options} options
  * @param {FrameState} frameState
+ * @returns {boolean} True when nothing drawn still changes on its own.
+ *   Glow-look nodes do not count; isAtRest() covers them.
  */
 export function render(context, scene, sim, fade, options, frameState) {
-  if (scene.look === 'glow') renderGlow(context, scene, sim, fade, options, frameState);
-  else renderColorChange(context, scene, sim, fade, options, frameState);
+  if (scene.look === 'glow') return renderGlow(context, scene, sim, fade, options, frameState);
+  return renderColorChange(context, scene, sim, fade, options, frameState);
 }
 
-// The glow look.
 function renderGlow(context, scene, sim, fade, options, frameState) {
   const { lineCells, isTrunk, layers, colors, cell, cols, rows, dpr, deviceWidth, deviceHeight } = scene;
   const { brightness, litAt, shown } = sim;
@@ -65,27 +46,30 @@ function renderGlow(context, scene, sim, fade, options, frameState) {
   const { ramp, ember } = colors;
   const pixels = layers.grid.image.data;
   const flicker = !frameState.reduceMotion;
+  // With no nodes drawn, none keeps the loop running.
+  const nodesDrawn = options.nodes && scene.nodes.length > 0;
+  if (!nodesDrawn) sim.maxNodeBrightness = 0;
   let changed = false;
+  let rising = false;
   for (let j = 0; j < lineCells.length; j++) {
     const i = lineCells[j];
     const wire = brightness[i];
     const trunk = isTrunk[i];
     let drawn = 0;
-    if (wire > MIN_CHANGE) {
+    if (wire > DRAWN_ABOVE) {
       const age = now - litAt[i];
+      if (age < RISE_MS) rising = true;
       let rise = riseShare(age);
       if (flicker && age < FLICKER_MS && age >= 0) rise *= FLICKER[(age / FLICKER_STEP_MS) | 0];
       drawn = wire * rise;
     }
     if (!changed && (drawn - shown[i] > MIN_CHANGE || shown[i] - drawn > MIN_CHANGE)) changed = true;
     shown[i] = drawn;
-    // Color and opacity follow brightness, trunks drawn brighter than
-    // branches. Branches, and wires below the lit level, lean toward the
-    // ember color.
+    // Trunks are drawn brighter. Branches and dimmed wires lean toward ember.
     const value = drawn * (trunk ? 0.84 : 0.5);
     const rampIndex = (value > 1.15 ? 255 : value * 222 | 0) * 3;
     const alpha = value * 340;
-    const toEmber = Math.max(wire > MIN_CHANGE && wire < level ? (1 - wire / level) * 0.75 : 0, trunk ? 0 : 0.32);
+    const toEmber = Math.max(wire > DRAWN_ABOVE && wire < level ? (1 - wire / level) * 0.75 : 0, trunk ? 0 : 0.32);
     const pixel = i * 4;
     if (toEmber > 0) {
       pixels[pixel] = ramp[rampIndex] + (ember[0] - ramp[rampIndex]) * toEmber;
@@ -98,13 +82,12 @@ function renderGlow(context, scene, sim, fade, options, frameState) {
     }
     pixels[pixel + 3] = alpha > 255 ? 255 : alpha;
   }
-  if (!changed && !frameState.redraw && !sim.glints.length && (sim.powered || sim.maxNodeBrightness < NODE_MIN)) return;
+  if (!changed && !frameState.redraw && !sim.glints.length && (sim.powered || sim.maxNodeBrightness < NODE_MIN)) return !rising;
   frameState.redraw = false;
 
   const grid = layers.grid;
   grid.context.putImageData(grid.image, 0, 0);
-  // The grid has one pixel per cell and a border of one cell, so it is drawn
-  // scaled up by the cell size and shifted out by one cell.
+  // The grid's one-cell border falls outside the canvas.
   const offset = -cell * dpr;
   const scale = cell * dpr;
   const halo = layers.halo;
@@ -130,14 +113,13 @@ function renderGlow(context, scene, sim, fade, options, frameState) {
   context.globalAlpha = 0.85;
   context.drawImage(lit.canvas, 0, 0);
   context.globalAlpha = 1;
-  if (options.nodes && scene.nodes.length) drawGlowingNodes(context, scene, sim, fade, frameState);
+  if (nodesDrawn) drawGlowingNodes(context, scene, sim, fade, frameState);
   context.globalCompositeOperation = 'source-over';
   drawGlints(context, scene, sim, frameState);
+  return !rising && !sim.glints.length;
 }
 
-// A wide soft halo, drawn to the halo layer's `out` canvas: the grid halved
-// and quartered, then stretched back up by the grid's `scale` and shifted by
-// its `offset`, and cut to the letters.
+// The grid, blurred by shrinking and stretching, and cut to the letters.
 function drawHalo(scene, offset, scale) {
   const { layers, cols, rows, deviceWidth, deviceHeight } = scene;
   const { half, quarter, out } = layers.halo;
@@ -156,10 +138,8 @@ function drawHalo(scene, offset, scale) {
   out.context.drawImage(layers.textMask.canvas, 0, 0);
 }
 
-// A glow a few pixels wide around each lit wire, added to the frame: the lit
-// wires halved three times, the quarter and eighth sizes laid back together at
-// half resolution, cut to the letters, and stretched over the canvas. Leaves
-// the frame's context compositing with 'lighter'.
+// The lit wires, blurred by shrinking and stretching, and cut to the letters.
+// Leaves `context` at 'lighter' and alpha 0.55.
 function drawWireGlow(context, scene) {
   const { layers, deviceWidth, deviceHeight } = scene;
   const { half, quarter, eighth, out, mask } = layers.wireGlow;
@@ -183,14 +163,11 @@ function drawWireGlow(context, scene) {
   context.drawImage(out.canvas, 0, 0, deviceWidth, deviceHeight);
 }
 
-// The share of a glowing node's own brightness it shows while its wire is
-// fully lit; it brightens as the wire fades, standing in for the pad ring and
-// wire glow it loses, so it looks the same strength until its final shrink.
+// The share of its brightness a node shows on a fully lit wire. It shows more
+// as the wire fades, to make up for the light lost around it.
 const NODE_SHARE_ON_LIT_WIRE = 0.55;
 
-// Pads and the ends of hidden joins glow as soft dots, brighter than the
-// lines. A cooling node also gets a small solid core, which keeps the spark
-// crisp as it shrinks.
+// A cooling node gets a small solid core, which keeps it crisp as it shrinks.
 function drawGlowingNodes(context, scene, sim, fade, frameState) {
   const { nodes, layers, colors, dpr, deviceWidth, deviceHeight } = scene;
   const { nodeSprites, coreSprites } = colors;
@@ -233,7 +210,7 @@ function drawGlowingNodes(context, scene, sim, fade, frameState) {
   }
 }
 
-// A four-pointed star of radius `size`, centered on the origin.
+// A four-pointed star, centered on the origin.
 function drawStar(context, size) {
   context.beginPath();
   context.moveTo(0, -size);
@@ -244,9 +221,7 @@ function drawStar(context, size) {
   context.fill();
 }
 
-// Glints swell and fade over their lifetime, counted in 60ths of a second.
-// Once the power is cut, each one jumps to at least 60% of its life and runs
-// half again as fast, so none lingers on the nodes.
+// A power cut speeds every glint to its end.
 function drawGlints(context, scene, sim, frameState) {
   const glints = sim.glints;
   if (!glints.length) return;
@@ -281,7 +256,6 @@ function drawGlints(context, scene, sim, frameState) {
   context.globalCompositeOperation = 'source-over';
 }
 
-// The color-change look.
 function renderColorChange(context, scene, sim, fade, options, frameState) {
   const { lineCells, isTrunk, layers, colors, nodes, cell, cols, rows, dpr, deviceWidth, deviceHeight } = scene;
   const { brightness, litAt, shown } = sim;
@@ -289,16 +263,20 @@ function renderColorChange(context, scene, sim, fade, options, frameState) {
   const { trunk: trunkColor, branch: branchColor } = colors;
   const pixels = layers.grid.image.data;
   let changed = false;
+  let rising = false;
   for (let j = 0; j < lineCells.length; j++) {
     const i = lineCells[j];
     const wire = brightness[i];
     let drawn = 0;
-    if (wire > MIN_CHANGE) drawn = wire * riseShare(now - litAt[i]);
+    if (wire > DRAWN_ABOVE) {
+      const age = now - litAt[i];
+      if (age < RISE_MS) rising = true;
+      drawn = wire * riseShare(age);
+    }
     if (!changed && (drawn - shown[i] > MIN_CHANGE || shown[i] - drawn > MIN_CHANGE)) changed = true;
     shown[i] = drawn;
-    // The color comes in over a short middle stretch of the wire's strength,
-    // so a wire switches cleanly between its resting color and the theme
-    // color instead of lingering half-mixed.
+    // The color comes in over a short middle stretch, so a wire switches
+    // cleanly instead of lingering half-mixed.
     const strength = Math.min(1, drawn / level);
     const colorShare = strength <= 0.2 ? 0 : strength >= 0.7 ? 1 : (strength - 0.2) / 0.5;
     const pixel = i * 4;
@@ -308,33 +286,33 @@ function renderColorChange(context, scene, sim, fade, options, frameState) {
     pixels[pixel + 2] = color[2];
     pixels[pixel + 3] = smoothstep(colorShare) * 255;
   }
-  // Glints belong to the glow look; this look draws none.
+  // Glints are for the glow look only.
   sim.glints.length = 0;
 
-  // Nodes follow the same timing as the glow look's: a node keeps its color
-  // after its wire has changed back, then shrinks from the outside in and goes
-  // out.
   let nodesChanged = false;
+  // Settled: at its wire's brightness, or cooled to nothing.
+  let nodesSettled = true;
   sim.maxNodeBrightness = 0;
   if (options.nodes) {
     for (let k = 0; k < nodes.length; k++) {
       const state = sim.nodes[k];
       const before = state.brightness;
       const sizeBefore = state.size;
-      updateNodeHeat(nodes[k], state, shown[nodes[k].cell], sim, fade, frameState);
+      const wire = shown[nodes[k].cell];
+      updateNodeHeat(nodes[k], state, wire, sim, fade, frameState);
       if (state.brightness > sim.maxNodeBrightness) sim.maxNodeBrightness = state.brightness;
       if (Math.abs(state.brightness - before) > MIN_CHANGE || Math.abs(state.size - sizeBefore) > MIN_CHANGE) nodesChanged = true;
+      if (state.cooling ? state.size !== 0 : state.brightness !== wire) nodesSettled = false;
     }
   }
-  if (!changed && !nodesChanged && !frameState.redraw) return;
+  const still = !rising && nodesSettled;
+  if (!changed && !nodesChanged && !frameState.redraw) return still;
   frameState.redraw = false;
 
   const grid = layers.grid;
   grid.context.putImageData(grid.image, 0, 0);
   const offset = -cell * dpr;
   const scale = cell * dpr;
-  // The colored wires: the grid of colors stretched over the crisp line mask,
-  // laid over the resting lines.
   const lit = layers.lit;
   lit.context.globalCompositeOperation = 'source-over';
   lit.context.clearRect(0, 0, deviceWidth, deviceHeight);
@@ -347,9 +325,8 @@ function renderColorChange(context, scene, sim, fade, options, frameState) {
   context.clearRect(0, 0, deviceWidth, deviceHeight);
   context.drawImage(layers.base.canvas, 0, 0);
   context.drawImage(lit.canvas, 0, 0);
-  // Nodes: a disc of the theme color over each pad, cut to the drawn lines,
-  // so the pad itself changes color. It shrinks as the node cools, so the
-  // color draws in from the pad's edge before it goes.
+  // A disc of color over each pad, cut to the wiring, that shrinks as the node
+  // cools.
   if (options.nodes && sim.maxNodeBrightness > NODE_MIN) {
     const nodeContext = layers.nodes.context;
     nodeContext.globalCompositeOperation = 'source-over';
@@ -371,4 +348,5 @@ function renderColorChange(context, scene, sim, fade, options, frameState) {
     nodeContext.drawImage(layers.lineMask.canvas, 0, 0);
     context.drawImage(layers.nodes.canvas, 0, 0);
   }
+  return still;
 }

@@ -1,26 +1,26 @@
-// The circuit tile for <circuit-title>: reads the tile's SVG and draws it, or
-// some of its layers, to square bitmaps of white lines on transparency. The
-// SVG is drawn with canvas commands, never as an image, so every canvas it
-// touches stays readable with getImageData() in every browser.
+// Reads the circuit tile's SVG and draws it, or some of its layers, to square
+// bitmaps. It is drawn with canvas commands, never as an image, which keeps
+// the canvases readable with getImageData() in every browser.
 
 const XLINK = 'http://www.w3.org/1999/xlink';
 
 /**
- * The tile width, in tile units, that sizes given in tile units are written
- * for. A size is scaled by the tile's own width over this one. A tile with
- * neither a viewBox nor a width is taken to be this wide.
+ * The tile width that sizes in design units are written for, and the width of
+ * a tile that gives none.
  */
 export const DESIGN_SIZE = 1200;
 
-// Circles in the pad layer smaller than this radius, in design units, are not
-// taken as pads.
+// In design units; smaller circles in the pad layer are not pads.
 const MIN_PAD_RADIUS = 3;
 
-// SVG's initial values for the presentation attributes the drawing reads.
+// Pixels converted to alpha between pauses.
+const BAND_PIXELS = 1 << 17;
+
+// SVG's initial values.
 const SVG_DEFAULTS = { fill: '#000', stroke: 'none', strokeWidth: '1', lineCap: 'butt', lineJoin: 'miter' };
 
 /**
- * A canvas of the given size, at least one pixel each way.
+ * A canvas of the given size, at least 1 by 1.
  *
  * @param {number} width
  * @param {number} height
@@ -33,22 +33,26 @@ export function createCanvas(width, height) {
   return canvas;
 }
 
-// The color a fill or stroke is drawn in. White paint is paper, drawn black so
-// that the bitmap's final pass turns it transparent over any line beneath it;
-// any other paint is line, drawn white.
+// White paint is drawn black, which the final pass turns transparent over any
+// line beneath it; any other paint is drawn white.
 const inkOf = (paint) => {
   if (!paint || paint === 'none') return null;
   const value = paint.toLowerCase();
   return value === '#fff' || value === '#ffffff' || value === 'white' ? '#000' : '#fff';
 };
 
-// The id a <use> element points at.
 const targetId = (use) => (use.getAttribute('href') || use.getAttributeNS(XLINK, 'href') || '').slice(1);
 
-function applyTransform(context, transform) {
-  for (const match of transform.matchAll(/(\w+)\(([^)]*)\)/g)) {
-    const args = match[2].split(/[\s,]+/).filter(Boolean).map(Number);
-    const kind = match[1];
+// As [name, numbers] steps, in order.
+function parseTransform(transform) {
+  const steps = [];
+  for (const match of transform.matchAll(/(\w+)\(([^)]*)\)/g)) steps.push([match[1], match[2].split(/[\s,]+/).filter(Boolean).map(Number)]);
+  return steps;
+}
+
+// skewX and skewY are not supported.
+function applyTransform(context, steps) {
+  for (const [kind, args] of steps) {
     if (kind === 'translate') {
       context.translate(args[0], args[1] || 0);
     } else if (kind === 'rotate') {
@@ -67,8 +71,7 @@ function applyTransform(context, transform) {
   }
 }
 
-// The outline of one SVG shape element as a Path2D, or null for an element
-// that is not a shape or has no area to draw.
+// Null for a rect with no size, or an element that is not a shape.
 function shapePath(element, tag) {
   const attr = (name) => element.getAttribute(name);
   const number = (name) => +attr(name) || 0;
@@ -115,40 +118,83 @@ function shapePath(element, tag) {
 }
 
 /**
+ * A drawable element, built once so that later draws do not read the SVG.
+ *
+ * @typedef {object} Shape
+ * @property {string} tag
+ * @property {?Array<[string, number[]]>} transform - From parseTransform().
+ * @property {?number[]} offset - A <use> element's [x, y].
+ * @property {Shape[]} children
+ * @property {?Path2D} path
+ * @property {?string} fill - From inkOf().
+ * @property {?string} stroke - From inkOf().
+ * @property {number} strokeWidth - NaN when the attribute is not a plain
+ *   number.
+ * @property {string} lineCap
+ * @property {string} lineJoin
+ */
+
+// With minStroke, draws only strokes at least that wide, and no fills.
+function drawShape(context, shape, minStroke) {
+  context.save();
+  if (shape.transform) applyTransform(context, shape.transform);
+  if (shape.offset) context.translate(shape.offset[0], shape.offset[1]);
+  for (const child of shape.children) drawShape(context, child, minStroke);
+  if (shape.path && !(minStroke && shape.strokeWidth < minStroke)) {
+    const fill = minStroke ? null : shape.fill;
+    if (fill && shape.tag !== 'line') {
+      context.fillStyle = fill;
+      context.fill(shape.path);
+    }
+    if (shape.stroke && shape.strokeWidth > 0) {
+      context.strokeStyle = shape.stroke;
+      context.lineWidth = shape.strokeWidth;
+      context.lineCap = shape.lineCap;
+      context.lineJoin = shape.lineJoin;
+      context.stroke(shape.path);
+    }
+  }
+  context.restore();
+}
+
+/**
  * One parsed tile. A tile laid out as <use> copies of layer groups is drawn a
- * group at a time, so a bitmap can show only some layers; a tile without them
- * is one layer.
+ * group at a time, and nothing outside the copies is drawn; any other tile is
+ * one layer.
  */
 class TileSource {
+  #svg;
+  #byId = {};
+  // The root's <use> children.
+  #copies;
+  // By element.
+  #shapes = new Map();
+  // Finished or part drawn, by size, layers and least stroke width.
+  #bitmaps = new Map();
+
   /**
    * @param {string} text - The tile's SVG source.
-   * @param {LayerIds} layers - Only `pads` is read: the id of the group whose
-   *   circles are pads.
+   * @param {LayerIds} layers - Only `pads` is read.
    * @throws {Error} When the text is not an SVG document.
    */
   constructor(text, layers) {
     const svg = new DOMParser().parseFromString(text.trim(), 'image/svg+xml').documentElement;
     if (!svg || svg.localName !== 'svg') throw new Error('the tile is not a valid SVG');
-    this.svg = svg;
-    this.byId = {};
-    for (const element of svg.querySelectorAll('[id]')) this.byId[element.id] = element;
-    // Bitmaps already drawn, by size, layers and least stroke width. Entries
-    // stay as long as this tile does.
-    this.bitmaps = new Map();
+    this.#svg = svg;
+    for (const element of svg.querySelectorAll('[id]')) this.#byId[element.id] = element;
     const viewBox = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
     /** The tile's width in tile units. */
     this.size = viewBox.length === 4 && viewBox[2] > 0 ? viewBox[2] : (parseFloat(svg.getAttribute('width')) || DESIGN_SIZE);
-    this.copies = [...svg.children].filter((child) => child.localName === 'use' && this.byId[targetId(child)]);
+    this.#copies = [...svg.children].filter((child) => child.localName === 'use' && this.#byId[targetId(child)]);
     /**
-     * Pad centers folded into one tile, one per spot, with their radii, in
-     * tile units: power can jump from a pad to a nearby wire.
+     * Pad centers folded into one tile, one per spot, in tile units.
      *
      * @type {{x: number, y: number, radius: number}[]}
      */
     this.pads = [];
     const size = this.size;
     const seen = new Set();
-    const padLayer = this.byId[layers.pads];
+    const padLayer = this.#byId[layers.pads];
     if (padLayer) {
       for (const circle of padLayer.querySelectorAll('circle')) {
         const radius = +circle.getAttribute('r');
@@ -164,14 +210,10 @@ class TileSource {
     }
   }
 
-  // Draws an element and its children, each inheriting the presentation
-  // attributes it does not set. With minStroke, only strokes whose
-  // stroke-width attribute is at least minStroke are drawn, and no fills. The
-  // comparison is with the attribute as written, in the user units of the
-  // element it applies to, before any transform.
-  draw(context, element, inherited, minStroke) {
+  // Null for an element that is never drawn.
+  #build(element, inherited) {
     const tag = element.localName;
-    if (tag === 'defs' || tag === 'metadata' || tag === 'title' || tag === 'desc' || tag === 'style') return;
+    if (tag === 'defs' || tag === 'metadata' || tag === 'title' || tag === 'desc' || tag === 'style') return null;
     const attr = (name) => element.getAttribute(name);
     const style = {
       fill: attr('fill') ?? inherited.fill,
@@ -180,153 +222,189 @@ class TileSource {
       lineCap: attr('stroke-linecap') ?? inherited.lineCap,
       lineJoin: attr('stroke-linejoin') ?? inherited.lineJoin,
     };
-    context.save();
     const transform = attr('transform');
-    if (transform) applyTransform(context, transform);
+    /** @type {Shape} */
+    const shape = {
+      tag,
+      transform: transform ? parseTransform(transform) : null,
+      offset: null,
+      children: [],
+      path: null,
+      fill: inkOf(style.fill),
+      stroke: inkOf(style.stroke),
+      strokeWidth: +style.strokeWidth,
+      lineCap: style.lineCap,
+      lineJoin: style.lineJoin,
+    };
+    const add = (child) => {
+      const built = this.#build(child, style);
+      if (built) shape.children.push(built);
+    };
     if (tag === 'use') {
-      const target = this.byId[targetId(element)];
-      context.translate(+attr('x') || 0, +attr('y') || 0);
-      if (target) this.draw(context, target, style, minStroke);
+      const target = this.#byId[targetId(element)];
+      shape.offset = [+attr('x') || 0, +attr('y') || 0];
+      if (target) add(target);
     } else if (tag === 'g' || tag === 'svg' || tag === 'symbol') {
-      for (const child of element.children) this.draw(context, child, style, minStroke);
+      for (const child of element.children) add(child);
     } else {
-      const path = shapePath(element, tag);
-      if (path && !(minStroke && +style.strokeWidth < minStroke)) {
-        const fill = minStroke ? null : inkOf(style.fill);
-        const stroke = inkOf(style.stroke);
-        if (fill && tag !== 'line') {
-          context.fillStyle = fill;
-          context.fill(path);
-        }
-        if (stroke && +style.strokeWidth > 0) {
-          context.strokeStyle = stroke;
-          context.lineWidth = +style.strokeWidth;
-          context.lineCap = style.lineCap;
-          context.lineJoin = style.lineJoin;
-          context.stroke(path);
-        }
-      }
+      shape.path = shapePath(element, tag);
     }
-    context.restore();
+    return shape;
+  }
+
+  #draw(context, element, minStroke) {
+    if (!this.#shapes.has(element)) this.#shapes.set(element, this.#build(element, SVG_DEFAULTS));
+    const shape = this.#shapes.get(element);
+    if (shape) drawShape(context, shape, minStroke);
   }
 
   /**
-   * A square bitmap of the tile: white lines on transparency, paper erasing
-   * the lines it covers. Bitmaps are cached, so the returned canvas is shared
-   * and must not be drawn on.
+   * A square bitmap of the tile, white lines on transparency, drawn a piece at
+   * a time so the caller can let the browser run in between. Bitmaps are
+   * cached, finished or not, so a later call carries on where a stopped one
+   * left off. The canvas is shared: callers must not draw on it.
    *
-   * @param {number} size - Width in pixels, rounded to a multiple of 8 and
-   *   kept between 32 and 1600.
-   * @param {string[]} [layerIds] - Only the layer groups with these ids. A
-   *   tile without layer groups then gives an empty bitmap.
-   * @param {number} [minStroke] - Only strokes whose stroke-width attribute is
-   *   at least this, compared in the user units of the element the attribute
-   *   is on; no fills.
-   * @returns {HTMLCanvasElement}
+   * @param {number} size - In pixels, rounded to a multiple of 8, from 32 to
+   *   1600.
+   * @param {string[]} [layerIds] - Only these layer groups; a tile without
+   *   groups gives an empty bitmap.
+   * @param {number} [minStroke] - Only strokes at least this wide as written,
+   *   before any transform; no fills.
+   * @returns {Generator<void, HTMLCanvasElement>} Pauses before each piece.
    */
-  bitmap(size, layerIds, minStroke) {
+  *bitmap(size, layerIds, minStroke) {
     const px = Math.max(32, Math.min(1600, Math.round(size / 8) * 8));
     const key = px + (layerIds ? ':' + layerIds.join(',') : '') + (minStroke ? '>' + minStroke : '');
-    if (this.bitmaps.has(key)) return this.bitmaps.get(key);
+    if (!this.#bitmaps.has(key)) this.#bitmaps.set(key, { canvas: null, pieces: this.#drawBitmap(px, layerIds, minStroke) });
+    const bitmap = this.#bitmaps.get(key);
+    while (!bitmap.canvas) {
+      let piece;
+      try {
+        piece = bitmap.pieces.next();
+      } catch (error) {
+        // A generator that threw cannot resume, so the next call starts again.
+        this.#bitmaps.delete(key);
+        throw error;
+      }
+      if (piece.done) return (bitmap.canvas = piece.value);
+      yield;
+    }
+    return bitmap.canvas;
+  }
+
+  *#drawBitmap(px, layerIds, minStroke) {
     const tileSize = this.size;
     const scale = px / tileSize;
     const canvas = createCanvas(px, px);
     const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (this.copies.length) {
-      // Each group is drawn into a scratch canvas a quarter wider than the
-      // tile, so a group can reach an eighth of a tile past each edge, then
-      // stamped at each copy. Consecutive copies of one group share a drawing.
+    if (this.#copies.length) {
+      // Each group is drawn on a scratch canvas with an eighth of a tile's
+      // margin, for lines that cross the edge, then stamped at each copy. A
+      // group is one piece: in Chromium, splitting it across tasks changes its
+      // pixels.
       const margin = tileSize / 8 * scale;
       const scratchSize = Math.ceil(tileSize * 1.25 * scale);
       const scratch = createCanvas(scratchSize, scratchSize);
       const scratchContext = scratch.getContext('2d');
       let drawn = '';
-      for (const copy of this.copies) {
+      for (const copy of this.#copies) {
         const id = targetId(copy);
         if (layerIds && !layerIds.includes(id)) continue;
         if (id !== drawn) {
+          yield;
           drawn = id;
           scratchContext.setTransform(1, 0, 0, 1, 0, 0);
           scratchContext.clearRect(0, 0, scratchSize, scratchSize);
           scratchContext.setTransform(scale, 0, 0, scale, margin, margin);
-          this.draw(scratchContext, this.byId[id], SVG_DEFAULTS, minStroke || 0);
+          this.#draw(scratchContext, this.#byId[id], minStroke || 0);
         }
         const x = Math.round((+copy.getAttribute('x') || 0) * scale - margin);
         const y = Math.round((+copy.getAttribute('y') || 0) * scale - margin);
         context.drawImage(scratch, x, y);
       }
-      // Releases the scratch canvas's pixels without waiting for garbage
-      // collection.
+      // Frees the pixels without waiting for garbage collection.
       scratch.width = scratch.height = 1;
     } else if (!layerIds) {
+      yield;
       context.setTransform(scale, 0, 0, scale, 0, 0);
-      this.draw(context, this.svg, SVG_DEFAULTS, minStroke || 0);
+      this.#draw(context, this.#svg, minStroke || 0);
       context.setTransform(1, 0, 0, 1, 0, 0);
     }
-    // White lines keep their coverage as alpha; black paper becomes clear.
+    // White lines keep their coverage as alpha; black becomes clear.
     const image = context.getImageData(0, 0, px, px);
     const data = image.data;
-    for (let i = 0; i < data.length; i += 4) {
-      const alpha = data[i] * data[i + 3] / 255;
-      data[i] = data[i + 1] = data[i + 2] = 255;
-      data[i + 3] = alpha;
+    for (let start = 0; start < data.length; start += BAND_PIXELS * 4) {
+      yield;
+      const end = Math.min(data.length, start + BAND_PIXELS * 4);
+      for (let i = start; i < end; i += 4) {
+        const alpha = data[i] * data[i + 3] / 255;
+        data[i] = data[i + 1] = data[i + 2] = 255;
+        data[i + 3] = alpha;
+      }
     }
     context.putImageData(image, 0, 0);
-    this.bitmaps.set(key, canvas);
     return canvas;
   }
 }
 
-// Parsed tiles, a promise of a TileSource for each address and set of layer
-// names, shared by every title on the page. An entry whose fetch fails is
-// removed when it fails, so the next build fetches the tile again; every other
-// entry stays for the life of the page.
+// Promises by address and layer names, shared by every title on the page. A
+// failed one stays until a new fetch or registration replaces it.
 const tiles = new Map();
+const failed = new WeakSet();
 
 const tileKey = (url, layers) => url + '|' + JSON.stringify(layers);
 
+function keep(key, tile) {
+  const kept = tile.catch((error) => {
+    failed.add(kept);
+    throw error;
+  });
+  tiles.set(key, kept);
+}
+
+const usable = (key) => tiles.has(key) && !failed.has(tiles.get(key));
+
 /**
- * The tile at an address, fetched and parsed once per page for each set of
- * layer names.
+ * Loads a tile, once per page for each set of layer names. After a failure,
+ * the next call fetches again.
  *
- * @param {string} url - The tile's address, or a key from registerTileText().
- * @param {LayerIds} layers - Ids of the tile's layer groups.
- * @returns {Promise<TileSource>} Rejects when the fetch fails, the response is
- *   not OK, or the text is not an SVG.
+ * @param {string} url - An address, or a key from registerTileText(), which is
+ *   never fetched.
+ * @param {LayerIds} layers
+ * @returns {Promise<TileSource>} Rejects when the tile cannot be fetched or
+ *   parsed, or the key is not registered with these layers.
  */
 export function loadTile(url, layers) {
   const key = tileKey(url, layers);
-  if (!tiles.has(key)) {
-    tiles.set(key, fetch(url)
+  if (url.startsWith(INLINE)) return tiles.get(key) ?? Promise.reject(new Error(`no tile registered as ${url}`));
+  if (!usable(key)) {
+    keep(key, fetch(url)
       .then((response) => {
         if (!response.ok) throw new Error(`couldn't load the tile (${response.status})`);
         return response.text();
       })
-      .then((text) => new TileSource(text, layers))
-      .catch((error) => {
-        tiles.delete(key);
-        throw error;
-      }));
+      .then((text) => new TileSource(text, layers)));
   }
   return tiles.get(key);
 }
 
-// An id for each tile given as text, which makes its key in `tiles`. Entries
-// stay for the life of the page.
+// The start of every key from registerTileText().
+const INLINE = 'inline:';
+
+// An id for each registered text.
 const textIds = new Map();
 
 /**
- * Makes a tile given as SVG text loadable through loadTile(), with no fetch.
+ * Makes a tile given as SVG text loadable through loadTile().
  *
- * @param {string} text - The tile's SVG source.
+ * @param {string} text
  * @param {LayerIds} layers
- * @returns {string} The key to pass to loadTile() as its address. Equal texts
- *   get equal keys.
+ * @returns {string} The key for loadTile(); equal texts get equal keys.
  */
 export function registerTileText(text, layers) {
   if (!textIds.has(text)) textIds.set(text, textIds.size + 1);
-  const url = 'inline:' + textIds.get(text);
+  const url = INLINE + textIds.get(text);
   const key = tileKey(url, layers);
-  if (!tiles.has(key)) tiles.set(key, Promise.resolve().then(() => new TileSource(text, layers)));
+  if (!usable(key)) keep(key, Promise.resolve().then(() => new TileSource(text, layers)));
   return url;
 }
