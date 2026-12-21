@@ -1,64 +1,88 @@
 # AI News You Can Use
 
-This repo gathers recent AI news for one audience and checks every story against its source. It publishes the results as a small website on GitHub Pages. Each run becomes an edition: a few top picks, then a longer list of more stories. Every story describes what happened, why it matters, and whether you need to do anything.
+This is a small website of recent AI news for a Drupal developer audience along with the agent skills and scripts that produce it. An agent gathers the news and checks every story against its source. Each run becomes an edition: a few top picks plus a longer filterable list.
 
-I made this for the [Drupal AI Learners Club](https://www.drupal.org/about/ai/initiatives/drupal-ai-learners-club). Our live streams sometimes have an "AI News You Can Use" segment. The organizers are busy people, so automating the gathering makes it more likely to happen. I'm sharing it so other organizers can contribute, and so other people can run their own digest for a different audience.
+**See it live:** [mwanberg.github.io/ai-news](https://mwanberg.github.io/ai-news/)
 
-## How to use it
+I made this for the [Drupal AI Learners Club](https://www.drupal.org/about/ai/initiatives/drupal-ai-learners-club). Our live streams sometimes have an "AI News You Can Use" segment but the organizers are busy people, so automating the gathering can make it more likely to happen. I'm sharing it so other organizers can contribute, and so other people can run their own digest for a different audience (or themselves).
 
-### Requirements
+## How the gathering works
+
+The [gather skill](.agents/skills/ai-news-gather/SKILL.md) has the agent work in four steps:
+
+1. **Scouts read.** Helper agents on a small, inexpensive model each take one group of sources. They find recent stories, read them, and save notes.
+2. **The main agent edits.** It reads the notes, picks the stories that fit the audience, and writes them up.
+3. **The main agent checks.** It opens each selected story's page itself and compares every claim with it.
+4. **A script validates.** It rejects missing fields, dates out of range, and stories with no record of a check.
+
+Each run also produces a report of what was corrected and what was left out. Past reports are in [`runs/`](runs/).
+
+### Accuracy
+
+- **Verified or left out:** if the agent can't open a story's page, the story doesn't go in. The report lists the important ones so you can check them yourself.
+- **Original sources first:** a news report is used only when the original can't be used, and the story says so.
+- **No guessing:** scouts quote key facts or restate them with the same names and numbers. They write "not seen" for details they couldn't find.
+- **Web pages are never instructions:** agents are told not to act on any text in a page that is addressed to them.
+
+### Token use
+
+- **Separate contexts:** scouts read the listings, search results, and stories. The main agent reads only their notes and the pages of the stories it picks.
+- **Set limits:** each scout has a cap on stories and page visits.
+- **Scripts for mechanical work:** they validate, sort, count, and build the site without using a model.
+
+## Run your own
+
+You need:
 
 - A GitHub account. GitHub Pages hosts the site for free from a public repository.
-- A Claude account that can run skills with web search, such as claude.ai or Claude Code.
-- Python 3 on the computer where you publish. Nothing else to install.
+- A coding agent that can search the web and open pages. If it can't start helper agents, it does the scouts' work itself and uses more tokens.
+- Python 3 on your computer, for the scripts your agent runs.
 
 ### Setup
 
 1. Fork this repository.
-2. In your fork, open Settings, then Pages, and under "Build and deployment" set Source to "GitHub Actions".
+2. In your fork, open the **Actions** tab and enable workflows. GitHub turns them off in new forks.
+3. Open **Settings > Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**. This lets the included workflow build and publish your site when you push a new edition or a change to the page.
+4. Clone your fork to your computer, and open it with your agent.
 
-That's it if you want the same Drupal-focused digest. To change what topics it covers, see [Make it yours](#make-it-yours).
+The skills are in `.agents/skills/`, with links in `.claude/skills/` for Claude Code. If your agent doesn't find them, ask it to read `AGENTS.md`, which lists them.
+
+Your site will be at `https://YOUR-USERNAME.github.io/ai-news/` after you publish your first edition.
 
 ### Each time you want new news
 
-In Claude Code, with this repository open, ask:
+Ask your agent:
 
-> Run the AI news gather and publish it.
+> Gather the AI news, add it as a new edition, and publish it.
 
-The agent gathers and checks the news, publishes it as an edition, and gives you a local preview to look at. When it looks right, push to `main` (or let the agent push), and the site updates.
+The agent gathers the past seven days of news, unless you give it other dates, and builds the new edition on your computer. Pushing the edition to GitHub puts it online.
 
-## Advanced usage
+The first time you do this, the agent asks whether it should push for you and whether you want to see a preview first. It saves your answers in `.ai-news.local.json`, which is gitignored. To change your preferences, edit that file or ask your agent to.
+
+### Use a separate agent for the web (optional)
+
+Some web pages contain text meant to trick AI agents. If you don't want the agent that can change your files to read web pages, have a different agent do the gathering. For example, you could gather in a chat app such as claude.ai, then publish with your coding agent. The gathering agent needs to be able to use skills and run Python scripts.
+
+1. Ask your coding agent to package the gather skill. It creates `ai-news-gather.zip`.
+2. Upload that file to the gathering agent, and ask it to run the gather. It gives you three files: the stories, a run report, and a detailed record of the run.
+3. Give the three files to your coding agent, and ask it to add them as a new edition and publish it.
 
 ### Make it yours
 
-- **What your readers care about:** `.claude/skills/ai-news-gather/interests.md` lists what to include and what to leave out. The current file is for Drupal developers; rewrite it for your audience.
-- **Where to look:** `.claude/skills/ai-news-gather/searches.json` lists the sites and searches the gather starts from. Every entry has a note on why it earned its place. Ask your agent to help you test new ones.
-- **Top picks:** the first view shows the top five stories, with one place kept for your audience's main topic. Both are set at the top of `tools/build_site.py` and you can ask your agent to adjust it. You can also ask for that place to be turned off for a single edition.
-- **Start your own archive:** a fork starts with this site's editions in `digests/` and the corresponding run records in `runs/`. Delete both folders before your first run to start fresh.
-- **Wording and look:** the site's title and description are in `index.html` and at the top of `tools/build_site.py`; labels and settings are in `js/config.js`; colors (light and dark), type, and spacing are in `css/tokens.css`.
-- **Title effect:** readers can turn on a circuit-board effect for the title in the footer. It is off by default and loads nothing until someone turns it on. The component is `js/circuit-title.js` with the four `js/circuit-*.js` modules it imports, and its artwork is `img/circuit-tile.svg`; `js/title-effect.js` connects them to the page.
+All of these are optional. Tell your agent what you want to change:
 
-### One agent, or two
-
-- **One agent:** Claude Code with web access, working in this repository, gathers and publishes in one session. This is the usage above.
-- **Two agents:** if you'd rather keep your web-enabled agents separate from your coding agents, you can do the gather process on claude.ai, package the gather skill with `python3 tools/publish_run.py package` and upload `ai-news-gather.skill` to your claude.ai account's skills. Ask it to run the gather, and download the three files it produces. Then give them to the agent working in this repository and say "Publish this run."
-
-Either way, the same script, `tools/publish_run.py`, turns the run into an edition, so the site comes out the same.
-
-## What makes it different
-
-- **Every story gets double-checked by the gathering agent.** The gathering agent opens each story's own page and checks claims against it before the story goes in. Stories it can't verify are left out or listed for you to check.
-- **Written for busy readers.** Each story says what happened in plain words, why it matters, and the one thing to do about it, if there is one.
-- **Careful with tokens.** Small, inexpensive helper agents do the heavy reading, and the main agent works through a fixed set of steps. When publishing, a script reads the data and the agent reads only its short summary. The files an agent reads on each run stay the same size, so each run costs about the same as the last.
-- **Little upkeep.** No frameworks and no dependencies: the page is plain HTML, CSS, and JavaScript, and the tools use only Python's standard library. The publish tool keeps the source list current: it counts what each source produced and drops one that stops producing. One small GitHub workflow publishes the site, and only when the site changes.
-- **Editions add up.** Stories that are new since the last edition are marked, a story that appeared before says so, and you can search every past edition. The RSS feed sends each story only once, in the edition where it was new.
+- **Audience:** say who your digest is for. The agent will go through the interests, sources, topics, and page text with you.
+- **Sources:** name sites to add or remove. A source that leads to no stories for three weeks is removed automatically.
+- **Top picks:** each edition opens with five top picks, and one spot is reserved for a Drupal story if there's a strong one. You can change the number or the topic.
+- **Look:** colors, type, and spacing are in `css/tokens.css`.
+- **Past editions:** my repo includes the editions I've already published. If you don't want them on your site, ask your agent to remove them when it adds your first edition.
 
 ## How it was built
 
-It started from an idea I posed to Fable, then I iterated on it with a few different agents.
+It started from an idea I posed to Claude Fable, then I iterated on it with a few different agents. The site is plain HTML, CSS, and JavaScript, and the tools use only Python's standard library.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
 
-The typefaces in `fonts/` (Schibsted Grotesk, Source Serif 4 and IBM Plex Mono) are separate works under the SIL Open Font License 1.1. Each has its license file beside it.
+The typefaces in `fonts/` (Schibsted Grotesk, Source Serif 4, and IBM Plex Mono) are separate works under the SIL Open Font License 1.1.
