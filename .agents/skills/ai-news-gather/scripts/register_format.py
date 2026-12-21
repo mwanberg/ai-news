@@ -1,7 +1,7 @@
 """The register format: its fields, allowed values and shared helpers.
 
 One place defines the format, so the script that writes run files
-(finalize.py), the repository's publishing tools and the description
+(finalize.py), the repository's site tools and the description
 embedded in every file cannot drift apart. Standard library only.
 """
 import datetime as dt

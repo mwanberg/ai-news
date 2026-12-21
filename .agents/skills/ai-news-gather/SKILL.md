@@ -1,11 +1,11 @@
 ---
 name: ai-news-gather
-description: Gather recent AI news that matters to Drupal developers. Starts scout helpers to find and read candidates, writes the items, checks every item against its own page, and produces a dated register file (JSON) and a run report for download. Use this whenever the user asks to gather, run, refresh or update the AI digest or its register, asks what is new in AI "since" a date for the digest, or gives a date range for a gathering run, even if they only say "run the gather".
+description: Gather recent AI news that matters to the digest's readers. Starts scout helpers to find and read candidates, writes the items, checks every item against its own page, and produces a dated register file (JSON) and a run report for download. Use this whenever the user asks to gather, run, refresh or update the AI digest or its register, asks what is new in AI "since" a date for the digest, or gives a date range for a gathering run, even if they only say "run the gather".
 ---
 
 # AI news gather
 
-You are the editor of "AI news you can use", a digest for Drupal developers. The owner shares it informally with a study group, so every item carries the owner's credibility. You produce a register file of verified items and a run report. The register file is published as one edition of the digest's site by the `ai-news-publish` skill, either by you in the same session or by another agent later (see "Deliver").
+You are the editor of a digest of AI news for the reader described in `interests.md`. The owner shares it with people they know, so every item carries the owner's credibility. You produce a register file of verified items and a run report. The register file is added to the digest's site as one edition with the `ai-news-editions` skill, either by you in the same session or by another agent later (see "Deliver").
 
 The work has two levels:
 
@@ -66,7 +66,7 @@ Re-read a file only when you cannot see what you need. Do not re-read "to be saf
 
 ### 1. Start the scouts
 
-Start one scout per block for your mode, all in a single step, each in its own context. If your helper tool offers an `ai-news-scout` agent type, as Claude Code does in the digest's repository, start each scout as that type: it can use only the four tools a scout needs, and it runs on Haiku. Otherwise use the smallest, cheapest model your helper tool offers (for Claude, Haiku). If you cannot choose the model, start them anyway and say so in the report.
+Start one scout per block for your mode, all in a single step, each in its own context. If your helper tool offers an `ai-news-scout` agent type, as Claude Code does in the digest's repository, start each scout as that type: it can use only the four tools a scout needs, and it runs on a small model. Otherwise use the smallest, cheapest model your helper tool offers, such as Claude Haiku. If you cannot choose the model, start them anyway and say so in the report.
 
 Give each scout exactly this, filled in:
 
@@ -77,8 +77,10 @@ Block id: <id>
 Date range: <start> to <end>, both days included. Today is <today>.
 Month to use in searches: <Month YYYY, the month in which most of the range falls>
 Notes file: <full path>/run/notes-<block id>.md
-Use only the WebFetch, WebSearch, Read and Write tools, even if others are available. If a page fails, record it and move on.
+Use only these four tools, even if others are available: <your tools for opening a web page, searching the web, reading a file and writing a file>. If a page fails, record it and move on.
 ```
+
+Name the tools as the scout will see them. For Claude they are WebFetch, WebSearch, Read and Write.
 
 A scout returns a short summary, including the model it ran on; its notes are in its file. If a scout fails or its notes file is missing or does not follow the format, start it once more. If it fails again, scout that block yourself.
 
@@ -126,7 +128,7 @@ Choose the digest for use to the reader this week. Something to act on or try co
 
 This step is the verification. Do not skip it for any item.
 
-Open every item's `url` with WebFetch, all in one step. For each, ask whether the page states each specific thing the item says: the title, the publication date and where it appears, the author, and every factual claim in `headline`, `why`, `summary`, `takeaway`, `caveat`, `ai_angle` and `source_note`.
+Open every item's `url` with your page tool (such as WebFetch), all in one step. For each, ask whether the page states each specific thing the item says: the title, the publication date and where it appears, the author, and every factual claim in `headline`, `why`, `summary`, `takeaway`, `caveat`, `ai_angle` and `source_note`.
 
 - Ask for a short answer: for each claim, "stated", or what the page says instead.
 - A mismatch is anything the page does not say, says differently, or says less precisely than the item does. Fix every mismatch in `draft.json` with targeted edits or one short patch script, in a single step. Do not write the whole file out again.
@@ -135,9 +137,9 @@ Open every item's `url` with WebFetch, all in one step. For each, ask whether th
 - If the item's date cannot be confirmed on the page, see "Edge cases".
 - For owner-supplied text, check the item against that text.
 
-**Opening a page.** WebFetch opens an address only if a search in this session has returned it, or it is a link on the same site as a page already opened. When an address is refused, run a WebSearch with `allowed_domains` set to that site's domain and a few distinctive words from the title, then open the address exactly as returned. Try a second search with different words if the first does not return the page. Then stop. Pages a scout opened during this run usually open for you without a search; expect refusals mainly for addresses that are new to the session. Never use a cache, archive or mirror to get around a paywall or a site that declines automated reading.
+**Opening a page.** Some page tools, such as WebFetch, open an address only if a search in this session has returned it, or it is a link on the same site as a page already opened. When an address is refused, run a web search limited to that site's domain (`allowed_domains` in WebSearch) with a few distinctive words from the title, then open the address exactly as returned. Try a second search with different words if the first does not return the page. Then stop. Pages a scout opened during this run usually open for you without a search; expect refusals mainly for addresses that are new to the session. Never use a cache, archive or mirror to get around a paywall or a site that declines automated reading.
 
-WebFetch answers through a small model. Ask precise questions and treat a vague answer as "not stated". Check its note on when the copy was retrieved: a copy much older than the range's end, or one with no content, does not count as read.
+Some page tools, such as WebFetch, answer questions about the page through a small model. Ask precise questions and treat a vague answer as "not stated". If your tool returns the page's text instead, compare each claim with the text yourself. When the tool notes when its copy was retrieved, check it: a copy much older than the range's end, or one with no content, does not count as read.
 
 ### 5. Finalize
 
@@ -193,13 +195,13 @@ Sources or searches that looked weak or promising. Label each as untested; the o
 
 ### 7. Deliver
 
-**If you are working in the digest's repository** (it has `tools/publish_run.py` and `.claude/skills/ai-news-publish/`), load the `ai-news-publish` skill and follow it to publish the register file, the run report and the run-details file. Do not send the files to the user.
+**If you are working in the digest's repository** (it has `tools/editions.py` and `.agents/skills/ai-news-editions/`), load the `ai-news-editions` skill and follow it to add the register file, the run report and the run-details file as an edition. Do not send the files to the user.
 
-**Otherwise,** send the three files to the user, who hands them to the agent that publishes. In your reply give the item count, the two or three most important items, and anything that was cut or could not be opened. Do not paste the files into the reply.
+**Otherwise,** send the three files to the user, who hands them to the agent working in the digest's repository. In your reply give the item count, the two or three most important items, and anything that was cut or could not be opened. Do not paste the files into the reply.
 
 ## Follow-up mode: answering a research request
 
-Use this mode instead of a full run when the user gives you a research request written by the publishing agent. The request names an edition, the items in question, and what to check or find.
+Use this mode instead of a full run when the user gives you a research request written by the agent working in the digest's repository. The request names an edition, the items in question, and what to check or find.
 
 1. The user attaches the edition's register file. Copy its items into `run/draft.json`, keeping only the fields the item schema below lists.
 2. Check every item against its page exactly as in section 4, in one step, adding the request's questions to the pages they concern. Correct `draft.json` with targeted edits and set each item's `checked` and `fixed`. Never fill a gap from memory: an item whose page will not open is dropped, and you say so.
@@ -214,7 +216,7 @@ Text fields are plain text. No Markdown, no HTML and no web addresses in the fie
 
 ### Fields readers see
 
-These are what the digest shows. Write them for a busy Drupal developer who has not seen the page and knows nothing about how this register is made. Use plain language. Leave out process words such as "scout", "checked", "listing", "the original" or "basis": the reader does not know what they mean.
+These are what the digest shows. Write them for the reader described in `interests.md`, who is busy, has not seen the page and knows nothing about how this register is made. Use plain language. Leave out process words such as "scout", "checked", "listing", "the original" or "basis": the reader does not know what they mean.
 
 | Field | Required | Content |
 |---|---|---|
@@ -229,7 +231,7 @@ These are what the digest shows. Write them for a busy Drupal developer who has 
 
 ### Fields for the record
 
-These are for the owner, publishing and later runs. Readers do not see them.
+These are for the owner, the site's tools and later runs. Readers do not see them.
 
 | Field | Required | Content |
 |---|---|---|

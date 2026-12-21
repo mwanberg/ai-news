@@ -2,10 +2,12 @@ _site/
 _site.new/
 __pycache__/
 .ai-news.local.json
-ai-news-gather.skill
-ai-news-thumbnails.skill
 
-# A gather run's working folder and output, before publish_run.py files them
+# Skills zipped for upload by tools/editions.py package
+ai-news-gather.zip
+ai-news-thumbnails.zip
+
+# A gather run's working folder and output, before tools/editions.py files them
 run/
 register-run-*.json
 run-report-*.md

@@ -45,6 +45,8 @@ class ReservedPlace(unittest.TestCase):
 
     def picks(self, run):
         stories = [item(n, f"https://news.example/{n}") for n in range(1, build_site.TOP_PICKS + 2)]
+        for story in stories:
+            story["topics"] = ["another-topic"]
         stories[-1]["topics"] = [build_site.RESERVED_TOPIC]
         only = edition("2026-12-15", *stories)
         only["data"]["run"].update(run)

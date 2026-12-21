@@ -26,7 +26,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / ".claude" / "skills" / "ai-news-gather" / "scripts"))
+sys.path.insert(0, str(ROOT / ".agents" / "skills" / "ai-news-gather" / "scripts"))
 import register_format as rf  # noqa: E402
 
 SITE = ROOT / "_site"

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Publish a gather run as an edition, change a story's place, or package a skill for claude.ai.
+"""Add a gather run as an edition, change a story's place, or package a skill for upload.
+
+Nothing here puts the site online: pushing to main does that.
 
 Usage:
-  python3 tools/publish_run.py add RUN_FILE [--report FILE] [--details FILE]
-  python3 tools/publish_run.py priority STORY N [--edition YYYY-MM-DD]
-  python3 tools/publish_run.py move STORY --above OTHER [--edition YYYY-MM-DD]
-  python3 tools/publish_run.py reserve on|off [--edition YYYY-MM-DD]
-  python3 tools/publish_run.py package [gather|thumbnails]
+  python3 tools/editions.py add RUN_FILE [--report FILE] [--details FILE]
+  python3 tools/editions.py priority STORY N [--edition YYYY-MM-DD]
+  python3 tools/editions.py move STORY --above OTHER [--edition YYYY-MM-DD]
+  python3 tools/editions.py reserve on|off [--edition YYYY-MM-DD]
+  python3 tools/editions.py package [gather|thumbnails]
 
 add       validates the run file, writes it as digests/<year>/<end date>.json
           (replacing an edition with the same end date), files the report and
@@ -20,8 +22,8 @@ move      places one story directly above another in an edition, keeping its
 reserve   turns the top picks' reserved place on or off for one edition, the
           latest by default, and builds. Off, the picks are the edition's first
           stories by rank; the rule is at the top of tools/build_site.py.
-package   writes ai-news-gather.skill (the default) or ai-news-thumbnails.skill,
-          the skill as a zip for claude.ai.
+package   writes ai-news-gather.zip (the default) or ai-news-thumbnails.zip, the
+          skill's folder as a zip to upload to another agent, such as claude.ai.
 
 STORY and OTHER are a story's id or words from its headline that match only that story.
 
@@ -38,7 +40,7 @@ from pathlib import Path
 import build_site
 from build_site import ROOT, rf
 
-SKILL = ROOT / ".claude" / "skills" / "ai-news-gather"
+SKILL = ROOT / ".agents" / "skills" / "ai-news-gather"
 SEARCHES = SKILL / "searches.json"
 SOURCE_WEEKS = 5     # weeks of results kept in each source's "kept" list
 FLAG_AFTER = 2       # weeks with nothing kept before a source is listed
@@ -100,7 +102,7 @@ def update_sources(editions):
             if kind in block:
                 block[kind] = kept_entries
     if structural:
-        searches["version"] = f"{recent[0]['id']}-publish"
+        searches["version"] = f"{recent[0]['id']}-edition"
     rf.write_json(str(SEARCHES), searches)
     return notes
 
@@ -134,7 +136,7 @@ def add(args):
         stop(f"Cannot read {args.run_file}: {error}")
     problems = rf.validate_run_file(run_file)
     if problems:
-        stop("Not published. The run file has problems:\n  " + "\n  ".join(problems))
+        stop("Edition not added. The run file has problems:\n  " + "\n  ".join(problems))
 
     end = run_file["run"]["range_end"]
     target = edition_path(end)
@@ -176,7 +178,7 @@ def add(args):
     current = json.loads(SEARCHES.read_text(encoding="utf-8"))["version"]
     if run.get("searches_version") != current:
         print(f"\nThe gather skill's source list is now version {current}; this run used "
-              f"{run.get('searches_version')}. If you gather on claude.ai, package the skill and upload the new copy.")
+              f"{run.get('searches_version')}. If you gather with an uploaded copy of the skill, package it and upload the new one.")
     if report is None:
         print("\nNo run report given, so there are no run conditions or stories to check to show.")
     else:
@@ -262,18 +264,18 @@ def reserve(args):
 
 def package(args):
     skill = SKILL.parent / f"ai-news-{args.skill}"
-    target = ROOT / f"{skill.name}.skill"
+    target = ROOT / f"{skill.name}.zip"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(skill.rglob("*")):
             if path.is_file() and "__pycache__" not in path.parts:
                 archive.write(path, path.relative_to(skill.parent))
-    print(f"Wrote {target.name}. Upload it to claude.ai to replace the {args.skill} skill there.")
+    print(f"Wrote {target.name}. Upload it to the agent that runs the {args.skill} skill, in place of any older copy.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    adding = commands.add_parser("add", help="publish a run file as an edition")
+    adding = commands.add_parser("add", help="add a run file as an edition")
     adding.add_argument("run_file")
     adding.add_argument("--report", help="the run report (Markdown)")
     adding.add_argument("--details", help="the run details (Markdown)")
@@ -292,7 +294,7 @@ def main():
     reserving.add_argument("state", choices=["on", "off"])
     reserving.add_argument("--edition", help="end date of the edition (default: the latest)")
     reserving.set_defaults(handler=reserve)
-    packing = commands.add_parser("package", help="zip a skill for claude.ai")
+    packing = commands.add_parser("package", help="zip a skill for upload to another agent")
     packing.add_argument("skill", nargs="?", choices=["gather", "thumbnails"], default="gather")
     packing.set_defaults(handler=package)
     args = parser.parse_args()

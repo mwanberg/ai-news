@@ -6,15 +6,15 @@ declares (og:image and its relatives), downloads it, checks it is a real raster
 image of a useful size, crops it to one shape and saves it as a small WebP named
 after the item's id. Images that two or more items share are treated as a
 site's logo and dropped. It writes thumbnails.json, a contact sheet for a quick
-look, and a zip of everything the publishing agent needs, which works offline.
+look, and a zip of everything the site-building agent needs, which works offline.
 
 Usage:
   python3 thumbnails.py REGISTER.json [--out DIR] [--priorities 1,2,3]
                         [--image ID=URL ...] [--drop ID ...] [--width 400]
 
 --image ID=URL  supplies a preview-image address for an item whose page this
-                script could not read (from WebFetch). The image is still
-                downloaded and checked here. Marked found_by "webfetch".
+                script could not read, found with another tool. The image is
+                still downloaded and checked here. Marked found_by "webfetch".
 --drop ID       leaves an item without a thumbnail (status "dropped"), after
                 a look at the contact sheet showed a logo, blank or unrelated image.
 
@@ -230,7 +230,7 @@ def main(argv=None):
     ap.add_argument("register")
     ap.add_argument("--out", help="output folder; default thumbnails-<range end>")
     ap.add_argument("--priorities", default="1,2,3")
-    ap.add_argument("--image", action="append", help="ID=URL from WebFetch, for an unreachable page")
+    ap.add_argument("--image", action="append", help="ID=URL found with another tool, for an unreachable page")
     ap.add_argument("--drop", action="append", default=[], help="item id to leave without a thumbnail")
     ap.add_argument("--width", type=int, default=400)
     args = ap.parse_args(argv)
@@ -301,7 +301,7 @@ def main(argv=None):
         print(f"  none, {reason}: {n}")
     unreachable = [(i, r["page_url"]) for i, r in results.items() if r.get("reason") == "page-unreachable"]
     if unreachable:
-        print("unreachable pages (WebFetch fallback candidates):")
+        print("unreachable pages (try a web page tool such as WebFetch):")
         for iid, url in unreachable:
             print(f"  {iid} {url}")
     return 0

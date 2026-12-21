@@ -21,7 +21,7 @@ on:
       - 'js/**'
       - 'digests/**'
       - 'tools/**'
-      - '.claude/skills/ai-news-gather/scripts/**'
+      - '.agents/skills/ai-news-gather/scripts/**'
       - '.github/workflows/**'
   workflow_dispatch:
 
@@ -50,7 +50,7 @@ jobs:
       - name: Test
         run: |
           python3 tools/test_tools.py
-          python3 .claude/skills/ai-news-gather/scripts/test_scripts.py
+          python3 .agents/skills/ai-news-gather/scripts/test_scripts.py
 
       - name: Build
         run: python3 tools/build_site.py
