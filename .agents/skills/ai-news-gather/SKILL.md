@@ -48,6 +48,7 @@ Create a folder `run/` and keep these in it:
 
 - `notes-<block id>.md`: written by each scout.
 - `draft.json`: a JSON array of the items you write.
+- `times.txt`: the clock time at the start of the run and at the end of each stage. Write each line with `date -u`, inside a command the stage already runs, so that it does not cost a step. Copy each scout's token, time and tool-call totals here too, when your helper tool shows them.
 - `decisions.md`: one short line per decision that the report needs: stories merged, entries dropped and why, pages you could not open, anything that went wrong.
 
 **If your context has really been compressed** (you can no longer see your own earlier steps), **or you cannot see work you remember doing:** re-read the files in `run/` before anything else, and continue from what they show. Never write or change an item from memory. Record in `decisions.md` that this happened.
@@ -58,7 +59,7 @@ Create a folder `run/` and keep these in it:
 
 - **Stage A.** Read `interests.md` and `searches.json` together; you do not need `references/scout.md`. Then, in one step, create `run/`, set up the task list and start all the scouts (section 1).
 - **Stage B.** Wait for all the scouts in one step: run a shell loop that checks for the notes files every 20 seconds or so until all are there, or for as long as one command may run. Do not reply to each scout as it finishes; each reply is a full step. Then read all the notes files in one step.
-- **Stage C.** Decide, then write `decisions.md` and the whole of `draft.json` in one step (sections 2 and 3), with a search for each community topic the notes do not cover. Aim for 50 words in a summary and 40 in `why`: the limits are 60 and 50, and a failed script run costs a whole step. Where the notes lack something a field needs, such as who publishes a new site, leave that field null now and fill it in stage E from what stage D shows.
+- **Stage C.** Decide, then write `decisions.md` and the whole of `draft.json` in one step (sections 2 and 3), with a search for each community topic the notes do not cover and each original that nobody looked for. Aim for 50 words in a summary and 40 in `why`: the limits are 60 and 50, and a failed script run costs a whole step. Where the notes lack something a field needs, such as who publishes a new site, leave that field null now and fill it in stage E from what stage D shows.
 - **Stage D.** Open every item's page in one step, together with any story the scouts could not open or did not get to that you still want (sections 2 and 4). Refused pages take at most two more steps: one for all the searches that unlock them, one to open what the searches returned.
 - **Stage E.** In one step, correct `draft.json` with targeted edits, add items for stories you opened yourself, and run the script (sections 4 and 5). Run it again only if it reports errors.
 - **Stage F.** Write the report, then deliver (sections 6 and 7). Mark your remaining tasks done in the same step as the delivery.
@@ -92,7 +93,7 @@ A scout returns a short summary, including the model it ran on; its notes are in
 Read every notes file. For each story, decide whether it becomes an item, and log each decision that is not obvious in `decisions.md`.
 
 - **One story, one item, across all blocks.** Two notes are the same story when they describe the same event, quote the same text or lead back to the same original. Keep one and put the other addresses in `related`. Separate findings or events are separate items even when they share a subject, such as two different results about cryptography in one week.
-- **Choose the item's page.** When the notes have an original that was opened and is dated inside the range, it is the item and any report goes in `related`. Where more than one page of the originator's qualifies, choose the one that explains the story. For a security flaw that is the researchers' write-up or the vendor's advisory, not release notes that mention the fix in a line. A report stands as the item only when the original could not be opened, shows no usable date, or is a social media or forum post. If the original is dated before the range, the story is old: drop it, unless the report adds news of its own, meaning a new fact or event dated inside the range. Commentary on an old original is not news of its own.
+- **Choose the item's page.** When the notes have an original that was opened and is dated inside the range, it is the item and any report goes in `related`. Where more than one page of the originator's qualifies, choose the one that explains the story. For a security flaw that is the researchers' write-up or the vendor's advisory, not release notes that mention the fix in a line. A report stands as the item only when the original could not be found by a search, could not be opened, shows no usable date, or is a social media or forum post. When the notes do not show that anyone looked for the original, search for it in stage C's step and open it in stage D. Drop the story if nobody looked. If the original is dated before the range, the story is old: drop it, unless the report adds news of its own, meaning a new fact or event dated inside the range. Commentary on an old original is not news of its own.
 - **Is the source reputable?** Judge from the notes' "about the publisher" line and the page, not from how polished it sounds. A named organization or author must be visible. They must be the originator, or have standing: an outlet with named reporters, or a practitioner writing from their own work. Walk away from pages with no named publisher, pages that mostly rewrite other outlets, claims with no original behind them, and sites selling what they review. Vendors are primary for their own products and biased about them. Judge provenance, not viewpoint.
 - **Which `basis`?** `primary` only when the publisher originated the information: its own product, research, advisory, decision or first-hand experience. A company blog or news site describing someone else's news is `reported`, however reputable.
 - **Pointer-only sites.** A domain under `pointer_only` in `searches.json` is never an item's page.
@@ -172,6 +173,12 @@ N items: N in the digest (priority 1 and 2), N register only. By main topic: the
 ## Run conditions
 Blocks run. Scouts: how many, the model each one reported, and any you had to restart or replace. Was your context compressed during the run? If yes, when, and which items were written afterwards.
 
+## Community topics
+Topic | what you found | what you used, or why you left it out. One row per topic the owner gave. "None given" if there were none.
+
+## Time and tokens
+Start and finish times, and the time each stage took, from `run/times.txt`. For each scout: tokens, time and tool calls. Your own tokens. Mark each figure as measured or not available; never estimate.
+
 ## Sources
 The script's table: source | status | in range | picked | items kept.
 
@@ -206,7 +213,9 @@ Sources or searches that looked weak or promising. Label each as untested; the o
 
 **Otherwise,** send the three files to the user, who hands them to the agent working in the digest's repository. In your reply give the item count, the two or three most important items, and anything that was cut or could not be opened. Do not paste the files into the reply.
 
-**Either way, ask the owner your questions in the chat.** This covers stories you kept but were unsure about, stories in "For you to check", sources, and anything else you need the owner to decide. The owner has not read the notes, the report or the source list, so each question must make sense without them. For each one, write:
+**Either way, describe each story you mention in the chat.** The owner does not read the files, so a headline alone does not tell them what a story is. Say in a sentence or two what happened, who did it, and what a reader can do with it. This covers the most important items, stories you left out, and stories in a question.
+
+**Ask the owner your questions in the chat too.** This covers stories you kept but were unsure about, stories in "For you to check", sources, and anything else you need the owner to decide. The owner has not read the notes, the report or the source list, so each question must make sense without them. For each one, write:
 
 1. **The backstory:** what the story or source is, who publishes it, and what happened in this run that raised the question.
 2. **The question,** in one plain sentence.

@@ -16,7 +16,7 @@ Every item must be tied to AI in some way.
 Each reason has a code. Use the code when you skip something.
 
 - `not-ai`: nothing to do with AI.
-- `rename-or-price`: renames, rebrands and price changes.
+- `rename-or-price`: renames, rebrands and price changes. A limited-time offer on a tool the reader uses is not one of these; see "Include".
 - `routine-advisory`: Drupal and PHP security advisories and updates, including serious ones. They reach this reader through the security lists.
 - `routine-release`: updates that are not significant, for any tool: point releases, weekly releases, changelogs and lists of small improvements. Only a significant update stays in: one whose main news is a new AI capability, or a change to what an agent may do or reach by default. For a major release that comes monthly or less often, such as VS Code's, open the release notes before deciding. Skip more frequent releases unless the listing itself shows something significant.
 - `uncommon-target`: security stories about attacks on, or flaws in, uncommon tools and lesser-known organizations. This code is for security stories only. A new tool is never skipped for being little known.
@@ -37,6 +37,7 @@ Each reason has a code. Use the code when you skip something.
 - Drupal AI developments. Posts on the Drupal AI Initiative blog count, recaps and interviews included; rank those that give a developer nothing to use or try, such as an event recap, priority 3.
 - Notable models (see below).
 - Design, accessibility, work, policy and neighboring-platform pieces that pass the two tests. The monthly blocks search for these; a weekly scout that meets one may pick it.
+- A limited-time offer on an AI tool these readers use, such as extra usage on a coding agent's paid plan over the holidays, when the maker's own page gives the terms and the end date. Leave out an offer that will be over before the reader can use it.
 - A new kind of event with consequences for web work, even when there is nothing to do yet. AI models finding weaknesses in widely used cryptography is one; the owner has ruled it in.
 
 ## Notable models

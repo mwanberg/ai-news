@@ -68,9 +68,9 @@ Note at most twelve stories. If you picked more, take first the ones that best f
 
 For each story:
 
-a. **Find the original.** If the page is a news report or a commentary on someone else's research, release or announcement, open it and ask who originated it, what their post or report is called, and the link to it. Then open that original. Prefer the page that explains the story: for a security flaw, the researchers' write-up or the vendor's advisory, not release notes that mention the fix in a line. If the report names a company's own announcement without linking it, run one search restricted to that company's site to find it.
+a. **Find the original.** If the page is a news report or a commentary on someone else's research, release or announcement, open it and ask who originated it, what their post or report is called, and the link to it. Then open that original. Prefer the page that explains the story: for a security flaw, the researchers' write-up or the vendor's advisory, not release notes that mention the fix in a line. If the report does not link to the original, whoever made it, run one search for it: restricted to the originator's site when you know it, otherwise with the originator's name and a few distinctive words.
 
-b. **Keep the report when the original is out of reach.** If the original cannot be opened, or it is a social media or forum post, the report is the page to note. Record where the original lives and why it was not used.
+b. **Keep the report when the original is out of reach.** If the original cannot be found by that search, cannot be opened, or is a social media or forum post, the report is the page to note. Record what the original is, where it is if you know, what you searched for, and why it was not used. Never write only that it was not linked.
 
 c. **Record each page separately.** For every page you open for a story, write one page block (format below). Facts go under the page that states them. Never put a fact from the report under the original, or the other way round. A roundup or tracker that only led you to the story gets no page block: name it on the story's "led here" line.
 
