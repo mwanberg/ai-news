@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-08k",
+  "version": "2026-12-22-edition",
   "note": "Every entry carries the evidence that earned its place. status 'proven': a run kept dated, in-range items from it. 'trial': a test showed it current and useful, but no run has kept anything from it yet. 'untested': never run. Nothing is added from memory. mode is the search tool's mode: standard or extended. Listing flags: open_all means open every in-range entry before sorting; role 'leads' means go to the original; role 'pointer' means never a source. A hint is advice to the scout for reading that one source. The three runs named in the evidence (first run, scout run 1, scout run 2) all covered 30 November to 8 December 2026, so they compare versions of the skill, not weeks.",
   "blocks": [
     {
@@ -15,6 +15,7 @@
           "evidence": "items kept: 3 (first run), 4 (scout run 1), 4 (scout run 2)",
           "kept": [
             2,
+            2,
             4
           ]
         },
@@ -26,19 +27,9 @@
           "evidence": "items kept: 5 (first run), 4 (scout run 1), 6 (scout run 2)",
           "hint": "An entry's link sometimes points to a site's home page; search that site for the article's title.",
           "kept": [
+            6,
             7,
             5
-          ]
-        },
-        {
-          "id": "ddev-blog",
-          "name": "DDEV blog",
-          "url": "https://ddev.com/blog/",
-          "status": "proven",
-          "evidence": "items kept: 0 (first run), 1 (scout run 1), 0 (scout run 2)",
-          "kept": [
-            0,
-            0
           ]
         }
       ],
@@ -57,6 +48,7 @@
           "status": "proven",
           "evidence": "items kept: 1 (first run), 0 (scout run 1), 0 (scout run 2); its picks restated research dated before the range",
           "kept": [
+            1,
             2,
             0
           ]
@@ -69,6 +61,7 @@
           "status": "proven",
           "evidence": "items kept: 1 (scout run 1), 1 (scout run 2)",
           "kept": [
+            1,
             2,
             0
           ]
@@ -82,6 +75,7 @@
           "evidence": "items kept: 4 (scout run 1), 5 (scout run 2, three of them digest leads); mixes in attack reports and promotional pieces",
           "hint": "One page covers only about a week, so read on to the second page. About two thirds of its entries are attack reports or promotional pieces that the interests exclude.",
           "kept": [
+            1,
             4,
             4
           ]
@@ -89,36 +83,15 @@
       ],
       "queries": [
         {
-          "id": "q-prompt-injection",
-          "q": "new prompt injection technique research {month} {year}",
-          "mode": "extended",
-          "status": "proven",
-          "evidence": "items kept: 1 (scout run 1), 1 (scout run 2); standard mode found nothing in range (first run)",
-          "kept": [
-            0,
-            0
-          ]
-        },
-        {
           "id": "q-sandbox",
           "q": "AI agent sandbox security new tool {month} {year}",
           "mode": "extended",
           "status": "proven",
           "evidence": "items kept: 0 (scout run 1), 1 register-only (scout run 2); weak so far",
           "kept": [
+            0,
             2,
             2
-          ]
-        },
-        {
-          "id": "q-privacy",
-          "q": "AI privacy protection feature setting {month} {year}",
-          "mode": "standard",
-          "status": "proven",
-          "evidence": "items kept: 1 (first run), 1 (scout run 1), 1 (scout run 2)",
-          "kept": [
-            0,
-            0
           ]
         }
       ],
@@ -136,6 +109,7 @@
           "status": "proven",
           "evidence": "items kept: 1 (first run), 4 (scout run 1), 2 (scout run 2)",
           "kept": [
+            2,
             3,
             3
           ]
@@ -143,36 +117,15 @@
       ],
       "queries": [
         {
-          "id": "q-editor",
-          "q": "AI code editor new feature {month} {year}",
-          "mode": "standard",
-          "status": "proven",
-          "evidence": "items kept: 1 (first run), 1 (scout run 1, a weekly release the owner has since ruled out), 0 (scout run 2); weak so far",
-          "kept": [
-            0,
-            0
-          ]
-        },
-        {
           "id": "q-coding-agent",
           "q": "AI coding agent new tool technique {month} {year}",
           "mode": "extended",
           "status": "proven",
           "evidence": "items kept: 0 (scout run 1), 1 register-only (scout run 2); returns roundups whose tools rarely have a dated page of the maker's; weak so far",
           "kept": [
+            1,
             2,
             1
-          ]
-        },
-        {
-          "id": "q-php",
-          "q": "PHP AI new package library {month} {year}",
-          "mode": "extended",
-          "status": "proven",
-          "evidence": "items kept: 1 (scout run 1), 1 (scout run 2); standard mode found nothing in range (first run)",
-          "kept": [
-            0,
-            0
           ]
         }
       ],
@@ -192,24 +145,13 @@
           "evidence": "items kept: 5 (scout run 1), 8 (scout run 2); models only; publisher sells courses",
           "hint": "The front page lags by a few days. Also open its link to the current month's page.",
           "kept": [
+            8,
             5,
             7
           ]
         }
       ],
-      "queries": [
-        {
-          "id": "q-ai-news",
-          "q": "AI news this week {month} {year}",
-          "mode": "standard",
-          "status": "proven",
-          "evidence": "items kept: 1 through a lead (first run), 0 (scout run 1), 0 (scout run 2); weak so far",
-          "kept": [
-            0,
-            0
-          ]
-        }
-      ],
+      "queries": [],
       "scopes": [
         {
           "id": "s-vendor",
@@ -222,6 +164,7 @@
           "status": "proven",
           "evidence": "items kept: 2 (first run), 2 (scout run 1), 1 (scout run 2); what it returns varies between runs",
           "kept": [
+            0,
             1,
             2
           ]
@@ -236,6 +179,7 @@
           "status": "proven",
           "evidence": "items kept: 3 (first run), 1 (scout run 1), 1 (scout run 2)",
           "kept": [
+            0,
             0,
             1
           ]
