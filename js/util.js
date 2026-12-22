@@ -105,6 +105,35 @@ export function smoothly(update) {
   return transition.updateCallbackDone;
 }
 
+const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+/**
+ * Reads a duration token from tokens.css, such as "420ms" or "0s".
+ *
+ * @param {string} name - The token, with its leading dashes.
+ * @returns {number} Milliseconds, or 0 when the token has no duration.
+ */
+export function tokenMs(name) {
+  const value = token(name);
+  return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000) || 0;
+}
+
+/**
+ * Moves an element to its place from where it was, after a change above it
+ * pushed it down or let it up. Inside smoothly() the move and the cross-fade
+ * run together. Reduced motion shortens the duration token, so the element is
+ * in place at once.
+ *
+ * @param {HTMLElement} element - Already in its new place.
+ * @param {number} distance - How far down the page it moved, in pixels;
+ *   negative when it moved up.
+ */
+export function glide(element, distance) {
+  if (!distance) return;
+  element.animate({ translate: [`0 ${-distance}px`, '0 0'] },
+    { duration: tokenMs('--motion-base'), easing: token('--ease-out') });
+}
+
 let pointerLast = false;
 document.addEventListener('pointerdown', () => { pointerLast = true; }, { capture: true });
 document.addEventListener('keydown', () => { pointerLast = false; }, { capture: true });

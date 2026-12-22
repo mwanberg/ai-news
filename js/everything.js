@@ -350,11 +350,11 @@ export function renderEverything(container, model, state, ctx, onChange) {
       side,
       // The list column, beside the filters on wide screens.
       el('div', null,
-        el('search', { class: 'search' }, searchLabel, icon('search'), search),
         el('div', { class: 'results-head' },
           openFilters,
-          el('label', { class: 'field' }, 'Sort by', el('span', { class: 'select' }, sort)),
-          count),
+          el('search', { class: 'search' }, searchLabel, icon('search'), search),
+          count,
+          el('label', { class: 'field' }, 'Sort by', el('span', { class: 'select' }, sort))),
         list, empty, moreWrap, hint)),
     filterSheet);
   update();

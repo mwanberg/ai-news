@@ -9,7 +9,7 @@
 //   ctx.full(item)        loads a story's full record when only the short one is in memory
 
 import { ACTIONS, actionLabel, topicLabel } from './config.js';
-import { el, icon, uid, safeUrl, formatDate, announce, plural } from './util.js';
+import { el, icon, uid, safeUrl, formatDate, announce, plural, tokenMs } from './util.js';
 
 function tag(action, { past = false } = {}) {
   return el('span', { class: 'tag', 'data-action': action }, actionLabel(action, past));
@@ -401,12 +401,6 @@ export function segmented(legend, choices, chosen, onChange) {
 }
 
 const THEMES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']];
-
-// A duration token ("420ms", "0s") in milliseconds.
-function tokenMs(name) {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000) || 0;
-}
 
 // Light, dark, or the device's own setting. A chosen theme is saved and put
 // on the root as data-theme, and tokens.css sets color-scheme from it;

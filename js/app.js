@@ -2,7 +2,7 @@
 // right edition, and drawing the chosen view.
 
 import { SETTINGS, ACTIONS, SORTS } from './config.js';
-import { el, smoothly, formatDate, formatRange, daysSince, moveFocus, announce, plural } from './util.js';
+import { el, smoothly, glide, formatDate, formatRange, daysSince, moveFocus, announce, plural } from './util.js';
 import { loadIndex, loadEdition, loadSearch } from './data.js';
 import { renderPicks } from './picks.js';
 import { renderEverything } from './everything.js';
@@ -125,7 +125,8 @@ function notice(current) {
   }
   if (current !== latest) {
     return bar(`You are reading a past edition, prepared ${prepared}. Its advice reflects what was known then. `,
-      el('a', { href: address({ ...state, edition: null }), 'data-edition': latest.id }, 'Go to the latest edition'));
+      el('a', { href: address({ ...state, edition: null }), 'data-edition': latest.id },
+        'Go to the latest edition ', el('span', null, `(${formatDate(latest.range_end || latest.id, 'short')})`)));
   }
   if (daysSince(latest.range_end || latest.id) > SETTINGS.staleAfterDays) {
     return bar(`This is the latest edition, prepared ${prepared}. Check that its advice still applies before acting on it.`);
@@ -236,9 +237,18 @@ async function show(storyId = null, { focusStory = false } = {}) {
     return false;
   }
   // The first draw only replaces the loading note, so it appears at once;
-  // later changes cross-fade.
-  if (drawn) await smoothly(render);
-  else render();
+  // later changes cross-fade, and the stories glide when the note above them
+  // comes or goes. A story opened by its link is scrolled to instead, which
+  // needs it in its final place.
+  if (drawn) {
+    await smoothly(() => {
+      const before = page.view.offsetTop;
+      render();
+      if (!storyId) glide(page.view, page.view.offsetTop - before);
+    });
+  } else {
+    render();
+  }
   drawn = true;
   if (ticket !== showing) return false;
   if (storyId && everything) everything.reveal(storyId, { focus: focusStory });

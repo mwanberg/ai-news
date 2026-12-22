@@ -42,19 +42,14 @@ export function renderEditionBar(container, { editions, current, hrefFor }) {
   const newer = index > 0 ? editions[index - 1] : undefined;
   const older = index >= 0 ? editions[index + 1] : undefined;
 
-  // Older and newer editions, as an arrow with the edition's date beside it on
-  // wider screens. With no older edition a dim arrow keeps the bar's shape, out
-  // of the accessibility tree since it only holds the layout; with no newer one
-  // the end of the bar is simply empty.
-  const step = (entry, label, iconName, after) => {
-    if (!entry) {
-      return after ? null : el('span', { class: 'step step--none', 'aria-hidden': 'true' }, icon(iconName));
-    }
-    const words = el('span', { class: 'step-label' }, formatDate(entry.range_end || entry.id, 'longNoYear') || entry.id);
-    return el('a', {
+  // Older and newer editions, as arrows. Where there is no edition to step to,
+  // a dim arrow keeps the place, so nothing moves from one edition to the next.
+  // It is out of the accessibility tree, since it only holds the layout.
+  const step = (entry, label, iconName) => (entry
+    ? el('a', {
       class: 'step', href: hrefFor(entry.id), 'data-edition': entry.id, 'aria-label': `${label} edition, ${name(entry)}`,
-    }, after ? [words, icon(iconName)] : [icon(iconName), words]);
-  };
+    }, icon(iconName))
+    : el('span', { class: 'step step--none', 'aria-hidden': 'true' }, icon(iconName)));
 
   // The full list, grouped by year. The year on show starts open.
   const years = new Map();
@@ -91,8 +86,8 @@ export function renderEditionBar(container, { editions, current, hrefFor }) {
 
   container.replaceChildren(
     el('div', { class: 'edition-bar' },
-      step(older, 'Older', 'arrow-left', false),
+      step(older, 'Older', 'arrow-left'),
       open,
-      step(newer, 'Newer', 'arrow-right', true)),
+      step(newer, 'Newer', 'arrow-right')),
     dialog);
 }

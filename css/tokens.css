@@ -49,12 +49,12 @@
 
 :root {
   /* ---------- Color ---------- */
-  --color-bg: light-dark(#EEF2F5, #0E141B);        /* page: pale blueprint paper */
+  --color-bg: light-dark(#F6F7F8, #0E141B);        /* page: near-white gray with a trace of blue */
   --color-surface: light-dark(#E1E7EE, #18212C);   /* hover washes, the notice bar, the current edition */
   --color-heading: light-dark(#0B0F14, #EEF2F6);   /* ink: headlines, strongest text, filled controls */
   --color-text: light-dark(#1C2430, #CAD3DD);      /* reading text */
   --color-muted: light-dark(#434E5F, #97A3B3);     /* meta lines, quiet notes; holds 7:1 on --color-bg in both themes */
-  --color-rule: var(--color-muted);                /* the dividing rules under the title and the tabs, and above the footer */
+  --color-rule: var(--color-muted);                /* the dividing rules under the phone tabs and the header, and above the footer */
   --color-border: light-dark(#C5CED9, #2C3846);    /* quiet lines: the rules between items and above messages, and hairlines in forms and the sheet */
   --color-control: light-dark(#6B7686, #7C8899);   /* form control outlines; holds the 3:1 non-text contrast floor on --color-bg in both themes */
   --color-brand: light-dark(#1E4E8C, #8DB4F2);     /* blueprint blue: links, toggles, focus, the page's top and bottom bars */
@@ -193,6 +193,9 @@
   --control-height: 2.75rem;  /* buttons, inputs, tabs: a comfortable tap target */
   --control-height-sm: 2.25rem;
   --control-height-xs: 1.5rem; /* a segment of a footer setting, as drawn; its pointer target is --control-height */
+  --chooser-width: 20.75rem;  /* the edition chooser: fits "Edition of September 30, 2026" and "Latest" */
+  --chooser-width-short: 16.5rem; /* the same on phones, without "Edition of" */
+  --search-width: 14rem;      /* the search box beside Sort by: fits "Search all editions" */
   --sheet-width: 34rem;       /* the dialog panel on wide screens */
   --sheet-height: 44rem;
   /* Breakpoints: 37.5rem (the masthead goes to one line), 46rem (the rail

@@ -185,7 +185,6 @@ a {
 .masthead {
   /* The title's size is a share of this width. */
   container-type: inline-size;
-  padding-bottom: var(--gap-group);
 }
 /* Edition number, day, and who it is for. Up to 64rem: two lines on one left
    edge, the number and day together, then who it is for. Wider, where it all
@@ -196,7 +195,7 @@ a {
   grid-template-columns: auto 1fr;
   gap: var(--gap-tight) var(--space-3);
   min-height: calc(var(--text-xs) * var(--leading-snug));
-  /* Close to the title it belongs to, closer than the masthead's own padding. */
+  /* Close to the title it belongs to, closer than the navigation below it. */
   margin-bottom: var(--gap-part);
   font: var(--weight-regular) var(--text-xs) / var(--leading-snug) var(--font-mono);
   letter-spacing: var(--tracking-mono);
@@ -229,65 +228,72 @@ circuit-title { color: var(--color-heading); }
 }
 
 /* ---------- Bar: the navigation ----------
-   Phones: the edition row, then the tabs across the full width. From 46rem:
-   edition on the left, tabs on the right, in one row. */
+   Phones: the tabs across the full width, then the edition row. From 46rem:
+   tabs on the left, edition on the right, in one row. */
 .bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  /* The same rhythm as the masthead: a group's space above and a part's space
-     inside (the edition row to the tabs on phones). Below it the content
-     starts a block's space down. */
+  /* A group's space below the title, and a part's space inside (the tabs to
+     the edition row on phones) and above the rule that closes the header.
+     Below the rule the content starts a block's space down. */
   gap: var(--gap-part) var(--space-5);
-  padding-top: var(--gap-group);
+  padding-block: var(--gap-group) var(--gap-part);
   font-family: var(--font-sans);
 }
 /* The Editions nav holds the edition bar and its dialog. Phones: the bar's
-   full width, above the tabs; from 46rem, beside them. */
+   full width, below the tabs; from 46rem, beside them. */
 .edition-nav { flex-basis: 100%; min-width: 0; }
 @media (min-width: 46rem) {
   .edition-nav { flex-basis: auto; }
 }
 
 /* Phones: the older and newer arrows on the edges and the chooser centered
-   between them, whether or not a newer edition exists. From 46rem: arrow,
-   chooser, arrow in a row. */
+   between them. From 46rem: arrow, chooser, arrow in a row. All three keep
+   their place and width from one edition to the next, so a reader can step
+   through editions without following the arrow. */
 .edition-bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto minmax(0, var(--chooser-width-short)) auto;
+  justify-content: space-between;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
   font: var(--weight-regular) var(--text-sm) / var(--leading-snug) var(--font-sans);
 }
-.edition-bar > .step:first-child { justify-self: start; }
-.edition-bar > .edition-button { grid-column: 2; }
-.edition-bar > .step:last-child:not(:first-child) { grid-column: 3; justify-self: end; }
+.edition-bar > .step:last-child { justify-content: end; }
 @media (min-width: 46rem) {
-  .edition-bar { display: flex; }
+  .edition-bar { display: flex; gap: var(--space-4); }
 }
 .step {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
   min-width: var(--space-6);
   min-height: var(--control-height);
   color: var(--color-muted);
-  text-decoration: none;
 }
-/* The dim arrow that keeps the bar's shape when there is no older edition.
+/* The arrows are small and sit at the outer edge of their box, so their
+   pointer target fills the empty space around them: the page gutter on the
+   outside and the gap to the chooser on the inside. */
+a.step::before {
+  inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-4));
+  width: auto;
+  height: auto;
+  translate: none;
+}
+a.step:last-child::before { right: calc(-1 * var(--space-4)); left: calc(-1 * var(--space-2)); }
+/* The dim arrow that keeps the place when there is no edition to step to.
    Forced colors would draw it in the text color, like a live arrow. */
 .step--none { color: var(--color-border); }
 @media (forced-colors: active) {
   .step--none { color: GrayText; }
 }
-.step-label { display: none; }
 @media (hover: hover) {
   a.step:hover { color: var(--color-heading); }
-  a.step:hover .step-label { text-decoration: underline var(--line-hover) var(--color-brand); text-underline-offset: var(--underline-offset); }
 }
 /* The edition chooser opens a list to pick from, so it is drawn like the Sort
-   select: a bordered box with a chevron. */
+   select: a bordered box with a chevron. Its width fits the longest date with
+   "Latest" beside it, so it is the same for every edition. */
 .edition-button {
   display: inline-flex;
   align-items: center;
@@ -302,6 +308,7 @@ circuit-title { color: var(--color-heading); }
   font: var(--weight-semibold) var(--text-sm) / var(--leading-snug) var(--font-sans);
 }
 .edition-button .edition-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edition-button .icon { margin-left: auto; }
 .edition-line {
   display: flex;
   align-items: center;
@@ -314,7 +321,8 @@ circuit-title { color: var(--color-heading); }
 /* Phones drop "Edition of" so the date and "Latest" fit on one line. */
 .edition-prefix { display: none; }
 @media (min-width: 46rem) {
-  .step-label, .edition-prefix { display: inline; }
+  .edition-prefix { display: inline; }
+  .edition-button { width: var(--chooser-width); }
 }
 
 /* "Latest": a small blue label. */
@@ -332,17 +340,18 @@ circuit-title { color: var(--color-heading); }
   max-width: var(--measure);
   margin-top: var(--gap-part);
   padding: var(--space-3) var(--space-4);
-  border-left: var(--line-heavy) solid var(--color-brand);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
   font: var(--weight-regular) var(--text-sm) / var(--leading-body) var(--font-sans);
 }
-.notice-bar a { font-weight: var(--weight-semibold); white-space: nowrap; }
+.notice-bar a { font-weight: var(--weight-semibold); }
+.notice-bar a span { white-space: nowrap; }  /* the date stays on one line */
 
 /* ---------- Tabs ----------
    Phones: a tab bar across the screen, each tab half of it, on a solid
    track (its .rule-bottom, unmasked) that the current tab's blue bar rests
-   on. From 46rem: the two tabs at the right of the bar, with no track. */
+   on. From 46rem: the two tabs at the left of the bar, with no track. */
 .tabs {
   display: flex;
   /* 100% of .bar plus the two gutters the negative margin covers. */
@@ -1047,7 +1056,7 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
     position: sticky;
     top: var(--gap-related);
     max-height: calc(100dvh - 2 * var(--gap-related));
-    /* Starts flush with the search box beside it. The side padding, taken
+    /* Starts flush with the results header beside it. The side padding, taken
        back by the margin, lets choices draw their hover shape in full: a
        scrolling column clips anything past its own edges. */
     margin-inline: calc(-1 * var(--space-3));
@@ -1056,33 +1065,44 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
   }
 }
 
-/* ---------- Everything: results header (filters button, sort, count) ---------- */
+/* ---------- Everything: results header (filters button, search, count, sort) ----------
+   Phones: the filters button and search on one line, the count and sort on
+   the next. From 46rem: the button, search and sort on one line, the count
+   under them. Side by side with the filters: the count at the left, search
+   and sort at the right. The count's width never depends on its words, so a
+   longer count wraps in place and moves no control. */
 .results-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "open sort" "count count";
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  margin-top: var(--gap-tight);
   font-family: var(--font-sans);
 }
-.results-head .filters-open { grid-area: open; }
-.results-head .field { grid-area: sort; justify-self: end; max-width: 100%; }
+/* 10rem leaves room for the filters button and its badge, and none for the
+   count, which starts the next line. */
+.results-head .search { flex: 1 1 calc(100% - 10rem); min-width: 0; }
+.results-head .field { max-width: 100%; }
 .result-count {
-  grid-area: count;
+  flex: 1 1 0;
+  min-width: 5rem;
+  /* A count of three lines on a small phone is taller than the sort beside it;
+     the extra spreads into the gaps above and below. */
+  margin-block: calc(-1 * var(--space-3));
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
 }
-
+@media (min-width: 46rem) {
+  .results-head { column-gap: var(--space-4); }
+  .results-head .search { flex: none; width: var(--search-width); margin-left: auto; }
+  .result-count { order: 1; flex-basis: 100%; margin-block: 0; }
+}
 @media (min-width: 60rem) {
-  .results-head {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "count sort";
-  }
   /* The side column holds the filters themselves. */
   .results-head .filters-open { display: none; }
+  .results-head .search { margin-left: 0; }
+  .result-count { order: -1; flex-basis: 0; }
 }
 
 /* ---------- Row (Everything list) ----------
@@ -1092,8 +1112,8 @@ details[open] > summary > .toggle-icon::after { transform: rotate(0deg); }
    the rest. The headline comes first in the source; the grid places the
    action above it. */
 /* The list, or the no-results row in its place, starts below the listing
-   header. Phones: a block's space, the same as above the search box, so the
-   header sits evenly between the tab track and the first rule. Side by side:
+   header. Phones: a block's space, the same as above the header, so the
+   header sits evenly between the rule above it and the first story's. Side by side:
    a part's space, the same as each story has around its own rule. */
 .rows, .empty { margin-top: var(--gap-block); }
 @media (min-width: 60rem) {
