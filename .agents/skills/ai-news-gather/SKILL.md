@@ -38,8 +38,9 @@ Each run starts with no memory of earlier runs. Everything you need is in this f
 - **Mode.** `weekly` (the default) runs the blocks marked weekly in `searches.json`. `monthly` runs only the monthly blocks. `full` runs every block.
 - **Date range.** Start and end dates, inclusive. If the user gives only a start, the end is today. If they give nothing, the start is 7 days before today for weekly and full, and 30 days before today for monthly. Consecutive runs then overlap by a day, which is harmless because the same page always gets the same ID. Take today's date from the session, never from memory.
 - **Material the user supplies (optional).** Text the user pastes or attaches, such as a paywalled article they subscribe to, counts as a page you have read. Its item has `found_via` `supplied` and `basis` `supplied`.
+- **What the community is talking about (optional).** Topics the owner has seen people discuss lately. They show current interests; they are not a list of stories to include.
 
-State the mode and range in one line before you start.
+Before you start, state the mode and range in one line, and ask: "Has your community been talking about anything in particular lately?" If the owner has already told you, do not ask again. If the owner has nothing to add or cannot answer, run without it. Record the topics in `decisions.md`.
 
 ## Working files
 
@@ -57,7 +58,7 @@ Create a folder `run/` and keep these in it:
 
 - **Stage A.** Read `interests.md` and `searches.json` together; you do not need `references/scout.md`. Then, in one step, create `run/`, set up the task list and start all the scouts (section 1).
 - **Stage B.** Wait for all the scouts in one step: run a shell loop that checks for the notes files every 20 seconds or so until all are there, or for as long as one command may run. Do not reply to each scout as it finishes; each reply is a full step. Then read all the notes files in one step.
-- **Stage C.** Decide, then write `decisions.md` and the whole of `draft.json` in one step (sections 2 and 3). Aim for 50 words in a summary and 40 in `why`: the limits are 60 and 50, and a failed script run costs a whole step. Where the notes lack something a field needs, such as who publishes a new site, leave that field null now and fill it in stage E from what stage D shows.
+- **Stage C.** Decide, then write `decisions.md` and the whole of `draft.json` in one step (sections 2 and 3), with a search for each community topic the notes do not cover. Aim for 50 words in a summary and 40 in `why`: the limits are 60 and 50, and a failed script run costs a whole step. Where the notes lack something a field needs, such as who publishes a new site, leave that field null now and fill it in stage E from what stage D shows.
 - **Stage D.** Open every item's page in one step, together with any story the scouts could not open or did not get to that you still want (sections 2 and 4). Refused pages take at most two more steps: one for all the searches that unlock them, one to open what the searches returned.
 - **Stage E.** In one step, correct `draft.json` with targeted edits, add items for stories you opened yourself, and run the script (sections 4 and 5). Run it again only if it reports errors.
 - **Stage F.** Write the report, then deliver (sections 6 and 7). Mark your remaining tasks done in the same step as the delivery.
@@ -96,6 +97,7 @@ Read every notes file. For each story, decide whether it becomes an item, and lo
 - **Which `basis`?** `primary` only when the publisher originated the information: its own product, research, advisory, decision or first-hand experience. A company blog or news site describing someone else's news is `reported`, however reputable.
 - **Pointer-only sites.** A domain under `pointer_only` in `searches.json` is never an item's page.
 - **Secondary sites.** A domain under `secondary` (currently The Drop Times) is one the audience already reads. Its article may stand only when the project's or author's own page cannot be used: `basis` `reported`, `priority` 3, at most three per run.
+- **Use the community's topics to judge interest.** A topic people are discussing makes a story about it more likely to matter to this reader, but the story still has to pass every other rule. Look for the most useful story on the topic, which may not be the one they mentioned: a newer development, a significant take on it, or an alternative that more readers can use. For example, when people were discussing Skydive, OpenAI's tool for controlling a computer by voice, the better pick for developers was Opensky, a free, open-source version that runs on more systems. When the notes have nothing on a topic, run one search for it in stage C's step and open the best page in stage D. If nothing passes, leave the topic out and tell the owner why when you deliver.
 - **Apply `interests.md` again.** You may drop a story the scout picked; give the code. Where the scout was unsure, you decide.
 - **Stories the scout could not open, or did not get to.** These are pages the notes mark as refused, and picks listed under "picked but not noted". Take at most five in a run, the ones most likely to earn a place. Add each address to the batch of pages you open in stage D and ask for its title, date, author and main facts. If it opens, write its item in stage E from that answer. If the notes say the scout already searched for a page twice, do not search for it again: one attempt to open it is all it gets. A page that does not open cannot be an item: put it on the "For you to check" list if it looked important (at most five per run), or drop it.
 
@@ -111,11 +113,16 @@ Write the items to `run/draft.json`, using the schema below.
 
 Choose the digest for use to the reader this week. Something to act on or try comes before something to know. Do not fill it from one topic or one source. Everything else that passed goes in at priority 3; do not drop a good item because the digest is full.
 
+- **Judge usefulness by the news, not by the advice you attach to it.** A story that is mainly interesting can be priority 2, but never priority 1, even when you can write a takeaway for it. An AI lab's report of its agents misbehaving is interesting; "check your own agent's internet access" does not make it a story to act on.
+- **A tool or how-to must add something to how the reader already works.** The reader already uses a coding agent, an editor and the command line on local Drupal sites every day. When the page does not show what the tool or technique adds to that, the item is priority 3 at most.
+
+Write each item by these rules:
+
 - **Use only the facts recorded under the page that is the item's `url`.** A fact noted under a report does not belong in an item whose page is the original. A fact you read on the item's own page in stage D may be added then; count it among the claims checked.
 - **Write for a busy reader who has not seen the page.** `headline` says what the news is in everyday words, because a published title often does not: "Docker Sandboxes release notes" tells the reader nothing, while "Docker Sandboxes flaw could leak AI API keys; update to 0.55.0" does. Keep `title` exactly as published: the heading shown on the page, not the browser tab's title.
 - Write `summary` in your own words, at most 60 words, with no quotation longer than a short phrase. Its first sentence says what happened in plain language; names, numbers and versions follow. Use the page's technical terms only where the reader needs them to act. Do not make a vague statement more precise: "the first half of 2027" must not become "early 2027".
 - Attribute what is not established fact: "the vendor says", "a preprint", "an opinion piece".
-- `why` is the line a reader looks for after the headline: what this changes for their work, or what they can now do. Say it directly. It must not claim the owner tested anything.
+- `why` is the line a reader looks for after the headline: what this changes for their work, or what they can now do. Say it directly. It must not claim the owner tested anything. For a tool or how-to, say what the reader can do with it that they could not do before, or what it makes easier or safer, from what the page states. "You can let a coding agent work with a local Drupal site" describes what this reader does already.
 - `takeaway` is one concrete step a reader could usefully take: update something, change a setting, try a named tool on a named kind of task. It must follow from what the page says. Never use it for a caution, a chore or a generic "read", "watch", "browse" or "consider". "Read the license before self-hosting" is a caution, and belongs in `caveat`.
 - For a new model or tool worth trying, the step is simply to try it, saying where or how from what the page states: "Try Ergo in your coding agent through Amazon Bedrock". Ask yourself what a developer who found this news interesting would actually do next.
 - When the honest answer is "nothing to do yet", set `takeaway` to null. Many good items have none. The item's `action` must then be `know` or `watch`.
@@ -258,8 +265,8 @@ These are for the owner, the site's tools and later runs. Readers do not see the
 | `ai_angle` | yes | One line, at most 30 words: how AI is part of this. It shows the item belongs |
 | `action` | yes | `act`, `try`, `know` or `watch` (see below) |
 | `priority` | yes | 1 (leads the digest), 2 (in the digest) or 3 (register only); see section 3 |
-| `found_via` | yes | The `id` of the source in `searches.json` that led to the story, from the notes; `supplied` for owner-supplied text. When several sources led to it, name the one whose notes the item's page came from |
-| `basis` | yes | `primary`, `reported` or `supplied` |
+| `found_via` | yes | The `id` of the source in `searches.json` that led to the story, from the notes; `supplied` for owner-supplied text, and for a story you found by searching for a community topic. When several sources led to it, name the one whose notes the item's page came from |
+| `basis` | yes | `primary`, `reported` or `supplied`. Always `supplied` when `found_via` is `supplied`; for a story found through a community topic, say in `process_note` that you searched for it and checked it against its page |
 | `checked` | yes | Number of claims checked against the page (section 4) |
 | `fixed` | no | Number of mismatches corrected (section 4) |
 | `related` | no | Other addresses for this story, each written as `{"url": "...", "opened": true}` or `{"url": "...", "opened": false}` |
@@ -267,7 +274,7 @@ These are for the owner, the site's tools and later runs. Readers do not see the
 
 Actions:
 
-- `act`: do something this week, such as changing a setting, installing a fixed version, rotating a key or restricting what an agent may do. Use it only when the takeaway names that concrete step.
+- `act`: do something this week, such as changing a setting, installing a fixed version, rotating a key or restricting what an agent may do. Use it only when the news itself calls for that step and the takeaway names it. General good practice prompted by a story is not `act`; use `know`.
 - `try`: something worth an hour's experiment, such as a tool, a technique or a setting.
 - `know`: changes how you think or what you tell a client, with nothing to do right now.
 - `watch`: unresolved, and likely to need action later.
