@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Tests for the site build. Run: python3 tools/test_tools.py"""
+"""Tests for the site build and the editions tool. Run: python3 tools/test_tools.py"""
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 import build_site
+import editions
 
 
 def item(n, url, related=()):
@@ -58,6 +59,20 @@ class ReservedPlace(unittest.TestCase):
 
     def test_an_edition_can_turn_the_reserved_place_off(self):
         self.assertEqual(self.picks({"reserved_place": False})[-1], f"id-{build_site.TOP_PICKS}")
+
+
+class TakeFromAnotherRun(unittest.TestCase):
+    """Two runs covered the same week, and the owner wanted a few stories from
+    the second without losing the order already set in the first."""
+
+    def test_a_shared_story_keeps_its_place_and_a_new_one_follows_its_priority(self):
+        items = [item(1, "https://a.example/1"), item(2, "https://a.example/2"), item(3, "https://a.example/3")]
+        items[0]["priority"], items[2]["priority"] = 1, 3
+        rewritten = {**item(1, "https://a.example/1"), "headline": "Clearer", "priority": 3}
+        self.assertTrue(editions.place(items, rewritten))
+        self.assertFalse(editions.place(items, item(4, "https://a.example/4")))
+        self.assertEqual([i["id"] for i in items], ["id-1", "id-2", "id-4", "id-3"])
+        self.assertEqual((items[0]["headline"], items[0]["priority"]), ("Clearer", 1))
 
 
 class Feed(unittest.TestCase):

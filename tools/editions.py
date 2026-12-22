@@ -5,6 +5,7 @@ Nothing here puts the site online: pushing to main does that.
 
 Usage:
   python3 tools/editions.py add RUN_FILE [--report FILE] [--details FILE]
+  python3 tools/editions.py take STORY [STORY ...] --from RUN_FILE [--edition YYYY-MM-DD]
   python3 tools/editions.py priority STORY N [--edition YYYY-MM-DD]
   python3 tools/editions.py move STORY --above OTHER [--edition YYYY-MM-DD]
   python3 tools/editions.py reserve on|off [--edition YYYY-MM-DD]
@@ -15,6 +16,11 @@ add       validates the run file, writes it as digests/<year>/<end date>.json
           details under runs/<year>/<end date>/, updates the source list in the
           gather skill's searches.json, builds the site, and prints a summary
           ending with the files it changed.
+take      copies stories from another run file for the same dates into an edition,
+          the latest by default, updates its counts and the source list, and
+          builds. A story already in the edition gets the other run's text and
+          keeps its place. The run's claims_checked and mismatches_fixed still
+          count only the run the edition was added from.
 priority  sets one story's priority (1, 2 or 3) in an edition, the latest by
           default, re-sorts that edition by the format's rank rule, and builds.
 move      places one story directly above another in an edition, keeping its
@@ -34,6 +40,7 @@ import json
 import shutil
 import sys
 import zipfile
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
@@ -250,6 +257,63 @@ def move(args):
     print_changed([edition_path(end)])
 
 
+def place(items, item):
+    """Put one story into an edition's items. A story on the same page is replaced
+    where it stands and keeps its priority; a new one goes after the last story of
+    its priority or higher. Returns True when it replaced one."""
+    for n, existing in enumerate(items):
+        if existing["id"] == item["id"]:
+            items[n] = {**item, "priority": existing["priority"]}
+            return True
+    after = [n for n, existing in enumerate(items) if existing["priority"] <= item["priority"]]
+    items.insert(after[-1] + 1 if after else 0, item)
+    return False
+
+
+def count_items(run, items):
+    """Set the run totals that can be counted from the items."""
+    priorities = Counter(i["priority"] for i in items)
+    new = [i for i in items if not i["source_known"]]
+    sites = sorted({i["source_domain"] for i in new})
+    run.update(item_count=len(items), lead_count=priorities[1], digest_count=priorities[1] + priorities[2],
+               register_only_count=priorities[3], new_sources=sites, new_source_count=len(sites),
+               new_source_item_count=len(new),
+               by_main_topic=dict(sorted(Counter(i["topics"][0] for i in items).items())),
+               by_any_topic=dict(sorted(Counter(t for i in items for t in i["topics"]).items())))
+
+
+def take(args):
+    data, end = load_edition(args)
+    try:
+        other = json.loads(Path(args.run_file).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        stop(f"Cannot read {args.run_file}: {error}")
+    problems = rf.validate_run_file(other)
+    if problems:
+        stop("Nothing taken. The run file has problems:\n  " + "\n  ".join(problems))
+    for key in ("range_start", "range_end"):
+        if other["run"][key] != data["run"][key]:
+            stop(f"Nothing taken. The run file's {key} is {other['run'][key]}; the edition's is {data['run'][key]}.")
+
+    taken = [find_story(other["items"], wanted, end) for wanted in args.stories]
+    lines = [f"{'Replaced' if place(data['items'], item) else 'Added'} \"{item['headline']}\"" for item in taken]
+    count_items(data["run"], data["items"])
+    data["run"].setdefault("combined_with", []).append(
+        {"generated": other["run"].get("generated"), "taken": [item["id"] for item in taken]})
+    save_order(data, end)
+
+    sources_before = SEARCHES.read_text(encoding="utf-8")
+    notes = update_sources(build_site.load_editions()[0])
+    changed = [edition_path(end)]
+    if SEARCHES.read_text(encoding="utf-8") != sources_before:
+        changed.append(SEARCHES)
+    print("\n".join(lines))
+    print(f"The edition of {end} now has {data['run']['item_count']} stories, {data['run']['digest_count']} in the digest.")
+    for line in notes:
+        print("Source list: " + line)
+    print_changed(changed)
+
+
 def reserve(args):
     data, end = load_edition(args)
     if args.state == "off":
@@ -280,6 +344,11 @@ def main():
     adding.add_argument("--report", help="the run report (Markdown)")
     adding.add_argument("--details", help="the run details (Markdown)")
     adding.set_defaults(handler=add)
+    taking = commands.add_parser("take", help="copy stories from another run file into an edition")
+    taking.add_argument("stories", nargs="+", metavar="story", help="a story's id, or words from its headline")
+    taking.add_argument("--from", dest="run_file", required=True, help="the run file to copy them from")
+    taking.add_argument("--edition", help="end date of the edition (default: the latest)")
+    taking.set_defaults(handler=take)
     ranking = commands.add_parser("priority", help="change a story's priority")
     ranking.add_argument("story", help="the story's id, or words from its headline")
     ranking.add_argument("n", type=int, choices=[1, 2, 3])
