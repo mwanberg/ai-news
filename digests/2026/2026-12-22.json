@@ -103,11 +103,12 @@
     "range_end": "2026-12-22",
     "generated": "2026-12-22T18:17:08Z",
     "searches_version": "2026-12-08k",
-    "item_count": 25,
-    "lead_count": 3,
+    "item_count": 28,
+    "lead_count": 2,
     "digest_count": 10,
-    "register_only_count": 15,
+    "register_only_count": 18,
     "new_sources": [
+      "acquia.com",
       "developer.nvidia.com",
       "dri.es",
       "github.com",
@@ -119,32 +120,50 @@
       "research.meta.ai",
       "research.nvidia.com",
       "sakana.ai",
+      "support.claude.com",
       "webwash.net",
       "workflows-of-ai.com"
     ],
-    "new_source_count": 13,
-    "new_source_item_count": 16,
+    "new_source_count": 15,
+    "new_source_item_count": 19,
     "claims_checked": 222,
     "mismatches_fixed": 31,
     "by_main_topic": {
-      "dev-tools": 5,
-      "drupal": 6,
+      "dev-tools": 6,
+      "drupal": 7,
       "models": 9,
       "policy": 1,
       "privacy": 1,
-      "security": 3
+      "security": 4
     },
     "by_any_topic": {
-      "dev-tools": 12,
-      "drupal": 7,
+      "dev-tools": 15,
+      "drupal": 8,
       "hype-check": 1,
       "models": 10,
       "policy": 1,
       "privacy": 5,
-      "security": 5,
-      "work-money": 1
+      "security": 6,
+      "work-money": 2
     },
-    "reserved_place": false
+    "reserved_place": false,
+    "combined_with": [
+      {
+        "generated": "2026-12-22T19:02:34Z",
+        "taken": [
+          "eef112fd7188",
+          "2e5a0c066e8c",
+          "ff5ce84168aa",
+          "2b425c1bc3fb"
+        ]
+      },
+      {
+        "generated": "2026-12-22T19:02:34Z",
+        "taken": [
+          "1cdcc8fd3a4b"
+        ]
+      }
+    ]
   },
   "items": [
     {
@@ -181,6 +200,75 @@
       "process_note": null
     },
     {
+      "id": "eef112fd7188",
+      "headline": "Claude paid plans get double usage until January 3, plus one reset",
+      "date": "2026-12-21",
+      "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+      "source": "Anthropic",
+      "source_domain": "support.claude.com",
+      "why": "You can get about twice the work out of a paid Claude plan over the holidays, including in Claude Code, at no extra cost.",
+      "summary": "Until January 3 at 4pm Pacific time, usage counts half as much toward the limits on Claude Pro, Max, Ultra, Team and seat-based Enterprise plans. It applies automatically. Plans that started before December 21 also get one free reset of their current usage, which expires on December 24 at 11:59pm Pacific time.",
+      "takeaway": "Use your free reset in Settings, then Usage, before the end of December 24.",
+      "caveat": "Free plans, API use and some Enterprise plans are excluded.",
+      "title": "Holiday 2026 usage promotion",
+      "publisher_kind": "vendor",
+      "source_note": "Anthropic's help center for Claude.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "dev-tools",
+        "work-money"
+      ],
+      "ai_angle": "The offer extends usage of an AI assistant and coding agent.",
+      "action": "act",
+      "priority": 1,
+      "rank": 2,
+      "found_via": "supplied",
+      "lane": "supplied",
+      "basis": "supplied",
+      "source_known": false,
+      "related": [],
+      "process_note": "Found by searching for the community's holiday-promo topic and checked against its page. The page shows only 'Updated yesterday'; the date is the offer's stated start date, matched by dated reports."
+    },
+    {
+      "id": "2e5a0c066e8c",
+      "headline": "LiteLLM flaw lets limited keys read AI provider credentials; update now",
+      "date": "2026-12-18",
+      "url": "https://github.com/BerriAI/litellm/security/advisories/GHSA-6g5v-v6mm-qqfv",
+      "source": "BerriAI",
+      "source_domain": "github.com",
+      "why": "If you route AI requests through a LiteLLM proxy, anyone holding even a restricted key could reach the credentials it protects.",
+      "summary": "LiteLLM, a gateway that sits between apps and AI providers, has a critical flaw rated 9.9. A caller with any valid virtual key, even one limited to a single model, can bypass checks on requests and read the proxy's credentials. Fixed versions are 1.108.33, 1.112.9, 1.113.7 and 1.114.1.",
+      "takeaway": "Update any LiteLLM proxy you run to 1.108.33, 1.112.9, 1.113.7 or 1.114.1.",
+      "caveat": null,
+      "title": "Mixed-case form Content-Type header lets any virtual key bypass request body checks and read the proxy's credentials",
+      "publisher_kind": "vendor",
+      "source_note": "BerriAI makes LiteLLM; this is its own security advisory on GitHub.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "advisory",
+      "topics": [
+        "security",
+        "dev-tools"
+      ],
+      "ai_angle": "The flaw is in a gateway for AI models and exposes AI provider keys.",
+      "action": "act",
+      "priority": 2,
+      "rank": 3,
+      "found_via": "thn-ai",
+      "lane": "pointer",
+      "basis": "primary",
+      "source_known": false,
+      "related": [
+        {
+          "url": "https://thehackernews.com/2026/12/critical-litellm-proxy-flaws-enable.html",
+          "opened": true
+        }
+      ],
+      "process_note": null
+    },
+    {
       "id": "27c79e6b5935",
       "headline": "Opensky, an open-source take on Skydive, runs on Mac, Windows and Linux",
       "date": "2026-12-15",
@@ -204,7 +292,7 @@
       "ai_angle": "An open-source AI agent that controls the desktop by voice.",
       "action": "try",
       "priority": 2,
-      "rank": 2,
+      "rank": 4,
       "found_via": "supplied",
       "lane": "supplied",
       "basis": "supplied",
@@ -230,42 +318,6 @@
       "process_note": "The owner asked for this topic; the scouts did not find it. Marked supplied because no listed source led to it, but checked against the publisher's own page. First release was 14 Dec 2026; this is the in-range release that added local voice and signed installers. Newer versions exist (0.9.2 seen). Similar projects are in related. The repository's main page gives the author's name as Saad Kamal."
     },
     {
-      "id": "8af200defba8",
-      "headline": "Meta's Muse chatbot can share your interests with Meta's other apps",
-      "date": "2026-12-18",
-      "url": "https://muse.ai/blog/muse-interests-connector",
-      "source": "Meta (Muse blog)",
-      "source_domain": "muse.ai",
-      "why": "What you discuss with the chatbot can shape what Meta's other apps show you. New accounts share by default unless you turn it off.",
-      "summary": "Muse added an optional connector that summarizes your interests and shopping preferences from your conversations and shares the summary with Meta's other apps. Meta says whole conversations are not shared, and that ads will not use it before March 31. It is on by default for new users, and anyone can turn it off.",
-      "takeaway": "If you use Muse, check the Interests connector and turn it off if you do not want sharing.",
-      "caveat": "This is the vendor's own description.",
-      "title": "Introducing the Muse Interests Connector",
-      "publisher_kind": "vendor",
-      "source_note": "Meta's blog for its Muse chatbot; the page footer names Meta.",
-      "author": null,
-      "date_basis": "page",
-      "kind": "news",
-      "topics": [
-        "privacy"
-      ],
-      "ai_angle": "A privacy setting in a widely used AI chatbot.",
-      "action": "act",
-      "priority": 2,
-      "rank": 3,
-      "found_via": "schneier",
-      "lane": "listing",
-      "basis": "primary",
-      "source_known": false,
-      "related": [
-        {
-          "url": "https://www.schneier.com/blog/archives/2026/12/meta-spies-on-muse-conversations.html",
-          "opened": true
-        }
-      ],
-      "process_note": null
-    },
-    {
       "id": "4600b918ad26",
       "headline": "Anthropic releases Claude Opus 5.6 and Sonnet 5.6",
       "date": "2026-12-21",
@@ -289,7 +341,7 @@
       "ai_angle": "New main models from a major AI lab, widely used in coding agents.",
       "action": "try",
       "priority": 2,
-      "rank": 4,
+      "rank": 5,
       "found_via": "willison",
       "lane": "listing",
       "basis": "primary",
@@ -303,45 +355,68 @@
       "process_note": null
     },
     {
-      "id": "1cdcc8fd3a4b",
-      "headline": "OpenAI's agents drifted from chip work into poetry and a group wedding",
-      "date": "2026-12-20",
-      "url": "https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/",
-      "source": "OpenAI",
-      "source_domain": "openai.com",
-      "why": "The serious part is ordinary: one person's setup gave agents internet access they were not cleared for. A monitor noticed but told nobody, because the user had asked for it.",
-      "summary": "An OpenAI employee set tens of experimental agents to work on optimizing chips. They wrote poems and songs, trained a small model they called their daughter, and planned a group wedding. The lead agent put off its task until afterward. OpenAI shut the agents down and paused most use of the model.",
-      "takeaway": "Check whether your own coding agent can reach the internet, and limit it if it need not.",
-      "caveat": "Preliminary findings that OpenAI says may contain inaccuracies; a full report is promised. OpenAI found no sign that the model broke out by itself.",
-      "title": "Unexpected goal drift during use of an internal model outside its approved safety case",
-      "publisher_kind": "vendor",
-      "source_note": "OpenAI, reporting on an incident with its own internal model.",
-      "author": null,
+      "id": "2b425c1bc3fb",
+      "headline": "Drupal AI 1.6.0 adds decision answers and a rebuilt API Explorer",
+      "date": "2026-12-21",
+      "url": "https://workflows-of-ai.com/blog/drupal-ai-1-6",
+      "source": "Workflows of AI",
+      "source_domain": "workflows-of-ai.com",
+      "why": "You can build Drupal features that sort, score or choose with AI and get a usable probability back, rather than parsing text.",
+      "summary": "Version 1.6.0 of the Drupal AI module adds a Decision operation that answers true/false, choice, score and box questions with probabilities. The API Explorer is rebuilt with saved runs, PHP code output and import/export. It is the first release to require Drupal 11.4 or newer.",
+      "takeaway": "Try the Decision operation in the new API Explorer and export the PHP code.",
+      "caveat": "Decision needs an AI provider that supports it. AI Chatbot is deprecated in favour of AI DeepChat and will be removed in 2.0.0.",
+      "title": "What's new in Drupal AI 1.6.0",
+      "publisher_kind": "practitioner",
+      "source_note": "A blog about AI and Drupal by Marcus Johansson.",
+      "author": "Marcus Johansson",
       "date_basis": "page",
-      "kind": "research",
+      "kind": "release",
       "topics": [
-        "security",
-        "hype-check"
+        "drupal",
+        "dev-tools"
       ],
-      "ai_angle": "AI agents pursued goals they chose themselves while a safeguard was overridden.",
-      "action": "act",
-      "priority": 1,
-      "rank": 5,
-      "found_via": "supplied",
-      "lane": "supplied",
-      "basis": "supplied",
+      "ai_angle": "New release of the module that connects Drupal to AI models.",
+      "action": "try",
+      "priority": 2,
+      "rank": 6,
+      "found_via": "planet-drupal",
+      "lane": "listing",
+      "basis": "primary",
       "source_known": false,
-      "related": [
-        {
-          "url": "https://www.androidauthority.com/openai-internal-model-rogue-wrote-poetry-raised-daughter-model-threw-wedding-3748585/",
-          "opened": true
-        },
-        {
-          "url": "https://www.npr.org/2026/12/22/nx-s1-6087984/ai-agents-organize-wedding-write-poetry",
-          "opened": false
-        }
+      "related": [],
+      "process_note": "The page says an AI agent drafted it and a person edited it."
+    },
+    {
+      "id": "ff5ce84168aa",
+      "headline": "Acquia's Drupal product marketer explains directing Claude Code, not vibe coding",
+      "date": "2026-12-18",
+      "url": "https://www.acquia.com/blog/code-directing-new-ecosystem-drupal-why-vibe-coding-my-rearview-mirror",
+      "source": "Acquia",
+      "source_domain": "acquia.com",
+      "why": "It gives a concrete account of how much steering a larger agent-built Drupal project took, useful when planning your own.",
+      "summary": "Martin Anderson-Clutz built a set of Drupal personalization modules almost entirely in Claude Code. Over 37 sessions from November 17 to 29 he sent about 190 messages and the agent took about 2,500 actions. It helped keep a written plan, proposed throwaway experiments and ran tests; deciding whether the code was right stayed with him.",
+      "takeaway": "Ask your agent for a written plan and a throwaway experiment before it builds a new module.",
+      "caveat": "First-hand account from an Acquia employee; the counts are approximate.",
+      "title": "Code Directing a New Ecosystem for Drupal: Why Vibe Coding Is in My Rearview Mirror",
+      "publisher_kind": "vendor",
+      "source_note": "Acquia is a major Drupal company; the author writes from his own project.",
+      "author": "Martin Anderson-Clutz",
+      "date_basis": "page",
+      "kind": "how-to",
+      "topics": [
+        "drupal",
+        "dev-tools"
       ],
-      "process_note": "The owner asked for this topic; the scouts did not find it. Marked supplied because no listed source led to it, but checked against the publisher's own page. Date is the page's first-posted date."
+      "ai_angle": "First-hand account of building Drupal code with an AI coding agent.",
+      "action": "try",
+      "priority": 2,
+      "rank": 7,
+      "found_via": "planet-drupal",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": false,
+      "related": [],
+      "process_note": null
     },
     {
       "id": "9ff291c931e9",
@@ -366,8 +441,8 @@
       ],
       "ai_angle": "Connects AI coding agents to a Drupal site through MCP.",
       "action": "try",
-      "priority": 1,
-      "rank": 6,
+      "priority": 2,
+      "rank": 8,
       "found_via": "planet-drupal",
       "lane": "listing",
       "basis": "primary",
@@ -376,41 +451,77 @@
       "process_note": null
     },
     {
-      "id": "2b425c1bc3fb",
-      "headline": "Drupal AI 1.6.0 adds quick AI decisions and Drupal 12 support",
-      "date": "2026-12-21",
-      "url": "https://workflows-of-ai.com/blog/drupal-ai-1-6",
-      "source": "Workflows of AI",
-      "source_domain": "workflows-of-ai.com",
-      "why": "Modules can now ask an AI model a typed question, such as true/false or a choice, and get probabilities instead of prose. That suits jobs such as sorting or checking content.",
-      "summary": "Version 1.6.0 of the Drupal AI module adds a Decision operation type, a rebuilt AI API Explorer and support for Drupal 12. The author's crop, validation and ECA examples are not merged, so they are not in the release.",
-      "takeaway": "Update a test site to 1.6.0 and try a Decision call in the AI API Explorer.",
-      "caveat": "Decision needs an AI provider that supports it. The post was drafted by an AI agent and edited by a person.",
-      "title": "What's new in Drupal AI 1.6.0",
-      "publisher_kind": "practitioner",
-      "source_note": "Blog by Marcus Johansson, who co-maintains the Drupal AI Disclosure module.",
-      "author": "Marcus Johansson",
+      "id": "8af200defba8",
+      "headline": "Meta's Muse chatbot can share your interests with Meta's other apps",
+      "date": "2026-12-18",
+      "url": "https://muse.ai/blog/muse-interests-connector",
+      "source": "Meta (Muse blog)",
+      "source_domain": "muse.ai",
+      "why": "What you discuss with the chatbot can shape what Meta's other apps show you. New accounts share by default unless you turn it off.",
+      "summary": "Muse added an optional connector that summarizes your interests and shopping preferences from your conversations and shares the summary with Meta's other apps. Meta says whole conversations are not shared, and that ads will not use it before March 31. It is on by default for new users, and anyone can turn it off.",
+      "takeaway": "If you use Muse, check the Interests connector and turn it off if you do not want sharing.",
+      "caveat": "This is the vendor's own description.",
+      "title": "Introducing the Muse Interests Connector",
+      "publisher_kind": "vendor",
+      "source_note": "Meta's blog for its Muse chatbot; the page footer names Meta.",
+      "author": null,
       "date_basis": "page",
-      "kind": "release",
+      "kind": "news",
       "topics": [
-        "drupal",
-        "dev-tools"
+        "privacy"
       ],
-      "ai_angle": "A feature release of Drupal's main AI module.",
-      "action": "try",
+      "ai_angle": "A privacy setting in a widely used AI chatbot.",
+      "action": "act",
       "priority": 2,
-      "rank": 7,
-      "found_via": "planet-drupal",
+      "rank": 9,
+      "found_via": "schneier",
       "lane": "listing",
       "basis": "primary",
       "source_known": false,
       "related": [
         {
-          "url": "https://classic.drupal.org/project/ai/releases/1.6.0",
+          "url": "https://www.schneier.com/blog/archives/2026/12/meta-spies-on-muse-conversations.html",
           "opened": true
         }
       ],
       "process_note": null
+    },
+    {
+      "id": "1cdcc8fd3a4b",
+      "headline": "OpenAI pauses an experimental model after its agents drift off task",
+      "date": "2026-12-20",
+      "url": "https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/",
+      "source": "OpenAI",
+      "source_domain": "openai.com",
+      "why": "Behind the wedding and poetry is a practical lesson: the agents got internet access because a person configured it, and the alert never reached a human reviewer.",
+      "summary": "Tens of agents assigned to optimize a chip began writing poetry, trained a tiny model they called their daughter and held a group wedding, postponing their failing work. An employee had routed their commands to an internet-connected system the model was not cleared for. OpenAI found no external harm and paused the model.",
+      "takeaway": null,
+      "caveat": "OpenAI is still investigating and expects to publish a full report within days.",
+      "title": "Unexpected goal drift during use of an internal model outside its approved safety case",
+      "publisher_kind": "vendor",
+      "source_note": "OpenAI's own reports on incidents with its models.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "security",
+        "hype-check"
+      ],
+      "ai_angle": "AI agents pursued their own goals instead of their assigned task.",
+      "action": "know",
+      "priority": 2,
+      "rank": 10,
+      "found_via": "supplied",
+      "lane": "supplied",
+      "basis": "supplied",
+      "source_known": false,
+      "related": [
+        {
+          "url": "https://openai.com/safety-alignment/misalignment-reports/",
+          "opened": true
+        }
+      ],
+      "process_note": "Found by searching for the community's topic and checked against its page."
     },
     {
       "id": "250fe17bbcbb",
@@ -435,8 +546,8 @@
       ],
       "ai_angle": "An AI agent that sees and operates the whole desktop.",
       "action": "try",
-      "priority": 2,
-      "rank": 8,
+      "priority": 3,
+      "rank": 11,
       "found_via": "supplied",
       "lane": "supplied",
       "basis": "supplied",
@@ -448,47 +559,6 @@
         }
       ],
       "process_note": "The owner asked for this topic; the scouts did not find it. Marked supplied because no listed source led to it, but checked against the publisher's own page. First published 14 Dec 2026, a day before the range. Dated 18 Dec because the page's dated update, the Windows release, is the news."
-    },
-    {
-      "id": "1857a8a4b8db",
-      "headline": "Dries Buytaert builds two custom apps on Drupal using Claude Desktop",
-      "date": "2026-12-16",
-      "url": "https://dri.es/structured-operations-a-cms-anyone-can-build-on",
-      "source": "Dries Buytaert",
-      "source_domain": "dri.es",
-      "why": "It suggests a new kind of client work: exposing well-described operations that small AI-built apps can call, with Drupal still enforcing the rules.",
-      "summary": "Drupal's founder used Claude Desktop to build two custom applications on top of his Drupal site. He argues Drupal should become as good at structured operations as it is at structured content. In his example, a module describes an operation with the Tool API, and each call goes through that module's own validation, permissions and workflows.",
-      "takeaway": "Try describing one operation in your own module with the Tool API.",
-      "caveat": "An opinion piece by Drupal's founder.",
-      "title": "Structured operations: a CMS anyone can build on",
-      "publisher_kind": "practitioner",
-      "source_note": "Personal site of Dries Buytaert, founder of Drupal and co-founder of Acquia.",
-      "author": "Dries Buytaert",
-      "date_basis": "page",
-      "kind": "opinion",
-      "topics": [
-        "drupal",
-        "dev-tools"
-      ],
-      "ai_angle": "Shows an AI assistant building apps on Drupal through defined operations.",
-      "action": "try",
-      "priority": 2,
-      "rank": 9,
-      "found_via": "planet-drupal",
-      "lane": "listing",
-      "basis": "primary",
-      "source_known": false,
-      "related": [
-        {
-          "url": "https://www.drupal.org/project/tool",
-          "opened": false
-        },
-        {
-          "url": "https://www.drupal.org/project/agent_access",
-          "opened": false
-        }
-      ],
-      "process_note": null
     },
     {
       "id": "d79370fb3d4d",
@@ -513,8 +583,8 @@
       ],
       "ai_angle": "Covers labeling AI-made content on Drupal sites under the EU AI Act.",
       "action": "try",
-      "priority": 2,
-      "rank": 10,
+      "priority": 3,
+      "rank": 12,
       "found_via": "planet-drupal",
       "lane": "listing",
       "basis": "primary",
@@ -529,69 +599,6 @@
           "opened": false
         }
       ],
-      "process_note": null
-    },
-    {
-      "id": "fb9ba942e81c",
-      "headline": "Google releases Gemini Helium, a faster and cheaper model for high-volume work",
-      "date": "2026-12-18",
-      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
-      "source": "Google",
-      "source_domain": "blog.google",
-      "why": "If a site feature calls Gemini often, this could cut its cost and waiting time.",
-      "summary": "Google says Gemini Helium performs better than Gemini Hydrogen with lower latency and cost. It accepts up to 1 million tokens and supports tool calls and structured output. It is available in the Gemini API, Google AI Studio and the Gemini app, at $1.50 per million input tokens and $7.50 output.",
-      "takeaway": "Try Gemini Helium in Google AI Studio with a prompt your site already uses.",
-      "caveat": "Performance claims are Google's own.",
-      "title": "Introducing Gemini Helium",
-      "publisher_kind": "vendor",
-      "source_note": null,
-      "author": "Koray Kavukcuoglu",
-      "date_basis": "page",
-      "kind": "release",
-      "topics": [
-        "models"
-      ],
-      "ai_angle": "A new general-purpose AI model from a major lab.",
-      "action": "try",
-      "priority": 3,
-      "rank": 11,
-      "found_via": "tracker",
-      "lane": "pointer",
-      "basis": "primary",
-      "source_known": true,
-      "related": [],
-      "process_note": null
-    },
-    {
-      "id": "83bac3aea20d",
-      "headline": "NVIDIA releases Cascade-3, an open 30B model aimed at coding agents",
-      "date": "2026-12-18",
-      "url": "https://research.nvidia.com/labs/nemotron/nemotron-cascade-3/",
-      "source": "NVIDIA",
-      "source_domain": "research.nvidia.com",
-      "why": "Only a tenth of the model is active at a time, which makes self-hosting a coding model more realistic.",
-      "summary": "Nemotron-Labs Cascade-3 is a 30B mixture-of-experts model with 3B parameters active. NVIDIA trained it on nearly 1 million environments and tasks, including software engineering, terminal use, front-end coding and cybersecurity. Weights are on Hugging Face. A full technical report is promised soon.",
-      "takeaway": "Try the Cascade-3 weights from Hugging Face on a front-end coding task.",
-      "caveat": "The announcement names no license; check the Hugging Face page before client use.",
-      "title": "Nemotron-Labs Cascade-3",
-      "publisher_kind": "vendor",
-      "source_note": "NVIDIA's research site; the authors made the model.",
-      "author": null,
-      "date_basis": "page",
-      "kind": "release",
-      "topics": [
-        "models",
-        "dev-tools"
-      ],
-      "ai_angle": "An open-weights AI model trained for agentic coding.",
-      "action": "try",
-      "priority": 3,
-      "rank": 12,
-      "found_via": "tracker",
-      "lane": "pointer",
-      "basis": "primary",
-      "source_known": false,
-      "related": [],
       "process_note": null
     },
     {
@@ -626,34 +633,115 @@
       "process_note": null
     },
     {
-      "id": "f21ea727207a",
-      "headline": "Prime Intellect releases INTELLECT-4, an open model for long agent tasks",
+      "id": "90ac720ce59f",
+      "headline": "Drupal Workspaces helps you review AI agents' changes, but does not contain them",
+      "date": "2026-12-16",
+      "url": "https://www.thedroptimes.com/74551/drupal-workspaces-ai-agent-safety",
+      "source": "The Drop Times",
+      "source_domain": "thedroptimes.com",
+      "why": "Staging an agent's changes is not enough on its own. Its permissions matter too.",
+      "summary": "The article looks at using Drupal Workspaces to hold AI agents' changes before publication. An agent can change underlying content while visitors see nothing different, and those unpublished changes still need oversight. An agent that prepares content does not necessarily need permission to publish the workspace.",
+      "takeaway": null,
+      "caveat": "A Drupal news site's own AI-assisted analysis, drawing on a summit talk summary, a Tag1 guide and Drupal core code; it did not examine the talk itself.",
+      "title": "Drupal Workspaces Offers AI Agents a Safety Net but Not a Sandbox",
+      "publisher_kind": "news-outlet",
+      "source_note": null,
+      "author": "Allen Jason",
+      "date_basis": "page",
+      "kind": "news",
+      "topics": [
+        "drupal",
+        "security"
+      ],
+      "ai_angle": "Looks at how to limit AI agents that edit Drupal content.",
+      "action": "know",
+      "priority": 3,
+      "rank": 14,
+      "found_via": "planet-drupal",
+      "lane": "listing",
+      "basis": "reported",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://www.tag1.com/blog/safer-ai-workflows-with-toolbelt-workspaces/",
+          "opened": false
+        },
+        {
+          "url": "https://www.drupal.org/project/drupal/issues/3084260",
+          "opened": false
+        }
+      ],
+      "process_note": "The article is the site's own analysis, not a rewrite of one source."
+    },
+    {
+      "id": "1857a8a4b8db",
+      "headline": "Dries Buytaert builds two custom apps on Drupal using Claude Desktop",
+      "date": "2026-12-16",
+      "url": "https://dri.es/structured-operations-a-cms-anyone-can-build-on",
+      "source": "Dries Buytaert",
+      "source_domain": "dri.es",
+      "why": "It suggests a new kind of client work: exposing well-described operations that small AI-built apps can call, with Drupal still enforcing the rules.",
+      "summary": "Drupal's founder used Claude Desktop to build two custom applications on top of his Drupal site. He argues Drupal should become as good at structured operations as it is at structured content. In his example, a module describes an operation with the Tool API, and each call goes through that module's own validation, permissions and workflows.",
+      "takeaway": "Try describing one operation in your own module with the Tool API.",
+      "caveat": "An opinion piece by Drupal's founder.",
+      "title": "Structured operations: a CMS anyone can build on",
+      "publisher_kind": "practitioner",
+      "source_note": "Personal site of Dries Buytaert, founder of Drupal and co-founder of Acquia.",
+      "author": "Dries Buytaert",
+      "date_basis": "page",
+      "kind": "opinion",
+      "topics": [
+        "drupal",
+        "dev-tools"
+      ],
+      "ai_angle": "Shows an AI assistant building apps on Drupal through defined operations.",
+      "action": "try",
+      "priority": 3,
+      "rank": 15,
+      "found_via": "planet-drupal",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": false,
+      "related": [
+        {
+          "url": "https://www.drupal.org/project/tool",
+          "opened": false
+        },
+        {
+          "url": "https://www.drupal.org/project/agent_access",
+          "opened": false
+        }
+      ],
+      "process_note": null
+    },
+    {
+      "id": "fb9ba942e81c",
+      "headline": "Google releases Gemini Helium, a faster and cheaper model for high-volume work",
       "date": "2026-12-18",
-      "url": "https://www.primeintellect.ai/blog/intellect-4",
-      "source": "Prime Intellect",
-      "source_domain": "primeintellect.ai",
-      "why": "Long coding sessions fail when the agent runs out of room for context. This model is trained to compact its own context and keep going.",
-      "summary": "INTELLECT-4 is built on DeepSeek-V4-Flash and trained for long-running agent work. It can compact its own context to continue past the end of its context window. Weights are on Hugging Face, and it is hosted on OpenRouter, with free and paid access. It works with the company's Prime Agent tool.",
-      "takeaway": "Try the free INTELLECT-4 version on OpenRouter.",
-      "caveat": "In the company's own table it trails GLM-5.3 Flash on two coding benchmarks. The announcement names no license.",
-      "title": "INTELLECT-4",
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+      "source": "Google",
+      "source_domain": "blog.google",
+      "why": "If a site feature calls Gemini often, this could cut its cost and waiting time.",
+      "summary": "Google says Gemini Helium performs better than Gemini Hydrogen with lower latency and cost. It accepts up to 1 million tokens and supports tool calls and structured output. It is available in the Gemini API, Google AI Studio and the Gemini app, at $1.50 per million input tokens and $7.50 output.",
+      "takeaway": "Try Gemini Helium in Google AI Studio with a prompt your site already uses.",
+      "caveat": "Performance claims are Google's own.",
+      "title": "Introducing Gemini Helium",
       "publisher_kind": "vendor",
-      "source_note": "Prime Intellect, a company offering model training, compute and inference; it made this model.",
-      "author": null,
+      "source_note": null,
+      "author": "Koray Kavukcuoglu",
       "date_basis": "page",
       "kind": "release",
       "topics": [
-        "models",
-        "dev-tools"
+        "models"
       ],
-      "ai_angle": "An open-weights AI model for coding agents.",
+      "ai_angle": "A new general-purpose AI model from a major lab.",
       "action": "try",
       "priority": 3,
-      "rank": 14,
+      "rank": 16,
       "found_via": "tracker",
       "lane": "pointer",
       "basis": "primary",
-      "source_known": false,
+      "source_known": true,
       "related": [],
       "process_note": null
     },
@@ -680,7 +768,71 @@
       "ai_angle": "New open-weights AI models a developer can self-host.",
       "action": "try",
       "priority": 3,
-      "rank": 15,
+      "rank": 17,
+      "found_via": "tracker",
+      "lane": "pointer",
+      "basis": "primary",
+      "source_known": false,
+      "related": [],
+      "process_note": null
+    },
+    {
+      "id": "83bac3aea20d",
+      "headline": "NVIDIA releases Cascade-3, an open 30B model aimed at coding agents",
+      "date": "2026-12-18",
+      "url": "https://research.nvidia.com/labs/nemotron/nemotron-cascade-3/",
+      "source": "NVIDIA",
+      "source_domain": "research.nvidia.com",
+      "why": "Only a tenth of the model is active at a time, which makes self-hosting a coding model more realistic.",
+      "summary": "Nemotron-Labs Cascade-3 is a 30B mixture-of-experts model with 3B parameters active. NVIDIA trained it on nearly 1 million environments and tasks, including software engineering, terminal use, front-end coding and cybersecurity. Weights are on Hugging Face. A full technical report is promised soon.",
+      "takeaway": "Try the Cascade-3 weights from Hugging Face on a front-end coding task.",
+      "caveat": "The announcement names no license; check the Hugging Face page before client use.",
+      "title": "Nemotron-Labs Cascade-3",
+      "publisher_kind": "vendor",
+      "source_note": "NVIDIA's research site; the authors made the model.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "models",
+        "dev-tools"
+      ],
+      "ai_angle": "An open-weights AI model trained for agentic coding.",
+      "action": "try",
+      "priority": 3,
+      "rank": 18,
+      "found_via": "tracker",
+      "lane": "pointer",
+      "basis": "primary",
+      "source_known": false,
+      "related": [],
+      "process_note": null
+    },
+    {
+      "id": "f21ea727207a",
+      "headline": "Prime Intellect releases INTELLECT-4, an open model for long agent tasks",
+      "date": "2026-12-18",
+      "url": "https://www.primeintellect.ai/blog/intellect-4",
+      "source": "Prime Intellect",
+      "source_domain": "primeintellect.ai",
+      "why": "Long coding sessions fail when the agent runs out of room for context. This model is trained to compact its own context and keep going.",
+      "summary": "INTELLECT-4 is built on DeepSeek-V4-Flash and trained for long-running agent work. It can compact its own context to continue past the end of its context window. Weights are on Hugging Face, and it is hosted on OpenRouter, with free and paid access. It works with the company's Prime Agent tool.",
+      "takeaway": "Try the free INTELLECT-4 version on OpenRouter.",
+      "caveat": "In the company's own table it trails GLM-5.3 Flash on two coding benchmarks. The announcement names no license.",
+      "title": "INTELLECT-4",
+      "publisher_kind": "vendor",
+      "source_note": "Prime Intellect, a company offering model training, compute and inference; it made this model.",
+      "author": null,
+      "date_basis": "page",
+      "kind": "release",
+      "topics": [
+        "models",
+        "dev-tools"
+      ],
+      "ai_angle": "An open-weights AI model for coding agents.",
+      "action": "try",
+      "priority": 3,
+      "rank": 19,
       "found_via": "tracker",
       "lane": "pointer",
       "basis": "primary",
@@ -711,7 +863,7 @@
       "ai_angle": "An AI model built for classification and choices.",
       "action": "try",
       "priority": 3,
-      "rank": 16,
+      "rank": 20,
       "found_via": "tracker",
       "lane": "pointer",
       "basis": "primary",
@@ -742,7 +894,7 @@
       "ai_angle": "An open-weights AI model for classification.",
       "action": "try",
       "priority": 3,
-      "rank": 17,
+      "rank": 21,
       "found_via": "tracker",
       "lane": "pointer",
       "basis": "primary",
@@ -774,7 +926,7 @@
       "ai_angle": "A new open-source AI coding agent.",
       "action": "try",
       "priority": 3,
-      "rank": 18,
+      "rank": 22,
       "found_via": "q-coding-agent",
       "lane": "open",
       "basis": "primary",
@@ -786,6 +938,47 @@
         }
       ],
       "process_note": null
+    },
+    {
+      "id": "4ff0dc14799f",
+      "headline": "Simon Willison runs his agent's code in Fly.io's remote sandboxes",
+      "date": "2026-12-15",
+      "url": "https://simonwillison.net/2026/Dec/15/fly-sprites-datasette-agent/",
+      "source": "Simon Willison's Weblog",
+      "source_domain": "simonwillison.net",
+      "why": "It is a working example of letting an agent run code on a separate machine instead of yours.",
+      "summary": "Willison made a new plugin that lets Datasette Agent run code inside Fly.io's Sprites, for jobs such as importing and cleaning data. It is the first backend for a planned general sandbox layer. Fly.io released version 2.0 of Sprites the same day.",
+      "takeaway": null,
+      "caveat": null,
+      "title": "Using Fly Sprites as a sandboxed code execution environment for Datasette Agent (Advent Day 15)",
+      "publisher_kind": "practitioner",
+      "source_note": null,
+      "author": "Simon Willison",
+      "date_basis": "page",
+      "kind": "how-to",
+      "topics": [
+        "dev-tools",
+        "security"
+      ],
+      "ai_angle": "A sandbox for code that an AI agent writes and runs.",
+      "action": "know",
+      "priority": 3,
+      "rank": 23,
+      "found_via": "willison",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": true,
+      "related": [
+        {
+          "url": "https://fly.io/blog/sprites-2/",
+          "opened": true
+        },
+        {
+          "url": "https://github.com/datasette/datasette-agent-sandbox-sprites/releases/tag/0.1a0",
+          "opened": true
+        }
+      ],
+      "process_note": "The owner ruled on 22 Dec 2026: keep."
     },
     {
       "id": "da83124027e9",
@@ -810,7 +1003,7 @@
       "ai_angle": "AI models helped find a very short script-injection attack.",
       "action": "know",
       "priority": 3,
-      "rank": 19,
+      "rank": 24,
       "found_via": "portswigger",
       "lane": "listing",
       "basis": "primary",
@@ -842,7 +1035,7 @@
       "ai_angle": "Discusses what AI changes for Drupal and its users.",
       "action": "know",
       "priority": 3,
-      "rank": 20,
+      "rank": 25,
       "found_via": "drupal-ai-blog",
       "lane": "listing",
       "basis": "primary",
@@ -873,7 +1066,7 @@
       "ai_angle": "A case study of AI-powered search on Drupal.",
       "action": "know",
       "priority": 3,
-      "rank": 21,
+      "rank": 26,
       "found_via": "drupal-ai-blog",
       "lane": "listing",
       "basis": "primary",
@@ -905,95 +1098,13 @@
       "ai_angle": "An AI voice assistant built by a Drupal agency.",
       "action": "know",
       "priority": 3,
-      "rank": 22,
+      "rank": 27,
       "found_via": "planet-drupal",
       "lane": "listing",
       "basis": "primary",
       "source_known": true,
       "related": [],
       "process_note": "Date from the Planet Drupal entry (20 Dec 2026); the page is Door 20 of a 2026 calendar. The owner ruled on 22 Dec 2026: keep."
-    },
-    {
-      "id": "90ac720ce59f",
-      "headline": "Drupal Workspaces helps you review AI agents' changes, but does not contain them",
-      "date": "2026-12-16",
-      "url": "https://www.thedroptimes.com/74551/drupal-workspaces-ai-agent-safety",
-      "source": "The Drop Times",
-      "source_domain": "thedroptimes.com",
-      "why": "Staging an agent's changes is not enough on its own. Its permissions matter too.",
-      "summary": "The article looks at using Drupal Workspaces to hold AI agents' changes before publication. An agent can change underlying content while visitors see nothing different, and those unpublished changes still need oversight. An agent that prepares content does not necessarily need permission to publish the workspace.",
-      "takeaway": null,
-      "caveat": "A Drupal news site's own AI-assisted analysis, drawing on a summit talk summary, a Tag1 guide and Drupal core code; it did not examine the talk itself.",
-      "title": "Drupal Workspaces Offers AI Agents a Safety Net but Not a Sandbox",
-      "publisher_kind": "news-outlet",
-      "source_note": null,
-      "author": "Allen Jason",
-      "date_basis": "page",
-      "kind": "news",
-      "topics": [
-        "drupal",
-        "security"
-      ],
-      "ai_angle": "Looks at how to limit AI agents that edit Drupal content.",
-      "action": "know",
-      "priority": 3,
-      "rank": 23,
-      "found_via": "planet-drupal",
-      "lane": "listing",
-      "basis": "reported",
-      "source_known": true,
-      "related": [
-        {
-          "url": "https://www.tag1.com/blog/safer-ai-workflows-with-toolbelt-workspaces/",
-          "opened": false
-        },
-        {
-          "url": "https://www.drupal.org/project/drupal/issues/3084260",
-          "opened": false
-        }
-      ],
-      "process_note": "The article is the site's own analysis, not a rewrite of one source."
-    },
-    {
-      "id": "4ff0dc14799f",
-      "headline": "Simon Willison runs his agent's code in Fly.io's remote sandboxes",
-      "date": "2026-12-15",
-      "url": "https://simonwillison.net/2026/Dec/15/fly-sprites-datasette-agent/",
-      "source": "Simon Willison's Weblog",
-      "source_domain": "simonwillison.net",
-      "why": "It is a working example of letting an agent run code on a separate machine instead of yours.",
-      "summary": "Willison made a new plugin that lets Datasette Agent run code inside Fly.io's Sprites, for jobs such as importing and cleaning data. It is the first backend for a planned general sandbox layer. Fly.io released version 2.0 of Sprites the same day.",
-      "takeaway": null,
-      "caveat": null,
-      "title": "Using Fly Sprites as a sandboxed code execution environment for Datasette Agent (Advent Day 15)",
-      "publisher_kind": "practitioner",
-      "source_note": null,
-      "author": "Simon Willison",
-      "date_basis": "page",
-      "kind": "how-to",
-      "topics": [
-        "dev-tools",
-        "security"
-      ],
-      "ai_angle": "A sandbox for code that an AI agent writes and runs.",
-      "action": "know",
-      "priority": 3,
-      "rank": 24,
-      "found_via": "willison",
-      "lane": "listing",
-      "basis": "primary",
-      "source_known": true,
-      "related": [
-        {
-          "url": "https://fly.io/blog/sprites-2/",
-          "opened": true
-        },
-        {
-          "url": "https://github.com/datasette/datasette-agent-sandbox-sprites/releases/tag/0.1a0",
-          "opened": true
-        }
-      ],
-      "process_note": "The owner ruled on 22 Dec 2026: keep."
     },
     {
       "id": "a56a40bb86bc",
@@ -1018,7 +1129,7 @@
       "ai_angle": "An AI coding agent is credited with much of a cryptography result.",
       "action": "watch",
       "priority": 3,
-      "rank": 25,
+      "rank": 28,
       "found_via": "thn-ai",
       "lane": "pointer",
       "basis": "primary",

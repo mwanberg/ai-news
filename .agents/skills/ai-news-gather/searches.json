@@ -27,7 +27,7 @@
           "evidence": "items kept: 5 (first run), 4 (scout run 1), 6 (scout run 2)",
           "hint": "An entry's link sometimes points to a site's home page; search that site for the article's title.",
           "kept": [
-            6,
+            7,
             7,
             5
           ]
@@ -75,7 +75,7 @@
           "evidence": "items kept: 4 (scout run 1), 5 (scout run 2, three of them digest leads); mixes in attack reports and promotional pieces",
           "hint": "One page covers only about a week, so read on to the second page. About two thirds of its entries are attack reports or promotional pieces that the interests exclude.",
           "kept": [
-            1,
+            2,
             4,
             4
           ]
