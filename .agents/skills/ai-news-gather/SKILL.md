@@ -175,7 +175,7 @@ Claims checked: N. Mismatches fixed: N. One line for each item that needed a fix
 Site | what it published. These are not recommendations to add the site to the fixed list.
 
 ## Interest filter
-The script's count for each skip code. Kept but unsure: at most five items, each with the question for the owner. The full skipped list is in the run-details file.
+The script's count for each skip code. Kept but unsure: at most five items, each with its backstory and the question for the owner, written as section 7 describes. The full skipped list is in the run-details file.
 
 ## Reported items
 One row per item whose `basis` is `reported`: the item, where the original lives, why it was not used.
@@ -198,6 +198,19 @@ Sources or searches that looked weak or promising. Label each as untested; the o
 **If you are working in the digest's repository** (it has `tools/editions.py` and `.agents/skills/ai-news-editions/`), load the `ai-news-editions` skill and follow it to add the register file, the run report and the run-details file as an edition. Do not send the files to the user.
 
 **Otherwise,** send the three files to the user, who hands them to the agent working in the digest's repository. In your reply give the item count, the two or three most important items, and anything that was cut or could not be opened. Do not paste the files into the reply.
+
+**Either way, ask the owner your questions in the chat.** This covers stories you kept but were unsure about, stories in "For you to check", sources, and anything else you need the owner to decide. The owner has not read the notes, the report or the source list, so each question must make sense without them. For each one, write:
+
+1. **The backstory:** what the story or source is, who publishes it, and what happened in this run that raised the question.
+2. **The question,** in one plain sentence.
+3. **What each answer changes,** and which answer you recommend.
+
+Name a story by what it is about and a source by its site or what it searches for. Leave out ids, skip codes, field names and priority numbers, or say what they mean: "kept on file but not in the quick read", not "priority 3". Link the page when the owner may want to look at it.
+
+- Too short: "Fly Sprites with Datasette Agent: a sandbox example built for Datasette. Keep?"
+- Clear: "Simon Willison, a developer who writes about AI tools, published a plugin that runs his AI agent's code on Fly.io's servers instead of his own computer. It works only with his data tool, Datasette, which your readers may not use. I kept it on file because the approach may interest them, but it is not in the quick read. Should it stay on file, or should I drop it? I would keep it."
+
+If you have no questions, say so.
 
 ## Follow-up mode: answering a research request
 
