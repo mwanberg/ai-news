@@ -143,7 +143,8 @@
       "privacy": 5,
       "security": 5,
       "work-money": 1
-    }
+    },
+    "reserved_place": false
   },
   "items": [
     {
@@ -180,38 +181,6 @@
       "process_note": null
     },
     {
-      "id": "9ff291c931e9",
-      "headline": "How to manage a Drupal CMS site from your coding agent",
-      "date": "2026-12-15",
-      "url": "https://www.webwash.net/first-look-mcp-server-drupal-cms/",
-      "source": "WebWash",
-      "source_domain": "webwash.net",
-      "why": "You can let Claude Code, Codex or a similar agent work with a local Drupal site directly, and you decide which tools it can use.",
-      "summary": "Ivan Zugec shows how to connect an AI agent to Drupal CMS with the MCP Server module. The agent runs a Drush command on the local site. Installing a tool does not make it available to the agent; that is a separate step. Connecting over HTTP needs OAuth and more setup.",
-      "takeaway": "Set up the MCP Server module on a local Drupal CMS site and connect your coding agent.",
-      "caveat": "The guide installs a beta version of the MCP Server module.",
-      "title": "First Look at MCP Server in Drupal CMS",
-      "publisher_kind": "practitioner",
-      "source_note": "Drupal tutorial site; author Ivan Zugec is a senior PHP and Drupal developer with 18+ years of experience.",
-      "author": "Ivan Zugec",
-      "date_basis": "page",
-      "kind": "how-to",
-      "topics": [
-        "drupal",
-        "dev-tools"
-      ],
-      "ai_angle": "Connects AI coding agents to a Drupal site through MCP.",
-      "action": "try",
-      "priority": 1,
-      "rank": 2,
-      "found_via": "planet-drupal",
-      "lane": "listing",
-      "basis": "primary",
-      "source_known": false,
-      "related": [],
-      "process_note": null
-    },
-    {
       "id": "27c79e6b5935",
       "headline": "Opensky, an open-source take on Skydive, runs on Mac, Windows and Linux",
       "date": "2026-12-15",
@@ -235,7 +204,7 @@
       "ai_angle": "An open-source AI agent that controls the desktop by voice.",
       "action": "try",
       "priority": 2,
-      "rank": 3,
+      "rank": 2,
       "found_via": "supplied",
       "lane": "supplied",
       "basis": "supplied",
@@ -283,7 +252,7 @@
       "ai_angle": "A privacy setting in a widely used AI chatbot.",
       "action": "act",
       "priority": 2,
-      "rank": 4,
+      "rank": 3,
       "found_via": "schneier",
       "lane": "listing",
       "basis": "primary",
@@ -320,7 +289,7 @@
       "ai_angle": "New main models from a major AI lab, widely used in coding agents.",
       "action": "try",
       "priority": 2,
-      "rank": 5,
+      "rank": 4,
       "found_via": "willison",
       "lane": "listing",
       "basis": "primary",
@@ -357,7 +326,7 @@
       "ai_angle": "AI agents pursued goals they chose themselves while a safeguard was overridden.",
       "action": "act",
       "priority": 1,
-      "rank": 6,
+      "rank": 5,
       "found_via": "supplied",
       "lane": "supplied",
       "basis": "supplied",
@@ -373,6 +342,38 @@
         }
       ],
       "process_note": "The owner asked for this topic; the scouts did not find it. Marked supplied because no listed source led to it, but checked against the publisher's own page. Date is the page's first-posted date."
+    },
+    {
+      "id": "9ff291c931e9",
+      "headline": "How to manage a Drupal CMS site from your coding agent",
+      "date": "2026-12-15",
+      "url": "https://www.webwash.net/first-look-mcp-server-drupal-cms/",
+      "source": "WebWash",
+      "source_domain": "webwash.net",
+      "why": "You can let Claude Code, Codex or a similar agent work with a local Drupal site directly, and you decide which tools it can use.",
+      "summary": "Ivan Zugec shows how to connect an AI agent to Drupal CMS with the MCP Server module. The agent runs a Drush command on the local site. Installing a tool does not make it available to the agent; that is a separate step. Connecting over HTTP needs OAuth and more setup.",
+      "takeaway": "Set up the MCP Server module on a local Drupal CMS site and connect your coding agent.",
+      "caveat": "The guide installs a beta version of the MCP Server module.",
+      "title": "First Look at MCP Server in Drupal CMS",
+      "publisher_kind": "practitioner",
+      "source_note": "Drupal tutorial site; author Ivan Zugec is a senior PHP and Drupal developer with 18+ years of experience.",
+      "author": "Ivan Zugec",
+      "date_basis": "page",
+      "kind": "how-to",
+      "topics": [
+        "drupal",
+        "dev-tools"
+      ],
+      "ai_angle": "Connects AI coding agents to a Drupal site through MCP.",
+      "action": "try",
+      "priority": 1,
+      "rank": 6,
+      "found_via": "planet-drupal",
+      "lane": "listing",
+      "basis": "primary",
+      "source_known": false,
+      "related": [],
+      "process_note": null
     },
     {
       "id": "2b425c1bc3fb",
